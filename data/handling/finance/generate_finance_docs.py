@@ -4,7 +4,7 @@ import json
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, Border, Side
-
+from data.common.metadata import save_xlsx
 from data.common.manifest import read_json, write_json_atomic
 from data.handling.finance.generate_finance_metadata import (
     DATA, VALIDATION_DIR,
@@ -13,35 +13,6 @@ from data.handling.finance.generate_finance_metadata import (
 DATASET_ID = "finance_legal"
 
 
-def save_xlsx(path, headers, rows):
-    wb = Workbook()
-    ws = wb.active
-    ws.append(headers)
-
-    for row in rows:
-        ws.append(row)
-
-    border = Side(style="thin", color="D9D9D9")
-
-    for row in ws.iter_rows():
-        for cell in row:
-            cell.border = Border(
-                left=border, right=border,
-                top=border, bottom=border,
-            )
-
-    for cell in ws[1]:
-        cell.font = Font(bold=True)
-
-    ws.freeze_panes = "A2"
-    ws.auto_filter.ref = ws.dimensions
-
-    for column in ws.columns:
-        ws.column_dimensions[column[0].column_letter].width = min(
-            65, max(len(str(c.value or "")) for c in column) + 4
-        )
-
-    wb.save(path)
 
 
 def main(run_id):

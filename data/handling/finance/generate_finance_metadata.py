@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
-
+from data.common.metadata import get_schema
 from data.common.manifest import (
     file_entry, new_run_id, now_kst,
     write_json_atomic, write_manifest,
@@ -37,31 +37,6 @@ def read_records(path):
         if line.strip()
     ]
 
-
-def get_schema(path):
-    if path.suffix == ".parquet":
-        return [
-            {
-                "column": field.name,
-                "type": str(field.type),
-                "nullable": field.nullable,
-            }
-            for field in pq.read_schema(path)
-        ]
-
-    records = read_records(path)
-    columns = sorted({key for row in records for key in row})
-
-    return [
-        {
-            "column": key,
-            "type": " | ".join(sorted({
-                type(row.get(key)).__name__ for row in records
-            })),
-            "nullable": any(row.get(key) is None for row in records),
-        }
-        for key in columns
-    ]
 
 
 def build_lineage():
