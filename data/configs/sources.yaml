@@ -2,7 +2,7 @@
 #
 # - 실제 인증값은 절대 넣지 않는다. auth_env에는 환경변수 "이름"만 적는다.
 # - params: 수집 프로그램이 실제로 읽는 실행 설정이다.
-#   (collect_law_prevention_cases.py가 사용하는 원천만 params를 가진다)
+#   (collect_law_prevention_cases.py, collect_prevention_pdfs.py가 사용하는 원천만 params를 가진다)
 # - docs: 사람이 참고하는 문서용 정보이며 프로그램은 읽지 않는다.
 # - "확인 필요"는 공식 자료로 아직 확인하지 못한 값이다.
 #
@@ -87,29 +87,72 @@ sources:
   - source_id: prevention_official_pdfs
     name: 전세피해 예방 공식 PDF 자료
     domain: legal
-    provider: 문서별 기재 (raw/legal/prevention_cases/README.md 참고)
-    source_url: 확인 필요
-    collection_mode: manual
-    update_frequency: 확인 필요
+    provider: 문서별 기재 (params.documents[].provider)
+    source_url: 문서별 기재 (params.documents[].post_url)
+    collection_mode: direct_download   # 공식 기관 도메인의 PDF 직접 주소 (크롤링 없음)
+    update_frequency: 확인 필요 (비정기 발간, 실행 시 SHA256으로 변경 여부 확인)
     auth_env: null
-    docs:
+    params:
+      request_interval_sec: 0.5
+      max_bytes: 104857600   # 100 MiB, 비정상 응답 차단용 상한
+      # 날짜 구분
+      #   published_date: 자료 자체의 발행일 (확인하지 못하면 "확인 필요")
+      #   posted_date   : 공식 게시글 게시일 (게시글 화면 표기, 게시글이 없으면 "확인 필요")
+      #   collected_at  : 수집일 (실행 시 manifest에 자동 기록)
+      # filename: 저장 파일명 (영문). 실제 첨부파일명은 original_filename에 기록
       documents:
-        # 분량·발행 정보 출처: 기존 수집 정리 엑셀 (2026-12-14)
-        - title: 전세 계약, 두렵지 않아요 – 전세사기 예방 A to Z
-          provider: 서울특별시
-          pages: 83
-          published: 2025-09 (법률 2025-05 기준)
-          url: 확인 필요
+        - doc_id: seoul_jeonse_atoz_2025
+          title: 전세 계약, 두렵지 않아요 - 전세사기 예방 A to Z
+          provider: 서울특별시 주택실 주택정책과
+          edition: "2025"
+          published_date: "2025-09-24"   # PDF 판권면 "발행일 2025년 9월 24일" (원본 PDF에서 확인)
+          posted_date: 확인 필요          # 서울주거포털 게시일 표기 없음 (저용량본 서울청년몽땅정보통 게시: 2025-10-13)
+          post_url: https://housing.seoul.go.kr/site/main/content/sh05_070200
+          download_url: https://housing.seoul.go.kr/design/theme/housing/images/sub/sh05_070100/%EC%A0%84%EC%84%B8%20%EA%B3%84%EC%95%BD.%20%EB%91%90%EB%A0%B5%EC%A7%80%20%EC%95%8A%EC%95%84%EC%9A%94%20%EC%A0%84%EC%84%B8%20%EC%82%AC%EA%B8%B0%20%EC%98%88%EB%B0%A9%20A%20to%20Z.pdf
+          filename: seoul_jeonse_atoz_2025.pdf
+          original_filename: 전세 계약. 두렵지 않아요 전세 사기 예방 A to Z.pdf
           license: 확인 필요
-        - title: 전세피해지원 상담 사례집
+          notes: 원본 해상도본 (서울주거포털 도메인 직접 주소). post_url 페이지는 전자책 뷰어만 연결하며 이 PDF 링크는 화면에 없음. 기존 수동 수집 원본(20,295,882 bytes)과 SHA256 동일
+        - doc_id: hug_jeonse_casebook_2025
+          title: 2025 전세피해지원 사례집
+          provider: 주택도시보증공사(HUG) 전세피해지원센터
+          edition: "2025"
+          published_date: 확인 필요      # PDF 생성일 2025-12-10 (메타데이터, 공식 발행일 아님)
+          posted_date: "2026-01-05"      # HUG 전세피해지원센터 게시글 등록일
+          post_url: https://www.khug.or.kr/jeonse/web/s05/s050101.jsp?articleId=37074&currentPage=1&mode=S
+          download_url: https://www.khug.or.kr/khugcms/board/skin_jeonse/download.jsp?fileId=26632&id=1226
+          filename: hug_jeonse_casebook_2025.pdf
+          original_filename: 2025전세피해지원사례집.pdf
+          license: 확인 필요
+    docs:
+      # pages_estimated: PDF 내부 페이지 객체 수로 센 추정값 (PDF 분석 라이브러리 미설치로 확정하지 않음)
+      past_editions:
+        # 자동 수집 대상 아님. 과거 판본 출처 기록
+        - title: (HUG) 전세피해지원 상담 사례집
           provider: 주택도시보증공사(HUG)
-          pages: 43
-          published: 발행일 표기 없음 (확인 필요)
-          url: 확인 필요
+          edition: 2024년판 추정 (발행일 표기 확인 필요, PDF 생성일 2024-12-04)
+          url: https://www.khug.or.kr/hug/homepage_file_upload/hug_support_241204.pdf
+          bytes: 1542850
+          sha256: 6a57eb2cba2689c50c7bbbd6afce5e6be640708dbbf09cafece6f77405b9ce42
+          pages_estimated: 44   # 기존 엑셀 기록은 43쪽
           license: 확인 필요
+          notes: 기존 공유 ZIP 수동 수집본(1,544,566 bytes, sha256 471677d29eee5e10...)은 이 공식 파일 뒤에 증분 저장분 1,716 bytes가 덧붙은 파일 (앞부분 1,542,850 bytes 동일)
+      alternate_copies:
+        # 자동 수집 대상 아님. 같은 판의 다른 공식 사본
+        - title: 전세 계약, 두렵지 않아요 - 전세사기 예방 A to Z (저용량본)
+          provider: 서울특별시 주택실 주택정책과
+          posted_date: "2025-10-13"   # 서울청년몽땅정보통 게시글 작성일
+          post_url: https://soco.seoul.go.kr/youth/bbs/BMSR00013/view.do?boardId=6336&menuNo=400018
+          url: https://soco.seoul.go.kr/bos/cmmn/file/fileDown.do?menuNo=400018&atchFileId=107623f6927e4dd4924b215f1aedd5f7&fileSn=1&bbsId=
+          original_filename: 전세 계약. 두렵지 않아요 전세 사기 예방 A to Z_저용량.pdf
+          bytes: 2965497
+          sha256: f7aeab2b66577e10af5787cb275a0ff6446e13ce7981f0822f1fd0acf84d6695
+          pages_estimated: 83
+          license: 확인 필요
+          notes: 원본을 재압축한 사본 (Producer iLovePDF, 수정일 2025-10-13). 원본과 SHA256 다름
       excluded:
         - AI가 정리한 HUG 반환보증 가입요건 PDF는 공식 원천이 아니므로 등록하지 않음
-    sharing_status: manual_link
+    sharing_status: not_in_repo
 
   # ------------------------------------------------------------
   # WBS-047 청년 생활비 통계 (MDIS 원자료: 수동 수집, 공유 제한)

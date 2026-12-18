@@ -14,6 +14,7 @@
 ## 1. 수집 방법
 
 수집 코드: `data/collection/collect_law_prevention_cases.py`
+(공식 PDF는 별도 코드 `data/collection/collect_prevention_pdfs.py`, [7절](#7-공식-pdf-자료-피해예방-pdf) 참고)
 수집 조건: `data/configs/sources.yaml`의 `params` (분야번호, 검색 조건 등은 코드에 중복 작성하지 않음)
 
 ### 준비
@@ -128,12 +129,20 @@ prevention_cases/
 │   └── runs/{run_id}/
 │       ├── manifest.json
 │       └── {csmSeq}/rule_class.json, summary_p1.json, prec_list.json
-└── qa/
+├── qa/
+│   ├── latest_success.json
+│   └── runs/{run_id}/
+│       ├── manifest.json
+│       └── 84/sub_459.json
+└── pdfs/                                  # 공식 PDF (7절)
     ├── latest_success.json
-    └── runs/{run_id}/
-        ├── manifest.json
-        └── 84/sub_459.json
+    ├── files/{doc_id}/{sha256 앞 12자리}_{filename}.pdf   # 내용별 1개, 실행 간 공유
+    └── runs/{run_id}/manifest.json
 ```
+
+- `pdfs/`만 구조가 다릅니다. PDF는 수 MB 단위이고 판이 바뀌는 일이 드물어
+  실행 폴더마다 복사하지 않고, SHA256 기반 파일명으로 `files/`에 한 번만 저장한 뒤 manifest가 가리킵니다.
+  파일명에 내용 해시가 들어가므로 이전 판 파일이 덮어써지지 않습니다.
 
 - `run_id` 예: `20261218T153012_a1b2` (KST 시각 + 4자리)
 - 폴더는 수집 실행 시 필요한 경우에만 생성됩니다.
@@ -224,19 +233,60 @@ partial 실행의 정상 파일도 manifest에 SHA256과 함께 기록되므로,
 
 ---
 
-## 7. 수동 수집 자료: 피해예방 PDF
+## 7. 공식 PDF 자료 (피해예방 PDF)
 
-자동 다운로드 코드는 없습니다. 파일은 로컬에만 두고 GitHub에 올리지 않습니다.
-아래 쪽수·발행 정보는 기존 수집 정리 엑셀(`주민혁_데이터수집_정리.xlsx`, 2026-12-14)의 기록입니다.
+수집 코드: `data/collection/collect_prevention_pdfs.py` (인증 불필요, 필요 패키지 `requests`, `pyyaml`)
+대상 설정: `data/configs/sources.yaml` → `prevention_official_pdfs.params.documents`
 
-| 문서명 | 제공 기관 | 분량 | 발행 정보 | 원천 URL / 다운로드 방법 | 이용 조건 |
-|---|---|---|---|---|---|
-| 「전세 계약, 두렵지 않아요 – 전세사기 예방 A to Z」 | 서울특별시 | PDF 83쪽 | 2025년 9월 발행 (법률 2025년 5월 기준) | 확인 필요 | 확인 필요 |
-| 전세피해지원 상담 사례집 | 주택도시보증공사(HUG) | PDF 43쪽 | 발행일 표기 없음 (내용상 2024~2025년으로 추정, 확인 필요) | 확인 필요 | 확인 필요 |
+```bash
+python -m data.collection.collect_prevention_pdfs                         # 기본 경로 (이 폴더의 pdfs/)
+python -m data.collection.collect_prevention_pdfs --output-dir <임시 경로>  # 다른 경로에 받아 확인
+```
 
-- A to Z: 계약 전·체결 시·체결 후·잔금/이사 후 4단계 체크리스트, 전세가율·선순위 계산 예시, 등기부 갑구/을구, 신탁, 위반건축물, 특약 예시
-- HUG 사례집: 피해자 선정기준, 지원 프로그램, 상담 사례 (피해 이후 대응)
+PDF 파일과 manifest는 로컬에만 두고 GitHub에 올리지 않습니다.
+
+### 수집 대상 (기본 대상: 2025년판)
+
+| doc_id | 문서명 | 제공 기관 | 발행일 | 게시일 | 원천 페이지 / 다운로드 주소 | 이용 조건 |
+|---|---|---|---|---|---|---|
+| `seoul_jeonse_atoz_2025` | 「전세 계약, 두렵지 않아요 - 전세사기 예방 A to Z」 (원본 해상도) | 서울특별시 주택실 주택정책과 | 2025-09-24 (PDF 판권면) | 확인 필요 (서울주거포털 게시일 표기 없음) | [서울주거포털 전세사기 피해 예방](https://housing.seoul.go.kr/site/main/content/sh05_070200) / 같은 도메인 PDF 직접 주소 (`sources.yaml`) | 확인 필요 |
+| `hug_jeonse_casebook_2025` | 2025 전세피해지원 사례집 | 주택도시보증공사(HUG) 전세피해지원센터 | 확인 필요 | 2026-01-05 (HUG 전세피해지원센터) | [게시글](https://www.khug.or.kr/jeonse/web/s05/s050101.jsp?articleId=37074&currentPage=1&mode=S) 첨부 `download.jsp` | 확인 필요 |
+
+- 발행일(자료 자체), 게시일(공식 게시글), 수집일(manifest `collected_at`)은 서로 다른 필드로 기록합니다.
+- A to Z 원본: 20,295,882 bytes, SHA256 `b5c25e5f2b9b6a3e…`. 기존 수동 수집 원본(2026-12-14 공유 ZIP)과 **SHA256 동일**합니다.
+  - 판권면 기재: 발행인 서울특별시장, 발행일 2025년 9월 24일, 발행부서 서울특별시 주택실 주택정책과.
+  - 원천 페이지(서울주거포털)는 전자책 뷰어만 연결하며, PDF 직접 주소는 화면에 링크되어 있지 않습니다.
+- HUG 2025: 640,917 bytes. PDF 메타데이터 생성일 2025-12-10 (공식 발행일 아님).
+- 쪽수 추정값(PDF 페이지 객체 수, 분석 라이브러리 미설치로 확정 아님): A to Z 83, HUG 2025 21.
+- 내용: A to Z는 계약 전·체결 시·체결 후·잔금/이사 후 4단계 체크리스트, 전세가율·선순위 계산 예시,
+  등기부 갑구/을구, 신탁, 위반건축물, 특약 예시. HUG 사례집은 피해 이후 지원 제도와 상담 사례.
+
+### 과거 판본 및 다른 사본 (자동 수집 대상 아님)
+
+| 문서 | 출처 | 기록 | 비고 |
+|---|---|---|---|
+| (HUG) 전세피해지원 상담 사례집 | [HUG 공식 PDF](https://www.khug.or.kr/hug/homepage_file_upload/hug_support_241204.pdf) | 1,542,850 bytes, 쪽수 추정 44 (엑셀 기록 43), PDF 생성일 2024-12-04 | 2024년판 추정 (발행일 확인 필요). 이용 조건 확인 필요 |
+| A to Z 저용량본 | [서울청년몽땅정보통 게시글](https://soco.seoul.go.kr/youth/bbs/BMSR00013/view.do?boardId=6336&menuNo=400018) 첨부 (게시 2025-10-13) | 2,965,497 bytes, 쪽수 추정 83 | 원본을 재압축한 사본 (Producer iLovePDF, 수정일 2025-10-13). 원본과 SHA256 다름 |
+
+- 기존 공유 ZIP의 HUG 상담 사례집(1,544,566 bytes)은 위 공식 파일과 앞부분 1,542,850 bytes가 동일하고,
+  뒤에 증분 저장분 1,716 bytes가 덧붙은 파일입니다 (PDF 뷰어 등에서 다시 저장된 것으로 보임). 출처 기록은 공식 파일 기준입니다.
+- 기존 수동 수집본은 공유 ZIP(2026-12-14)에만 있으며 레포나 `pdfs/`로 옮기지 않습니다. 해시는 `sources.yaml`의 `docs`에 기록했습니다.
 - 엑셀에 기록됐으나 공유 패키지에서 제외된 자료: 서울시 주택임대차 상담사례집(2019, 법정 금액이 현재와 다를 수 있음), 국토부 전세사기 예방교육 영상 안내(1쪽)
+
+### 저장·재수집 규칙
+
+- 응답이 HTTP 200이 아니거나, Content-Type이 HTML이거나, `%PDF-`로 시작하지 않거나, 끝에 `%%EOF`가 없거나,
+  Content-Length와 받은 크기가 다르면 저장하지 않습니다. (100 MiB 상한)
+- 다운로드는 같은 폴더의 임시 파일(`.download.*.tmp`)에 받은 뒤 검증을 통과해야 최종 이름으로 옮깁니다.
+  실패하면 임시 파일만 지우므로 **기존 파일은 그대로** 남습니다.
+- 연결 오류와 HTTP 429/5xx만 최대 3회 시도합니다. 검증 실패는 재시도하지 않습니다.
+- manifest `documents[].result`
+  - `new`: 이전 성공 실행에 없던 문서
+  - `unchanged`: 이전 성공 실행과 SHA256 동일, 파일을 다시 쓰지 않음 (`file_written: false`)
+  - `new_edition`: SHA256이 바뀜. 새 파일을 추가하고 이전 파일은 유지 (`previous_sha256` 기록)
+  - `failed`: 다운로드·검증 실패 (`error` 기록)
+- 모든 문서가 성공해야 success이며 이때만 `pdfs/latest_success.json`을 교체합니다. 하나라도 실패하면 partial/failed로 기록하고 포인터는 바꾸지 않습니다.
+- 원천 게시글의 첨부 주소가 바뀌면 `download_url`을 공식 게시글에서 다시 확인해 `sources.yaml`만 수정합니다.
 
 > ⚠️ **AI 파생 문서 주의**
 > "HUG 반환보증 가입요건" 정리 PDF는 Claude(AI)가 정리한 문서이며 **공식 원천이 아닙니다.**
