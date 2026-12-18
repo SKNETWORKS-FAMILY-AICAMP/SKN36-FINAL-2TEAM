@@ -76,7 +76,7 @@ def article_nodes(article, structure, parent_id, locator):
             yield from article_nodes(article, unit, node_id, path)
 
 
-def main(reference_date):
+def main(reference_date, run_id=None):
     records = [
         row for group in GROUPS
         for row in read_jsonl(
@@ -124,7 +124,7 @@ def main(reference_date):
 
     validate_ids(records + nodes, "handled_record_id")
 
-    run_id = new_run_id()
+    run_id = run_id or new_run_id()
     output = STAGING_DIR / "runs" / run_id
     output.mkdir(parents=True, exist_ok=False)
 

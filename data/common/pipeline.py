@@ -8,6 +8,7 @@ from data.common.metadata import generate_metadata
 from data.common.promotion import (
     DATA, promote, require, token, safe, lock,
 )
+from data.common.approval import snapshot, paths, load, matches
 
 STAGES = ("collect", "preprocess", "handle", "validate")
 
@@ -20,12 +21,13 @@ def report_path(root, dataset, run):
     )
 
 
-def run_pipeline(dataset, steps, *, run=None, root=DATA):
+def run_pipeline(dataset, steps, *, run=None, root=DATA, finalize=None):
     root = Path(root).resolve()
     run = run or new_run_id()
     path = report_path(root, dataset, run)
 
-    require(set(steps) == set(STAGES), "Invalid pipeline stages")
+    expected = {"handle"} if finalize is not None else set(STAGES)
+    require(set(steps) == expected, "Invalid pipeline stages")
 
     ctx = {"dataset_id": dataset, "run_id": run, "root": root}
     report = {
@@ -82,6 +84,38 @@ def run_pipeline(dataset, steps, *, run=None, root=DATA):
 
         return result
 
+    def finalize_existing(context):
+        finalize(context)
+
+        hashes, result, _ = snapshot(root, dataset, run)
+
+        for key in (
+            "file_integrity", "lineage_integrity",
+            "pytest_status", "reproducibility",
+        ):
+            require(result.get(key) == "PASS", f"Failed: {key}")
+
+        approvals = load(paths(root, dataset, run)[2])
+
+        rows = [
+            a for a in approvals["approvals"]
+            if matches(a, dataset, run)
+        ]
+
+        require(rows and all(
+            a["eligibility_status"] == "PENDING"
+            and a["service_eligible"] is False
+            and a["output_sha256"]
+            and a["output_sha256"].items() <= hashes.items()
+            for a in rows
+        ), "Invalid approval records")
+
+        report["blocked_dependencies"] = [
+            k for k, v in result.items() if v == "BLOCKED"
+        ]
+
+        return result
+    
     def metadata(context):
         result = context["validate"]
 
@@ -98,11 +132,20 @@ def run_pipeline(dataset, steps, *, run=None, root=DATA):
         require(not path.exists(), "Existing pipeline run")
 
         try:
-            for name in STAGES[:3]:
-                execute(name, steps[name])
+            if finalize is None:
+                for name in STAGES[:3]:
+                    execute(name, steps[name])
 
-            execute("validate", validate, ("PASS", "WARNING"))
-            execute("metadata", metadata, ("PASS", "WARNING"))
+                execute("validate", validate, ("PASS", "WARNING"))
+                execute("metadata", metadata, ("PASS", "WARNING"))
+
+            else:
+                execute("handle", steps["handle"])
+                execute(
+                    "validate_metadata",
+                    finalize_existing,
+                    ("PASS", "WARNING"),
+                )
 
             report["status"] = "PENDING_APPROVAL"
 
@@ -111,7 +154,6 @@ def run_pipeline(dataset, steps, *, run=None, root=DATA):
             save()
 
     return report
-
 
 def publish_pipeline(dataset, run, domain=None, *, root=DATA):
     root = Path(root).resolve()

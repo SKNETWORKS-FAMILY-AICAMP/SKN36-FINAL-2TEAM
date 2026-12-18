@@ -28,8 +28,10 @@ OUTPUT_NAMES = (
 )
 
 
-def run(legal_run_id):
-    run_id = handle_contract_clauses.main(legal_run_id)
+def run(legal_run_id, run_id=None):
+    run_id = handle_contract_clauses.main(
+        legal_run_id, run_id=run_id
+    )
 
     handle_contract_fields.main(legal_run_id, run_id)
     handle_contract_relations.main(run_id)

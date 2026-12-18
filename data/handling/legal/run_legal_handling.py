@@ -1,7 +1,8 @@
 import sys
 import subprocess
 from datetime import date
-
+from data.handling.legal import handle_laws
+from data.common.manifest import new_run_id
 from data.handling.legal.common import STAGING_DIR
 
 HANDLERS = (
@@ -22,18 +23,10 @@ def run(module, argument):
     ], check=True)
 
 
-def main(reference_date):
-    root = STAGING_DIR / "runs"
-    before = set(root.glob("*"))
+def main(reference_date, run_id=None):
+    run_id = run_id or new_run_id()
 
-    run("handle_laws", reference_date.isoformat())
-
-    created = set(root.glob("*")) - before
-
-    if len(created) != 1:
-        raise ValueError("Cannot identify new run directory")
-
-    run_id = created.pop().name
+    handle_laws.main(reference_date, run_id=run_id)
 
     for handler in HANDLERS:
         print(f"\n=== {handler} ===", flush=True)
@@ -42,6 +35,8 @@ def main(reference_date):
     print("\nLEGAL HANDLING: PASS")
     print(f"RUN ID: {run_id}")
     print("SERVICE ELIGIBILITY: PENDING")
+
+    return run_id
 
 
 if __name__ == "__main__":

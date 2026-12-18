@@ -10,6 +10,9 @@ from data.common.manifest import (
     file_entry, new_run_id, now_kst,
     write_json_atomic, write_manifest,
 )
+
+from data.common.validation import read_records
+
 from data.handling.finance import (
     handle_base_rate as base,
     handle_rent_conversion as rent,
@@ -25,17 +28,6 @@ VALIDATION_DIR = DATA / "validation" / DATASET_ID / "handling"
 
 INPUTS = [base.INPUT, rent.INPUT, broker.LAW_INPUT, broker.TABLE_INPUT]
 OUTPUTS = [base.OUTPUT, rent.OUTPUT, broker.OUTPUT]
-
-
-def read_records(path):
-    if path.suffix == ".parquet":
-        return pq.read_table(path).to_pylist()
-
-    return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8-sig").splitlines()
-        if line.strip()
-    ]
 
 
 
@@ -76,8 +68,8 @@ def build_lineage():
     ])
 
 
-def main():
-    run_id = new_run_id()
+def main(run_id=None):
+    run_id = run_id or new_run_id()
     run_dir = VALIDATION_DIR / "runs" / run_id
     snapshot = STAGING_DIR / "runs" / run_id
     snapshot.mkdir(parents=True, exist_ok=False)
@@ -125,6 +117,8 @@ def main():
     print(f"LINEAGE ROWS: {lineage.num_rows}")
     print(f"RUN ID: {run_id}")
     print(f"OUTPUT: {run_dir}")
+
+    return run_id
 
 
 if __name__ == "__main__":

@@ -422,6 +422,29 @@ publish_pipeline(
 | PENDING_APPROVAL | 활용 승인 대기 |
 | PROMOTED | 정식 데이터 반영 완료 |
 
+#### 핸들링 전용 실행
+
+이미 수집 및 전처리가 완료된 데이터는
+finalize 콜백을 사용하여 핸들링부터 실행할 수 있다.
+
+```python
+report = run_pipeline(
+    dataset=dataset_id,
+    steps={"handle": handle_data},
+    finalize=finalize_metadata,
+)
+```
+
+- 기존 데이터셋별 Lineage 및 출력 스키마 유지
+- 데이터셋별 관리 산출물 생성 로직 재사용
+- 파일 무결성 및 재현성 검증
+- 활용 승인 기록 및 출력 해시 검증
+- 차단된 의존성 기록
+- 미실행 수집·전처리 단계의 PASS 기록 금지
+- 미승인 데이터 정식 승격 금지
+
+관련 이슈: #73
+
 실행 결과는 다음 경로에 기록한다.
 
 validation/{dataset}/pipeline/runs/{run_id}/pipeline_report.json
