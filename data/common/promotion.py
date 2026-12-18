@@ -7,6 +7,7 @@ import tempfile
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
+from data.common.validation import check_quality
 
 from data.common.manifest import (
     now_kst, read_json, sha256_file, write_json_atomic,
@@ -52,22 +53,6 @@ def verify(root, entries):
 def staging(dataset, run):
     return PROCESSED / ".staging" / dataset / "runs" / run
 
-def check_quality(report, hashes):
-    require(report.get("status") in {"PASS", "WARNING"},
-            "Quality validation blocked")
-
-    checks = ["file_integrity", "pytest_status", "reproducibility"]
-
-    if any(Path(p).name == "lineage.parquet" for p in hashes):
-        checks.append("lineage_integrity")
-
-    for key in checks:
-        require(report.get(key) == "PASS", f"Missing/failed check: {key}")
-
-    require(not any(
-        isinstance(v, str) and v in {"FAIL", "FAILED", "BLOCKED"}
-        for v in report.values()
-    ), "Blocked dependency")
 
 # 승인 및 품질 검증
 def validate(root, dataset, run):
