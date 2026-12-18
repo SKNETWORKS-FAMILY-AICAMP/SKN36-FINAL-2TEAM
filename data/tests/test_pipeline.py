@@ -118,3 +118,45 @@ def test_exception(job):
         run(job)
 
     assert report(job)["stages"][-1]["error_type"] == "RuntimeError"
+
+
+def test_handling_only(job):
+    root, steps = job
+
+    def finalize(ctx):
+        p.generate_metadata(
+            dataset="test",
+            run="r1",
+            root=root,
+            **ctx["handle"]["metadata"],
+            results=steps["validate"](ctx)["results"],
+            pytest_status="PASS",
+        )
+
+    result = p.run_pipeline(
+        "test",
+        {"handle": steps["handle"]},
+        run="r1",
+        root=root,
+        finalize=finalize,
+    )
+
+    assert result["status"] == "PENDING_APPROVAL"
+    assert [s["stage"] for s in result["stages"]] == [
+        "handle", "validate_metadata"
+    ]
+
+
+def test_missing_metadata(job):
+    root, steps = job
+
+    with pytest.raises(FileNotFoundError):
+        p.run_pipeline(
+            "test",
+            {"handle": steps["handle"]},
+            run="r1",
+            root=root,
+            finalize=lambda ctx: None,
+        )
+
+    assert report(job)["status"] == "FAILED"

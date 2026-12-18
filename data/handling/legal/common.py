@@ -2,6 +2,7 @@ import hashlib
 import json
 import unicodedata
 from pathlib import Path
+from data.common.validation import read_records as read_jsonl
 
 STORAGE = Path(__file__).resolve().parents[2] / "storage"
 

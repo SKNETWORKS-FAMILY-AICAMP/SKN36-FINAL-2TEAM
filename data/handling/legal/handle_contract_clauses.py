@@ -106,7 +106,7 @@ def extract_clauses(master, blocks):
     return results
 
 
-def main(legal_run_id):
+def main(legal_run_id, run_id=None):
     records = read_jsonl(
         STAGING_DIR / "runs" / legal_run_id
         / "document_records.jsonl"
@@ -140,8 +140,9 @@ def main(legal_run_id):
 
     validate_ids(results, "handled_record_id")
 
-    run_id = new_run_id()
+    run_id = run_id or new_run_id()
     output = CONTRACT_STAGING / "runs" / run_id
+    output.mkdir(parents=True, exist_ok=False)
 
     path = output / "contract_clause_master.jsonl"
     write_jsonl(path, results)

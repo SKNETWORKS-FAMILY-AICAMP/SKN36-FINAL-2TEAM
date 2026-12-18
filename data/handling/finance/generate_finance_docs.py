@@ -1,17 +1,13 @@
 import sys
-import hashlib
-import json
 
-from openpyxl import Workbook
-from openpyxl.styles import Font, Border, Side
 from data.common.metadata import save_xlsx
-from data.common.manifest import read_json, write_json_atomic
+from data.common.manifest import read_json
+from data.common.approval import create_pending, matches
 from data.handling.finance.generate_finance_metadata import (
-    DATA, VALIDATION_DIR,
+    VALIDATION_DIR,
 )
 
 DATASET_ID = "finance_legal"
-
 
 
 
@@ -26,14 +22,7 @@ def main(run_id):
         if report[key] != "PASS":
             raise ValueError(f"Validation failed: {key}")
 
-    hashes = {
-        entry["path"]: entry["sha256"]
-        for entry in manifest["outputs"]
-    }
 
-    version = hashlib.sha256(
-        json.dumps(hashes, sort_keys=True).encode()
-    ).hexdigest()
 
     # 기능별 활용 승인 대기 기록
     features = {
@@ -45,36 +34,15 @@ def main(run_id):
         "시장 비교용 전월세 환산": ["legal_conversion_rules.jsonl"],
     }
 
-    approvals = [
-        {
-            "approval_id": f"{run_id}-{i:02d}",
-            "dataset_id": DATASET_ID,
-            "data_version": version,
-            "service_feature_id": feature,
-            "output_sha256": {
-                path: value for path, value in hashes.items()
-                if path.split("/")[-1] in files
-            },
-            "service_eligible": False,
-            "eligibility_status": "PENDING",
-            "eligibility_reason": "독립 검토 및 최종 승인 대기",
-            "excluded_record_ids": {},
-            "usage_constraints": ["운영 서비스 사용 금지"],
-            "reviewed_by": None,
-            "approved_by": None,
-            "approved_at": None,
-            "validation_report_ref": (
-                run_dir / "validation_report.json"
-            ).relative_to(DATA).as_posix(),
-            "unresolved_warnings": report["unresolved_warnings"],
-        }
-        for i, (feature, files) in enumerate(features.items(), 1)
-    ]
+ 
 
     approval_path = VALIDATION_DIR / "service_eligibility.json"
 
-    if approval_path.exists():
-        raise FileExistsError("기존 승인 기록을 먼저 검토하세요.")
+    if approval_path.exists() and any(
+        matches(a, DATASET_ID, run_id)
+        for a in read_json(approval_path)["approvals"]
+    ):
+        raise ValueError("Approval already exists")
 
     # 파생변수 정의서
     save_xlsx(
@@ -132,7 +100,12 @@ def main(run_id):
         "\n".join(lines) + "\n", encoding="utf-8"
     )
 
-    write_json_atomic(approval_path, {"approvals": approvals})
+    create_pending(
+        DATASET_ID,
+        run_id,
+        features,
+        actor="안효원",
+    )
 
     print("FEATURE DEFINITION: CREATED")
     print("DATA DICTIONARY: CREATED")

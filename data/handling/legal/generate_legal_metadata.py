@@ -7,11 +7,12 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from data.common.manifest import (
-    file_entry, now_kst, verify_files,
+    file_entry, now_kst, read_json, verify_files,
     write_json_atomic, write_manifest,
 )
-from data.handling.finance.generate_finance_metadata import get_schema
-from data.handling.finance.generate_finance_docs import save_xlsx
+from data.common.metadata import get_schema, save_xlsx
+from data.common.validation import check_files, check_reproducibility
+from data.common.approval import create_pending, matches
 from data.handling.legal.common import (
     INTERIM_DIR, STAGING_DIR, VERSION, read_jsonl,
 )
@@ -74,8 +75,14 @@ def main(run_id, previous_id):
     run_dir = VALIDATION_DIR / "runs" / run_id
     approval_path = VALIDATION_DIR / "service_eligibility.json"
 
-    if approval_path.exists():
-        raise FileExistsError("Existing approval record")
+    if run_dir.exists() or (output / "lineage.parquet").exists():
+        raise FileExistsError("Existing run metadata")
+
+    if approval_path.exists() and any(
+        matches(a, DATASET_ID, run_id)
+        for a in read_json(approval_path)["approvals"]
+    ):
+        raise ValueError("Approval already exists")
 
     outputs = [output / f"{name}.jsonl" for name in OUTPUT_NAMES]
     inputs = sorted(INTERIM_DIR.glob("*_cleaned.jsonl"))
@@ -127,9 +134,9 @@ def main(run_id, previous_id):
 
     write_manifest(run_dir / "manifest.json", manifest)
 
-    if problems := verify_files(DATA, manifest["inputs"] + entries):
-        raise ValueError(problems)
-
+    if not check_files(DATA, manifest["inputs"] + entries):
+        raise ValueError("File integrity failed")
+    
     warnings = [
         "현행 법령 판본 및 적용 기간 미검증",
         "시행 예정 법령의 현행 판본 확보 필요",
@@ -150,6 +157,7 @@ def main(run_id, previous_id):
         "reproducibility": "PASS",
         "unresolved_warnings": warnings,
         "service_eligibility": "PENDING",
+        "lineage_integrity": "PASS",
     }
 
     write_json_atomic(run_dir / "validation_report.json", report)
@@ -193,23 +201,12 @@ def main(run_id, previous_id):
         "\n".join(lines), encoding="utf-8"
     )
 
-    write_json_atomic(approval_path, {
-        "approvals": [{
-            "dataset_id": DATASET_ID,
-            "run_id": run_id,
-            "service_feature_id": "legal_rag_chatbot",
-            "output_sha256": {
-                e["path"]: e["sha256"] for e in entries
-            },
-            "service_eligible": False,
-            "eligibility_status": "PENDING",
-            "reviewed_by": None,
-            "approved_by": None,
-            "approved_at": None,
-            "usage_constraints": ["운영 챗봇 사용 금지"],
-            "unresolved_warnings": warnings,
-        }]
-    })
+    create_pending(
+        DATASET_ID,
+        run_id,
+        {"legal_rag_chatbot": [p.name for p in outputs]},
+        actor="안효원",
+    )
 
     print("MANIFEST: CREATED")
     print("SCHEMA: CREATED")

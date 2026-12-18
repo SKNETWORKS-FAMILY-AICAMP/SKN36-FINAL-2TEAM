@@ -9,14 +9,19 @@ from data.common.manifest import (
     file_entry, now_kst, read_json, verify_files,
     write_json_atomic, write_manifest,
 )
-from data.handling.finance.generate_finance_metadata import get_schema
-from data.handling.finance.generate_finance_docs import save_xlsx
+from pathlib import Path
+
+from data.common.metadata import get_schema, save_xlsx
+from data.common.validation import check_files
+from data.common.approval import create_pending, matches
 from data.handling.legal.common import (
     STAGING_DIR, VERSION, read_jsonl, make_id,
 )
 from data.handling.legal.run_contract_handling import ROOT, OUTPUT_NAMES, hashes
 
 DATA = STAGING_DIR.parents[3]
+ROOT_CODE = Path(__file__).parent
+
 VALIDATION = DATA / "validation/contract_risk/handling"
 
 WARNINGS = [
@@ -114,8 +119,14 @@ def main(legal_id, run_id, previous_id):
     folder = VALIDATION / "runs" / run_id
     approval = VALIDATION / "service_eligibility.json"
 
-    if approval.exists():
-        raise FileExistsError(approval)
+    if folder.exists() or (output / "lineage.parquet").exists():
+        raise FileExistsError("Existing run metadata")
+
+    if approval.exists() and any(
+        matches(a, "contract_risk", run_id)
+        for a in read_json(approval)["approvals"]
+    ):
+        raise ValueError("Approval already exists")
 
     if run_id == previous_id or hashes(run_id) != hashes(previous_id):
         raise ValueError("Reproducibility failed")
@@ -127,7 +138,11 @@ def main(legal_id, run_id, previous_id):
     )
     upstream = read_json(upstream_path)
 
-    if upstream["run_id"] != legal_id or verify_files(DATA, upstream["outputs"]):
+    if (
+        upstream["run_id"] != legal_id
+        or upstream["dataset_id"] != "legal_rag"
+        or not check_files(DATA, upstream["outputs"])
+    ):
         raise ValueError("Upstream validation failed")
 
     subprocess.run(
@@ -158,8 +173,8 @@ def main(legal_id, run_id, previous_id):
     inputs = [file_entry(p, DATA) for p in inputs + [upstream_path]]
     counts = {n: len(rows) for n, rows in datasets.items()}
 
-    if problems := verify_files(DATA, inputs + entries):
-        raise ValueError(problems)
+    if not check_files(DATA, inputs + entries):
+        raise ValueError("File integrity failed")
 
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -221,16 +236,12 @@ def main(legal_id, run_id, previous_id):
         *[f"- {w}" for w in WARNINGS],
     ]), encoding="utf-8")
 
-    write_json_atomic(approval, {"approvals": [{
-        **common,
-        "service_feature_id": "contract_risk_analysis",
-        "service_eligible": False,
-        "eligibility_status": "PENDING",
-        "output_sha256": {e["path"]: e["sha256"] for e in entries},
-        "reviewed_by": None, "approved_by": None, "approved_at": None,
-        "usage_constraints": ["운영 서비스 및 자동 판정 금지"],
-        "unresolved_warnings": WARNINGS,
-    }]})
+    create_pending(
+        "contract_risk",
+        run_id,
+        {"contract_risk_analysis": [p.name for p in paths]},
+        actor="안효원",
+    )
 
     print("TOTAL RECORDS:", sum(counts.values()))
     print("LINEAGE ROWS:", lineage.num_rows)
@@ -241,7 +252,4 @@ def main(legal_id, run_id, previous_id):
 
 
 if __name__ == "__main__":
-    from pathlib import Path
-
-    ROOT_CODE = Path(__file__).parent
     main(*sys.argv[1:])

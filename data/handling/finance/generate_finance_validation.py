@@ -12,15 +12,46 @@ from data.handling.finance.generate_finance_metadata import (
     DATA, VALIDATION_DIR, OUTPUTS, read_records, build_lineage,
 )
 
+from data.common.validation import (
+    check_files, check_reproducibility,
+)
 
-def main(run_id):
+
+def main(run_id, previous_id=None):
     run_dir = VALIDATION_DIR / "runs" / run_id
     manifest = read_json(run_dir / "manifest.json")
 
     entries = manifest["inputs"] + manifest["outputs"]
 
-    if problems := verify_files(DATA, entries):
-        raise ValueError(problems)
+    if not check_files(DATA, entries):
+        raise ValueError("File integrity failed")
+
+    reproducibility = "NOT_RUN"
+
+    if previous_id:
+        previous = read_json(
+            VALIDATION_DIR / "runs" / previous_id / "manifest.json"
+        )
+
+        if previous_id == run_id:
+            raise ValueError("Same run comparison")
+
+        if previous["inputs"] != manifest["inputs"]:
+            raise ValueError("Input snapshot changed")
+
+        if not check_files(DATA, previous["outputs"]):
+            raise ValueError("Previous output integrity failed")
+
+        def paths(doc):
+            return {
+                (DATA / e["path"]).name: DATA / e["path"]
+                for e in doc["outputs"]
+            }
+
+        if not check_reproducibility(paths(previous), paths(manifest)):
+            raise ValueError("Reproducibility failed")
+
+        reproducibility = "PASS"
 
     hashes = {
         (DATA / entry["path"]).name: entry["sha256"]
@@ -82,6 +113,7 @@ def main(run_id):
             "시장 비교용 전월세전환율 미확보",
         ],
         "service_eligibility": "PENDING",
+        "reproducibility": reproducibility,
     }
 
     write_json_atomic(run_dir / "validation_report.json", report)
@@ -93,4 +125,4 @@ def main(run_id):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])
