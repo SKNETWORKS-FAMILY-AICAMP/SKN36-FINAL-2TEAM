@@ -52,6 +52,22 @@ def verify(root, entries):
 def staging(dataset, run):
     return PROCESSED / ".staging" / dataset / "runs" / run
 
+def check_quality(report, hashes):
+    require(report.get("status") in {"PASS", "WARNING"},
+            "Quality validation blocked")
+
+    checks = ["file_integrity", "pytest_status", "reproducibility"]
+
+    if any(Path(p).name == "lineage.parquet" for p in hashes):
+        checks.append("lineage_integrity")
+
+    for key in checks:
+        require(report.get(key) == "PASS", f"Missing/failed check: {key}")
+
+    require(not any(
+        isinstance(v, str) and v in {"FAIL", "FAILED", "BLOCKED"}
+        for v in report.values()
+    ), "Blocked dependency")
 
 # 승인 및 품질 검증
 def validate(root, dataset, run):
@@ -84,6 +100,12 @@ def validate(root, dataset, run):
     for a in selected:
         feature, approved = a["service_feature_id"], a["output_sha256"]
 
+        for key, value in zip(
+            ("manifest_sha256", "validation_report_sha256"), before[:2]
+        ):
+            require(key not in a or a[key] == value,
+                    f"Approval evidence changed: {key}")
+            
         require(feature and feature not in features, "Duplicate/missing feature")
         require(a.get("eligibility_status") == "APPROVED"
                 and a.get("service_eligible") is True, f"Approval blocked: {feature}")
@@ -112,18 +134,7 @@ def validate(root, dataset, run):
 
     require(required and required <= set().union(*features.values()), "Some data files are not approved")
     require(dataset != "finance_legal" or FINANCE_FEATURES <= features.keys(), "Missing finance approval")
-    require(report.get("status") in {"PASS", "WARNING"}, "Quality validation blocked")
-
-    checks = ["file_integrity", "pytest_status", "reproducibility"]
-
-    if any(Path(p).name == "lineage.parquet" for p in hashes):
-        checks.append("lineage_integrity")
-
-    for key in checks:
-        require(report.get(key) == "PASS", f"Missing/failed check: {key}")
-
-    require(not any(isinstance(v, str) and v in {"FAIL", "FAILED", "BLOCKED"}
-                    for v in report.values()), "Blocked dependency")
+    check_quality(report, hashes)
 
     verify(root, outputs)
     require(before == list(map(sha256_file, paths)), "Control files changed")
