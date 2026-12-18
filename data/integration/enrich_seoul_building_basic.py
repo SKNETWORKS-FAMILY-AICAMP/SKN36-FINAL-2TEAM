@@ -12,7 +12,6 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from zipfile import BadZipFile
 
 from data.integration.enrich_rent import csv_rows, normalized
-from data.integration.fill_seoul_exclusive_area import nav_rows
 from data.preprocessing.preprocess_seoul_building_basic import (
     BASIC, DEFAULT_LEGAL, DEFAULT_OUTPUT as DEFAULT_INPUT, DEFAULT_RAW,
     LEGAL_KEY, ORIGINAL_ROW, OUTPUT_COLUMNS as INPUT_COLUMNS, PARCEL_KEY,
@@ -143,6 +142,15 @@ def annex_entries(db, path, geography):
 
 def fields_at(row, indexes):
     return [row[index].decode("cp949").strip() for index in indexes]
+
+
+def nav_rows(path, width):
+    with path.open("rb") as stream:
+        for number, raw in enumerate(stream, 1):
+            row = raw.rstrip(b"\r\n").split(b"|")
+            if len(row) != width:
+                raise ValueError(f"{path.name} {number:,}행의 열 수 불일치")
+            yield row
 
 
 def nav_road(row, indexes):
