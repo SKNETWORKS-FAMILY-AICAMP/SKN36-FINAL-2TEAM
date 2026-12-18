@@ -6,13 +6,15 @@ from pathlib import Path
 
 import pymupdf
 
+from pdf_page_review import get_page_review
+
 STORAGE = Path(__file__).resolve().parents[1] / "storage"
 
 RAW = STORAGE / "raw" / "legal"
 OUTPUT = STORAGE / "interim" / "legal"
 
 DATASET_ID = "rental_guidelines"
-VERSION = "1.0.0"
+VERSION = "1.2.0"
 
 TARGETS = {
     "rental_contract_leaflet.pdf": {
@@ -141,10 +143,25 @@ def main():
                 ]
 
                 ocr_candidate = len(text.strip()) < 30
+                review = {
+                    "supplement_status": None,
+                    "supplement_method": None,
+                    "supplement_review_status": None,
+                    "supplement_source_locator": None,
+                    "supplement_title": None,
+                    "supplement_rows": None,
+                    **get_page_review(
+                        filename, source_version, page_no
+                    ),
+                }
+
                 warnings = []
 
-                if ocr_candidate:
+                if ocr_candidate and review["ocr_required"] is not False:
                     warnings.append("LOW_TEXT_COUNT")
+
+                if review["supplement_required"] is True:
+                    warnings.append("SUPPLEMENT_REQUIRED")
 
                 if images:
                     warnings.append("IMAGE_CONTENT_UNVERIFIED")
@@ -171,6 +188,7 @@ def main():
                     image_count=len(images),
                     ocr_candidate=ocr_candidate,
                     quality_warnings=warnings,
+                    **review,
                 )
 
                 # 텍스트 및 체크리스트 항목 후보
