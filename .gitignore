@@ -1,0 +1,29 @@
+# 원천 및 가공 데이터 제외
+data/storage/**
+!data/storage/**/
+!data/storage/**/README.md
+
+# 학습 모델 제외
+ml/artifacts/**
+!ml/artifacts/**/
+!ml/artifacts/**/README.md
+
+# 환경변수 및 인증 정보
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Frontend
+node_modules/
+dist/
+
+# 임시 파일
+*.log
+.ipynb_checkpoints/
