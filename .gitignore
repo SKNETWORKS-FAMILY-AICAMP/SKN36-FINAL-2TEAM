@@ -27,3 +27,68 @@ dist/
 # 임시 파일
 *.log
 .ipynb_checkpoints/
+
+# === Escape Home shared rules ===
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# React / Node.js
+node_modules/
+dist/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+
+# Application signing
+*.jks
+*.keystore
+key.properties
+*.p8
+*.p12
+*.mobileprovision
+
+# Private keys
+*.pem
+*.key
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Data storage
+!/data/
+!/data/storage/
+/data/storage/**
+!/data/storage/**/
+!/data/storage/**/README.md
+
+# Model artifacts
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.joblib
+
+# Logs and temporary files
+*.log
+*.tmp
