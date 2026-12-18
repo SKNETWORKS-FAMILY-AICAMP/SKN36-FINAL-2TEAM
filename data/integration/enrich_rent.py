@@ -4,13 +4,11 @@ import argparse
 import csv
 import json
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-
-from data.preprocessing.preprocess_rent import SOURCE_FIELDS, legal_lookup, normalized, parcel_key
-
 
 STORAGE = Path(__file__).resolve().parents[1] / "storage"
 BUILDING_INTERIM = STORAGE / "interim"
@@ -28,6 +26,50 @@ CITY, YEAR, NAME = "보강_시군구명", "보강_대장_사용승인연도", "�
 EXTRA = ("원본_행", CITY, YEAR, NAME, "보강_판정_JSON")
 PK = "관리_건축물대장_PK"
 OFFICE = "오피스텔"
+SOURCE_FIELDS = (
+    "계약년월", "LAWD_CD", "주택유형", "sggCd", "sggNm", "umdNm", "aptNm",
+    "mhouseNm", "offiNm", "houseType", "jibun", "buildYear", "floor",
+    "excluUseAr", "totalFloorAr", "dealYear", "dealMonth", "dealDay", "deposit",
+    "monthlyRent", "contractTerm", "contractType", "useRRRight", "preDeposit",
+    "preMonthlyRent", "기타필드_JSON",
+)
+PARCEL = re.compile(r"(산\s*)?([0-9]{1,4})(?:\s*-\s*([0-9]{1,4}))?")
+
+
+def normalized(value):
+    return " ".join(unicodedata.normalize("NFC", value).split())
+
+
+def legal_lookup(path):
+    names = defaultdict(set)
+    seen = set()
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle, strict=True)
+        required = {"법정동코드", "읍면동명", "리명"}
+        if not required.issubset(reader.fieldnames or ()):
+            raise ValueError("법정동 원본에 필요한 코드·지역명 열이 없습니다.")
+        for row in reader:
+            code, locality, village = [normalized(row[key] or "") for key in
+                                       ("법정동코드", "읍면동명", "리명")]
+            if not re.fullmatch(r"[0-9]{10}", code) or code in seen:
+                raise ValueError("법정동 원본에 잘못되거나 중복된 코드가 있습니다.")
+            seen.add(code)
+            if code[:2] not in {"11", "28", "41"} or not locality:
+                continue
+            if village:
+                names[code[:5], village].add(code)
+                names[code[:5], f"{locality} {village}"].add(code)
+            else:
+                names[code[:5], locality].add(code)
+    return names
+
+
+def parcel_key(legal_code, value):
+    match = PARCEL.fullmatch(value)
+    if not legal_code or not match or int(match[2]) == 0:
+        return None
+    land_code = "1" if match[1] else "0"
+    return f"{legal_code}{land_code}{match[2].zfill(4)}{(match[3] or '0').zfill(4)}"
 
 
 def csv_rows(path, required, *, exact=False):
