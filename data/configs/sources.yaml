@@ -1,0 +1,142 @@
+# 데이터 원천 등록 (WBS-045 전세사기 피해예방 사례, WBS-047 청년 생활비 통계)
+#
+# - 실제 인증값은 절대 넣지 않는다. auth_env에는 환경변수 "이름"만 적는다.
+# - params: 수집 프로그램이 실제로 읽는 실행 설정이다.
+#   (collect_law_prevention_cases.py가 사용하는 원천만 params를 가진다)
+# - docs: 사람이 참고하는 문서용 정보이며 프로그램은 읽지 않는다.
+# - "확인 필요"는 공식 자료로 아직 확인하지 못한 값이다.
+#
+# sharing_status
+#   not_in_repo : 원천 파일은 GitHub에 올리지 않는다. 코드로 재수집해 재현한다.
+#   manual_link : 원천 파일은 GitHub에 올리지 않는다. 공식 주소와 절차만 기록한다.
+#   restricted  : 이용 약관상 제3자 제공·재배포 제한. 팀 공유 드라이브 업로드도 금지.
+
+version: 1
+
+sources:
+  # ------------------------------------------------------------
+  # WBS-045 피해예방 사례
+  # ------------------------------------------------------------
+  - source_id: law_precedent_housing_lease
+    name: 판례 (주택임대차보호법 참조 대법원 판례)
+    domain: legal
+    provider: 법제처 국가법령정보 공동활용 (open.law.go.kr)
+    source_url: https://open.law.go.kr/LSO/openApi/guideResult.do?htmlName=precListGuide
+    collection_mode: api
+    update_frequency: 확인 필요 (판례 변경일 필드 없음, 실행 시 목록 재확인)
+    auth_env: LAW_API_OC
+    params:
+      list_url: https://www.law.go.kr/DRF/lawSearch.do
+      detail_url: https://www.law.go.kr/DRF/lawService.do
+      target: prec
+      # 기존 api_quickstart.py에서 실제로 전송한 조건 그대로 유지 (query는 사용하지 않음)
+      search: 1
+      JO: 주택임대차보호법
+      datSrcNm: 대법원
+      display: 100
+      request_interval_sec: 0.5
+    sharing_status: not_in_repo
+
+  - source_id: lifelaw_rules
+    name: 생활법령정보 (관심규정 분류·개요·관련 대법원판례)
+    domain: legal
+    provider: 법제처 (공공데이터포털 OpenAPI)
+    source_url: https://www.data.go.kr/data/15170854/openapi.do
+    collection_mode: api
+    update_frequency: 수시 (공공데이터포털 표기)
+    auth_env: PUBLIC_DATA_API_KEY
+    params:
+      base_url: https://apis.data.go.kr/1170000
+      operations:
+        rule_class: LifeInterrestRuleAreaClassListService/getLifeInterrestRuleAreaClassList
+        rule_summary: LifeInterrestRuleSummaryItemService/getLifeInterrestRuleSummaryItem
+        prec_list: LifeSuperMePrecedentListService/getLifeSuperMePrecedentList
+      # 생활분야 일련번호 (기존 수집 범위)
+      csm_seqs: [1171, 1406, 1972, 566, 666]
+      get_gbn: 1
+      num_of_rows: 100
+      request_interval_sec: 0.5
+    docs:
+      api_pages:
+        rule_summary: https://www.data.go.kr/data/15170854/openapi.do
+        rule_class: https://www.data.go.kr/data/15170852/openapi.do
+        prec_list: https://www.data.go.kr/data/15170878/openapi.do
+      license: 이용허락범위 제한 없음 (공공데이터포털 표기)
+    sharing_status: not_in_repo
+
+  - source_id: lifelaw_qa
+    name: 백문백답 (전세사기 피해자 지원)
+    domain: legal
+    provider: 법제처 (공공데이터포털 OpenAPI)
+    source_url: https://www.data.go.kr/data/15170958/openapi.do
+    collection_mode: api
+    update_frequency: 수시 (공공데이터포털 표기)
+    auth_env: PUBLIC_DATA_API_KEY
+    params:
+      base_url: https://apis.data.go.kr/1170000
+      operation: MaskMAnswerAreaListService/getMaskMAnswerAreaList
+      get_gbn: 1
+      onhunqnaAstSeq: 84    # 대분류
+      onhunqueAstSeq: 459   # 중분류: 전세사기 피해자 지원
+      num_of_rows: 100
+      request_interval_sec: 0.5
+    docs:
+      license: 이용허락범위 제한 없음 (공공데이터포털 표기)
+    sharing_status: not_in_repo
+
+  - source_id: prevention_official_pdfs
+    name: 전세피해 예방 공식 PDF 자료
+    domain: legal
+    provider: 문서별 기재 (raw/legal/prevention_cases/README.md 참고)
+    source_url: 확인 필요
+    collection_mode: manual
+    update_frequency: 확인 필요
+    auth_env: null
+    docs:
+      documents:
+        # 분량·발행 정보 출처: 기존 수집 정리 엑셀 (2026-12-14)
+        - title: 전세 계약, 두렵지 않아요 – 전세사기 예방 A to Z
+          provider: 서울특별시
+          pages: 83
+          published: 2025-09 (법률 2025-05 기준)
+          url: 확인 필요
+          license: 확인 필요
+        - title: 전세피해지원 상담 사례집
+          provider: 주택도시보증공사(HUG)
+          pages: 43
+          published: 발행일 표기 없음 (확인 필요)
+          url: 확인 필요
+          license: 확인 필요
+      excluded:
+        - AI가 정리한 HUG 반환보증 가입요건 PDF는 공식 원천이 아니므로 등록하지 않음
+    sharing_status: manual_link
+
+  # ------------------------------------------------------------
+  # WBS-047 청년 생활비 통계 (MDIS 원자료: 수동 수집, 공유 제한)
+  # ------------------------------------------------------------
+  - source_id: youth_life_survey
+    name: 청년 삶 실태조사 (2022, 2024)
+    domain: living
+    provider: 국무조정실 조사, MDIS 제공 (2024 기준, 컬럼정의서 기록 / 2022 확인 필요)
+    source_url: https://mdis.mods.go.kr/dwnlSvc/ofrSurvSearch.do?curMenuNo=UI_POR_P9240
+    collection_mode: manual
+    update_frequency: 확인 필요 (2022, 2024 자료 존재)
+    auth_env: null
+    docs:
+      years: [2022, 2024]
+      file_2024: 청년삶실태조사 2024 (총괄(제공)) CSV, CP949
+      selected_items_2024: [2, 3, 4, 22, 206, 413, 414, 415, 416, 417, 418, 419, 420, 446, 447]
+      variables: raw/living/README.md 참고 (금액 단위·결측 코드·가중치 사용법 확인 필요)
+    sharing_status: restricted
+
+  - source_id: household_income_expenditure_survey
+    name: 가계동향조사 연간 마이크로데이터 (2025)
+    domain: living
+    provider: 확인 필요 (작성기관은 MDIS 메타데이터로 확인)
+    source_url: https://mdis.mods.go.kr   # MDIS 포털 (자료별 메뉴 주소 확인 필요)
+    collection_mode: manual
+    update_frequency: 확인 필요
+    auth_env: null
+    docs:
+      years: [2025]
+    sharing_status: restricted
