@@ -20,3 +20,18 @@ python -m data.collection.collect_law_prevention_cases prec --max-requests 500  
 실행마다 `runs/{run_id}/`에 독립 데이터셋을 저장하고, 성공한 실행만 `latest_success.json`으로 가리킵니다.
 
 인증 환경변수: `LAW_API_OC`, `PUBLIC_DATA_API_KEY`
+
+## collect_prevention_pdfs.py (WBS-045 피해예방 공식 PDF)
+
+공식 기관 도메인의 PDF 직접 다운로드 주소로 전세피해 예방 PDF를 받습니다 (크롤링 없음, 인증 불필요).
+대상 문서·주소·발행일/게시일·이용 조건은 `data/configs/sources.yaml`의 `prevention_official_pdfs.params.documents`에 있습니다.
+
+```bash
+# 레포 루트에서 (필요 패키지: requests, pyyaml)
+python -m data.collection.collect_prevention_pdfs
+python -m data.collection.collect_prevention_pdfs --output-dir <경로>   # 기본 data/storage/raw/legal/prevention_cases
+```
+
+- HTTP 상태, HTML 응답, `%PDF-` 서명, `%%EOF`, Content-Length를 확인한 뒤에만 저장합니다.
+- 파일은 `pdfs/files/{doc_id}/{sha256 앞 12자리}_{filename}`로 저장합니다. 내용이 같으면 다시 쓰지 않고, 바뀌면 새 파일을 추가하며 이전 판은 지우지 않습니다.
+- 실행마다 `pdfs/runs/{run_id}/manifest.json`을 남기고, 모든 문서가 성공한 실행만 `pdfs/latest_success.json`으로 가리킵니다.
