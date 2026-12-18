@@ -1,0 +1,30 @@
+# GitHub 사용자 ID 확인 후 주석 해제
+# 실제 GitHub ID 입력 전까지 자동 리뷰어 지정은 비활성 상태
+
+# 전체 검토 - 안효원
+# * @PM_GITHUB_ID
+
+# 백엔드 및 데이터베이스 - 김재훈
+# /backend/ @BACKEND_GITHUB_ID
+# /database/ @BACKEND_GITHUB_ID
+
+# 프론트엔드 - 장반석
+# /frontend/ @FRONTEND_GITHUB_ID
+
+# AI 및 모델링 - 장선아
+# /ml/ @ML_GITHUB_ID
+
+# 인프라 - 주민혁
+# /infra/ @INFRA_GITHUB_ID
+
+# 문서 - 안효원
+# /docs/ @PM_GITHUB_ID
+
+# 데이터 - 전체 팀원
+# /data/ @TEAM_GITHUB_IDS
+
+# 테스트 - 전체 팀원
+# /tests/ @TEAM_GITHUB_IDS
+
+# GitHub 설정 - PM 및 인프라
+# /.github/ @PM_GITHUB_ID @INFRA_GITHUB_ID
