@@ -5,8 +5,9 @@ from data.common.manifest import (
 )
 from data.common.promotion import (
     DATA, PROCESSED, require, token, safe, digest,
-    staging, verify, lock, check_quality,
+    staging, verify, lock,
 )
+from data.common.validation import check_quality
 
 TRANSITIONS = {
     "PENDING": {"IN_REVIEW"},
