@@ -27,3 +27,20 @@ uv run --with requests --with python-dotenv --with pyyaml python -m unittest dis
 실제 API 연결 확인은 단위 테스트와 분리되어 있습니다:
 `python -m data.collection.collect_law_prevention_cases check`
 (PDF는 `python -m data.collection.collect_prevention_pdfs --output-dir <임시 경로>`로 실제 다운로드를 확인합니다)
+
+### Issue #80 전처리 테스트 (합성 데이터만 사용)
+
+```bash
+python -m pytest data/tests/test_preprocess_prevention_precedents.py data/tests/test_preprocess_prevention_lifelaw.py \
+    data/tests/test_preprocess_prevention_qa.py data/tests/test_preprocess_prevention_pdfs.py \
+    data/tests/test_preprocess_youth_life_survey_2024.py -q
+# 필요 패키지: pymupdf, pyarrow, pyyaml, pytest
+```
+
+| 파일 | 대상 |
+|---|---|
+| `test_preprocess_prevention_precedents.py` | 날짜 변환, OC 제거(인코딩·중첩), 【】 분할 오프셋, 건수 대조, 목록 위치와 무관한 ID, 확정 개인정보 마스킹·후보 비노출, 수집기 manifest/ZIP 입력, 실행 격리 저장(실패 시 이전 포인터 유지, 재현성, 인증값 차단), 완전성(상세 누락·target_ids·source_id 불일치·충돌 중복·입력 없음), 중첩·HTML 엔티티 PII 마스킹과 잔존 0건, 구간의 상태 상속, legacy 실행이 `latest_success.json`을 덮지 않음, manifest 중복·이탈 경로 거부 |
+| `test_preprocess_prevention_lifelaw.py` | 트리 경로, 부모 누락·단계 불일치·순환, 후보 키 중복 보존, 연결 판례 평탄화, totalCount 대조, 범위 밖 분야, 필수 분야 응답 누락·입력 없음 FAIL, 연결 판례 공식 0건 허용, PII 마스킹 |
+| `test_preprocess_prevention_qa.py` | 459 요청 파라미터 근거, 시간대 미부여, 질문·답변 분리, 중복, 84/459 요청·중분류 불일치 FAIL, 0건·누락 FAIL, 답변 내 이메일 마스킹 |
+| `test_preprocess_prevention_pdfs.py` | 페이지 완전성, 인쇄 쪽번호, 펼침면 읽기 순서, 빈 페이지·OCR 상태, 검토 기록 판본 대조, 해시 불일치 거부, 필수 문서 0건·1건 누락 FAIL, 상태·이용조건 전파, PDF 본문 PII 마스킹, 이용조건 확인/서비스 허용 분리 |
+| `test_preprocess_youth_life_survey_2024.py` | 만원→원, 0·99 처리, 세부 합계 초과 WARNING, 동일 행 보존, 거부 사유(값 미포함), 레포 내 저장 거부, Parquet 실행·재현성, 거부 행·빈 원천 시 실패와 포인터 유지, Parquet 스키마·값 불일치 탐지 |

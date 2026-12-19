@@ -1,0 +1,79 @@
+{
+  "_about": {
+    "purpose": "WBS-045 피해예방 공식 PDF 시각 검토 기록 (Issue #80). 팀원 pdf_page_reviews.json과 별도 파일",
+    "reviewed_at": "2026-12-19",
+    "review_method": "PyMuPDF 렌더링 비교: 전체 페이지 축소 일람(60dpi) + 개별 페이지 확대 렌더링(라이선스 표기·판권면·빈 페이지·이미지 페이지)",
+    "limitations": "축소 일람은 배치·페이지 유형 확인용이다. 문장 단위 텍스트 대조는 하지 않았다. 표 셀 단위 대조와 OCR은 수행하지 않았다. 자동 탐지 표(find_tables)는 확인된 표가 아니다.",
+    "updated_at": "2026-12-19 (이용조건·서비스 이용 허용 구분, 43~45·75쪽 누락 정보 명시)"
+  },
+  "seoul_jeonse_atoz_2025": {
+    "source_version": "b5c25e5f2b9b6a3e0d50b07fb014d26f10589b88d301b173ddf2ed60229501eb",
+    "document": {
+      "license_status": "MARKED_IN_DOCUMENT",
+      "license_type": "KOGL_TYPE_4",
+      "license_marking": "공공누리 제4유형 (출처표시 + 상업적 이용금지 + 변경금지)",
+      "license_terms_url": "https://www.kogl.or.kr/info/license.do?lCode=1",
+      "license_conditions": ["출처 표시", "상업적 이용 금지", "변경 및 2차적 저작물 작성 금지"],
+      "service_use_permission_status": "REVIEW_REQUIRED",
+      "service_use_permission_note": "이용조건 표시는 확인됨. 서비스 활용(상업성 여부)·가공(요약·분할·재구성이 변경에 해당하는지) 허용 범위는 확인 필요. RAG·서비스 데이터로 승격하지 않음",
+      "license_evidence": "PDF 1쪽 표지 우상단 공공누리 표기 (확대 렌더링으로 확인)",
+      "copyright_statement": "PDF 82쪽 판권면: 저작권 및 판권은 서울특별시",
+      "usage_notice": "PDF 82쪽: 참고용으로 제작되어 소송 관련 증빙자료로 제출할 수 없음",
+      "published_date_evidence": "PDF 82쪽 판권면 발행일 2025년 9월 24일",
+      "printed_page_offset_note": "본문 인쇄 쪽번호 = PDF 쪽번호 - 1 (자동 탐지 결과와 일치). 표지·빈 페이지·뒤표지는 쪽번호 없음"
+    },
+    "pages": {
+      "1": {"page_type": "cover", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "표지 일러스트. 제목·발간등록번호·공공누리 표기 텍스트 추출됨"},
+      "2": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "등장인물 소개. 인물 일러스트는 장식"},
+      "3": {"page_type": "table_of_contents", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "목차. 표 자동 탐지 결과는 목차 배치일 수 있음 (표 아님 가능성)"},
+      "6": {"page_type": "blank", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "빈 페이지 (렌더링 확인)"},
+      "7": {"page_type": "section_cover", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "PART 01 간지. 제목 텍스트 추출됨"},
+      "14": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "등기사항전부증명서 예시 양식(벡터). 아이콘 글리프가 사용자 정의 영역 문자로 추출됨"},
+      "34": {"page_type": "blank", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "빈 페이지 (렌더링 확인)"},
+      "35": {"page_type": "section_cover", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "PART 02 간지"},
+      "40": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "중개대상물 확인설명서 예시. 아이콘 글리프가 사용자 정의 영역 문자로 추출됨"},
+      "43": {"page_type": "form_image", "ocr_required": true, "supplement_required": true, "visual_review_status": "REVIEWED", "visual_review_reason": "주택임대차표준계약서 양식 이미지: 이미지 안 글자 미추출(누락 정보: 계약서 조항·기재란 문구). OCR 미수행(이번 단계에서 적용하지 않음). 팀 수집 표준계약서(standard_contract)와 중복 가능성이 있어 보완 여부는 handling에서 결정"},
+      "44": {"page_type": "form_image", "ocr_required": true, "supplement_required": true, "visual_review_status": "REVIEWED", "visual_review_reason": "주택임대차표준계약서 양식 이미지: 이미지 안 글자 미추출(누락 정보: 계약서 조항·기재란 문구). OCR 미수행(이번 단계에서 적용하지 않음). 팀 수집 표준계약서(standard_contract)와 중복 가능성이 있어 보완 여부는 handling에서 결정"},
+      "45": {"page_type": "form_image", "ocr_required": true, "supplement_required": true, "visual_review_status": "REVIEWED", "visual_review_reason": "주택임대차표준계약서 양식 이미지: 이미지 안 글자 미추출(누락 정보: 계약서 조항·기재란 문구). OCR 미수행(이번 단계에서 적용하지 않음). 팀 수집 표준계약서(standard_contract)와 중복 가능성이 있어 보완 여부는 handling에서 결정"},
+      "48": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "건물·열쇠 일러스트는 장식"},
+      "50": {"page_type": "blank", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "빈 페이지 (렌더링 확인)"},
+      "51": {"page_type": "section_cover", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "PART 03 간지"},
+      "53": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "도장 일러스트는 장식"},
+      "55": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "최우선변제금 현황 표 (벡터 텍스트). 표 자동 탐지 대상, 셀 대조는 미수행"},
+      "61": {"page_type": "section_cover", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "PART 04 간지"},
+      "63": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "봉투·손 일러스트는 장식 (개별 렌더링 확인)"},
+      "67": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "휴대전화·손 일러스트는 장식 (개별 렌더링 확인)"},
+      "75": {"page_type": "screenshot", "ocr_required": true, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "웹사이트 화면 캡처 이미지(서울주거포털·전월세지원센터 화면): 화면 안 글자 미추출(누락 정보: 화면 메뉴·안내 문구). 사이트 주소는 텍스트로 추출됨. OCR 미수행(이번 단계에서 적용하지 않음)"},
+      "76": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "센터 안내. 약도 이미지 안 글자는 미추출(주소는 텍스트로 추출됨)"},
+      "81": {"page_type": "blank", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "빈 페이지 (렌더링 확인)"},
+      "82": {"page_type": "colophon", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "판권면: 발행인·발행일·발행부서·저작권 표기 텍스트 추출됨"},
+      "83": {"page_type": "back_cover", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "뒤표지 ISBN 바코드. ISBN 텍스트 추출됨"}
+    }
+  },
+  "hug_jeonse_casebook_2025": {
+    "source_version": "888e144566562307194e1c419e177b8e60095c901817c1f5f5dad087e5429b4d",
+    "document": {
+      "license_status": "UNCONFIRMED",
+      "license_type": null,
+      "license_marking": null,
+      "license_terms_url": null,
+      "license_conditions": [],
+      "service_use_permission_status": "UNCONFIRMED",
+      "service_use_permission_note": "저작재산권 및 구체적 이용조건 미확인. RAG·서비스 데이터로 승격하지 않음",
+      "license_evidence": "PDF 본문 텍스트에서 공공누리·저작권·발행일 표기를 찾지 못함. 게시글 이용조건 미확인",
+      "copyright_statement": null,
+      "usage_notice": null,
+      "published_date_evidence": "PDF 안 발행일 표기 없음 (PDF 생성일 2025-12-10은 메타데이터로 공식 발행일 아님)",
+      "layout_note": "1쪽은 단면 표지, 2~21쪽은 인쇄면 2쪽을 한 PDF 페이지에 담은 펼침면. 펼침면은 좌우 절반으로 나눠 읽기 순서를 정한다",
+      "document_type_note": "상담 사례집: 법령·공식 지침이 아님 (counseling_casebook)"
+    },
+    "pages": {
+      "1": {"page_type": "cover", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "단면 표지. 제목 텍스트 추출됨, 일러스트는 장식(벡터)"},
+      "2": {"page_type": "table_of_contents", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "펼침면 목차 (좌우 2쪽). 인쇄 쪽번호 표기 없음"},
+      "3": {"page_type": "section_cover_and_content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "왼쪽 I장 간지 + 오른쪽 본문(인쇄 05쪽)"},
+      "5": {"page_type": "content_and_section_cover", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "왼쪽 본문(인쇄 08쪽) + 오른쪽 II장 간지"},
+      "10": {"page_type": "content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "왼쪽 하단 우선매수 절차 흐름도(벡터 텍스트)"},
+      "14": {"page_type": "section_cover_and_content", "ocr_required": false, "supplement_required": false, "visual_review_status": "REVIEWED", "visual_review_reason": "왼쪽 III장 간지 + 오른쪽 사례 1(인쇄 27쪽)"}
+    }
+  }
+}
