@@ -1,0 +1,108 @@
+# 청년 삶 실태조사 2024 (총괄(제공)) 선택 15개 항목 메타데이터 (WBS-047, Issue #80)
+#
+# - preprocess_youth_life_survey_2024.py가 읽는 설정이다. 실제 원자료(CSV)는 여기에 없다.
+# - 코드값·항목번호: MDIS 「2024년_청년삶실태조사_파일설계서.xlsx」 (항목정보·코드정보 시트)
+#   (같은 코드표가 data/storage/raw/living/README.md에도 기록되어 있음)
+# - 금액 단위·기준 기간·지출 범위: 「2024년 청년의 삶 실태조사 결과보고서」 조사표 H1 (PDF 517쪽, 부록 501쪽)
+#   및 본문 3-8절(PDF 369~372쪽), 조사 개요(PDF 416쪽), 가중치 산정(PDF 85~88쪽)
+# - 원자료 공유 제한(MDIS 이용조건 확인 전): GitHub·공유 드라이브·외부 AI 서비스 업로드 금지
+
+dataset_id: youth_life_survey_2024
+source_id: youth_life_survey          # sources.yaml source_id
+source_encoding: cp949
+expected_column_count: 15
+
+survey:
+  survey_year: 2024
+  reference_year: 2023
+  reference_period_start: "2023-01-01"
+  reference_period_end: "2023-12-31"
+  reference_period_evidence: "조사표 H1 '2023.1.1~2023.12.31 기준' (PDF 517쪽), 조사 개요 (PDF 416쪽)"
+  expense_period: monthly_average
+  expense_scope: household_consumption_expenditure
+  expense_unit_of_analysis: household   # 가구원 전체의 월평균 (청년 개인 지출 아님)
+  expense_scope_note: >-
+    가구 전체 월평균 소비지출. 세금·연금·사회보험료, 가구 간 이전, 저축, 부채 상환 등
+    비소비지출은 총생활비에서 제외 (조사표 H1-1). 2024년 조사는 소비지출만 조사 (PDF 369쪽).
+  zero_value_meaning: "0 = 해당 지출 없음 (조사표 '없으면 0으로 적음'). 결측(NULL)으로 바꾸지 않는다"
+  missing_code_note: "선택 항목에 결측·무응답 코드 표기 없음. 99를 결측 코드로 취급하지 않는다"
+
+amount_unit:
+  source_unit: 만원
+  normalized_unit: KRW
+  multiplier: 10000
+  amount_unit_status: VERIFIED
+  source_reference: "결과보고서 부록 조사표 H1 (PDF 517쪽, 부록 501쪽): 만 원 단위로 적음"
+  rounding_note: "만 원 미만은 반올림하여 만 원 단위로 기입 (예: 11만5천 원 → 12만 원). 원 단위 정밀도 없음"
+
+weights:
+  formula_note: >-
+    최종 가중치 = 설계(가구) 가중치 × 무응답 조정 × (1 / 가구 내 추출률) × 사후층화 벤치마킹 조정계수.
+    사후층화: 시도(17) × 연령(3) × 성별(2), 2023 인구총조사 기준 (결과보고서 PDF 85~88쪽).
+    가중평균 = Σ(w·y) / Σw.
+  storage_note: "원문 문자열과 float64를 함께 저장. 10000을 곱하거나 반올림하지 않는다"
+  official_table_weight_status: NOT_DETERMINED
+  official_table_weight_note: >-
+    결과보고서 표 3-8-1/3-8-2는 '모수 가중치 적용'으로만 표기. 어떤 가중치로 산출했는지 공식 문서로 확정하지 못함.
+    표 대조는 검증 근거로만 기록하고 서비스용 가중치를 정하지 않는다.
+
+columns:
+  - {item_no: 2, header: "연령별", field: age_group_code, kind: code, codes: age_group}
+  - {item_no: 3, header: "지역별", field: survey_region_code, kind: code, codes: survey_region}
+  - {item_no: 4, header: "가구원수", field: household_size, kind: integer, min: 1, max: 99}
+  - {item_no: 22, header: "가구주 여부", field: household_head_code, kind: code, codes: household_head}
+  - {item_no: 206, header: "경제활동상태", field: economic_activity_code, kind: code, codes: economic_activity}
+  - {item_no: 413, header: "월 평균 총생활비", field: total_living_expense, kind: amount, max_digits: 4}
+  - {item_no: 414, header: "월 평균 식료품비", field: food_expense, kind: amount, max_digits: 4}
+  - {item_no: 415, header: "월 평균 주거비 - 월세", field: monthly_rent_expense, kind: amount, max_digits: 3,
+     definition: "월세. 전세·자가 가구는 0 (조사표 H1-3-1)"}
+  - {item_no: 416, header: "월 평균 주거비 - 주거 관리비", field: housing_management_expense, kind: amount, max_digits: 3,
+     definition: "주거 관리비. 전기료·상하수도 등 광열수도비 제외 (조사표 H1-3-2)"}
+  - {item_no: 417, header: "월 평균 교육비", field: education_expense, kind: amount, max_digits: 3}
+  - {item_no: 418, header: "월 평균 통신비", field: communication_expense, kind: amount, max_digits: 3}
+  - {item_no: 419, header: "월 평균 교통비", field: transportation_expense, kind: amount, max_digits: 3,
+     definition: "차량 유지비(연료·수리 등) + 대중교통비. 차량 구입비 제외 (조사표 H1-6)"}
+  - {item_no: 420, header: "월 평균 오락문화비", field: culture_recreation_expense, kind: amount, max_digits: 3}
+  - {item_no: 446, header: "가중치(WT)_모집단 기준(개인)", field: person_weight, kind: weight}
+  - {item_no: 447, header: "가구가중치(WT)_모집단 기준(설계)", field: household_weight, kind: weight}
+
+total_field: total_living_expense
+item_fields: [food_expense, monthly_rent_expense, housing_management_expense, education_expense,
+              communication_expense, transportation_expense, culture_recreation_expense]
+items_sum_note: >-
+  7개 세부 항목은 총생활비의 일부 항목만 조사한 것으로 합계가 총생활비와 같지 않다 (PDF 371쪽).
+  합계 일치를 강제하지 않고 총생활비를 다시 계산하지 않는다. 세부 합계가 총생활비보다 큰 행은 WARNING만 표시.
+
+codes:
+  age_group: {"1": "19~24세", "2": "25~29세", "3": "30~34세"}
+  survey_region:
+    {"11": 서울, "21": 부산, "22": 대구, "23": 인천, "24": 광주, "25": 대전, "26": 울산, "29": 세종,
+     "31": 경기, "32": 강원, "33": 충북, "34": 충남, "35": 전북, "36": 전남, "37": 경북, "38": 경남, "39": 제주}
+  household_head: {"1": 가구주, "2": 가구원}
+  economic_activity:
+    {"1": 상용근로자, "2": 임시근로자, "3": 일용근로자, "4": 고용원이 있는 자영업자, "5": 고용원이 없는 자영업자,
+     "6": 무급가족종사자, "7": 실업자, "8": 비경제활동인구}
+
+survey_region_note: >-
+  조사 자체 지역 코드(11 서울, 21 부산 …, 31 경기 …). 행정표준코드(시도코드, sido_cd)와 체계가 다르므로
+  sido_cd로 쓰지 않는다. 시도 연결은 handling에서 별도 매핑표로 처리한다.
+
+# 결과보고서 표 값 (만 원). 가중평균 재현 검증에만 사용 (서비스 값 아님)
+official_reference_tables:
+  tolerance_manwon: 0.5     # 보고서 표는 정수 반올림 표기
+  values:
+    - {table: "3-8-1", scope: 전체, field: total_living_expense, value: 213, evidence: "PDF 370쪽"}
+    - {table: "3-8-2", scope: 전체, field: food_expense, value: 80, evidence: "PDF 371쪽"}
+    - {table: "3-8-2", scope: 전체, field: monthly_rent_expense, value: 13, evidence: "PDF 371쪽"}
+    - {table: "3-8-2", scope: 전체, field: housing_management_expense, value: 15, evidence: "PDF 371쪽"}
+    - {table: "3-8-2", scope: 전체, field: education_expense, value: 10, evidence: "PDF 371쪽"}
+    - {table: "3-8-2", scope: 전체, field: communication_expense, value: 14, evidence: "PDF 371쪽"}
+    - {table: "3-8-2", scope: 전체, field: transportation_expense, value: 22, evidence: "PDF 371쪽"}
+    - {table: "3-8-2", scope: 전체, field: culture_recreation_expense, value: 18, evidence: "PDF 371쪽"}
+    - {table: "3-8-2", scope: 서울, field: food_expense, value: 82, evidence: "PDF 372쪽"}
+    - {table: "3-8-2", scope: 서울, field: monthly_rent_expense, value: 17, evidence: "PDF 372쪽"}
+    - {table: "3-8-2", scope: 서울, field: housing_management_expense, value: 16, evidence: "PDF 372쪽"}
+    - {table: "3-8-2", scope: 서울, field: education_expense, value: 11, evidence: "PDF 372쪽"}
+    - {table: "3-8-2", scope: 서울, field: communication_expense, value: 14, evidence: "PDF 372쪽"}
+    - {table: "3-8-2", scope: 서울, field: transportation_expense, value: 19, evidence: "PDF 372쪽"}
+    - {table: "3-8-2", scope: 서울, field: culture_recreation_expense, value: 19, evidence: "PDF 372쪽"}
