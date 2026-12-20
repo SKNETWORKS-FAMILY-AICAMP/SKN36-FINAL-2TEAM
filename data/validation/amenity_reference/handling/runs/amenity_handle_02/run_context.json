@@ -1,0 +1,185 @@
+{
+  "version": "1.0.0",
+  "preprocess_run": "run_01",
+  "python": "3.12.10",
+  "pyarrow": "26.0.1",
+  "inputs": [
+    {
+      "path": "storage/interim/_runs/d06_d07_d08/run_01/run_summary.json",
+      "sha256": "28c1bb9ab8b130f6c6738a0fffb8a648d405acf5fbca916062e232233f21a1f4",
+      "bytes": 6013
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/stores/stores_cleaned.parquet",
+      "sha256": "5ddfff5344e0cece33e0cd383ba8125fc54a1367b4c51ef65b211c1d05b0e3f6",
+      "bytes": 116469647
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/stores/manifest.json",
+      "sha256": "cc88eccfdda13392a660719b1505aa2c58a209f7d49e4409027960b6a51fa0e2",
+      "bytes": 2222
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/stores/schema.json",
+      "sha256": "609c9929e7a9626375083b23fd9098244c5a5325197c6a7e23a9e0101c7633a0",
+      "bytes": 12747
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/stores/validation_report.json",
+      "sha256": "204dd6232752fad3ecea86e6f2e067a4dd072a36f5f1178c0634867260ca07ef",
+      "bytes": 2326
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/hospitals/hospitals_cleaned.parquet",
+      "sha256": "f632d158fe3b77448875d8fd5dbe70d64f4206017f4e270689c8f3a5946bc9f8",
+      "bytes": 3295937
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/hospitals/manifest.json",
+      "sha256": "3e4a07a54fbac3f6ac55671e390f270663db23938a0d502b9ce075d96b943ba6",
+      "bytes": 2197
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/hospitals/schema.json",
+      "sha256": "4c96994269e9c4cb1f07c708490614cac7193b4ffe49a9897a2676203b057f1b",
+      "bytes": 10698
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/hospitals/validation_report.json",
+      "sha256": "44eff7c85c79aeff7260a033e3fb30192c8d19eebff8b4ab387984619511b66d",
+      "bytes": 2130
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/pharmacies/pharmacies_cleaned.parquet",
+      "sha256": "d28ba3f74cad1064c4d462b53cacb805ac8165a4ec8da10989d3cb141bc68328",
+      "bytes": 970090
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/pharmacies/manifest.json",
+      "sha256": "089c9d12a273b1b2cbea1a6b00b81514b8d430922a6d86d337a27674694afdba",
+      "bytes": 2197
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/pharmacies/schema.json",
+      "sha256": "e406c89eec5a557066f63e7faf531ca1cd06155b51e5d70c5d235f366e447ff6",
+      "bytes": 5506
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/pharmacies/validation_report.json",
+      "sha256": "48ba32fd637b6ee48a7503405c48755b0c5ad5c5ddac7a65db09845441f8933b",
+      "bytes": 1363
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_artgallery/culture_artgallery_cleaned.parquet",
+      "sha256": "75ff4a92a195369b466045dc438b9e8bec7f3f4dd72a98452de82ed2f00b9db0",
+      "bytes": 100112
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_artgallery/manifest.json",
+      "sha256": "90f7f8aef6a8a4551c01ffc16d2fe1dd9879fb806789e6966dfdff00a7dc8b18",
+      "bytes": 2348
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_artgallery/schema.json",
+      "sha256": "b95889032c20e6b697e8b0965c8705ac0b9a36bf8b69977c02f9b63128c30783",
+      "bytes": 3151
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_artgallery/validation_report.json",
+      "sha256": "3bcb7561e8e8fa51c3f8eea295dba5ce130a33e2c488776752a8dcce94ff5b50",
+      "bytes": 1340
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_hall/culture_hall_cleaned.parquet",
+      "sha256": "120913879e225c84be3e520e1acaf695d216947f6a658457d0cad0d49d5a6b66",
+      "bytes": 74338
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_hall/manifest.json",
+      "sha256": "46496e60e416f7ced7b0f3918b30a447b6879e9f92bc244bafcc1beff4446690",
+      "bytes": 2329
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_hall/schema.json",
+      "sha256": "47dec01b43991c92db55e7d03a93e62962120c5cc4dcab4d686c2b8ba3e8a506",
+      "bytes": 3145
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_hall/validation_report.json",
+      "sha256": "b30f9ad9a799c16655a1577c946afcd79afe33f84f47d780a290cbe86aff62d7",
+      "bytes": 1298
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_library/culture_library_cleaned.parquet",
+      "sha256": "69e3c411c191a8f6d9177c5619e8fbc8da4fff402ab9e8b680c9f3c1f98c74fa",
+      "bytes": 235214
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_library/manifest.json",
+      "sha256": "c481d6e7391e50739499c0020496b14a6da89369886424433fc2d919a72695ea",
+      "bytes": 2342
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_library/schema.json",
+      "sha256": "b38d3d3957368b1c3f08baf66ba95b883333c666acf1152b5eb1f2096fbedf1c",
+      "bytes": 3148
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_library/validation_report.json",
+      "sha256": "2ed0e54720c31c35c3baa9ceaa323b7b13061e7bb017eac9eb2c8aa8a1890a7c",
+      "bytes": 1314
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_museum/culture_museum_cleaned.parquet",
+      "sha256": "63d789dbb686ce8d506239f82183c8ecec6179cce2445826f4702b12c35c117f",
+      "bytes": 112502
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_museum/manifest.json",
+      "sha256": "e5d4fbe6c2bdaa81d4b82deec5f26a3ce1155d2fa2c44866eb0403d2ab7b6658",
+      "bytes": 2336
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_museum/schema.json",
+      "sha256": "17888743b6f0931d8297b1b4100391a541b9cc7bf4adecc9e50ddb830806d68d",
+      "bytes": 3147
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_museum/validation_report.json",
+      "sha256": "a6018c8498f5741255a7a1bc6327ebec5f9edfb4263e5d346dedeb3bdc977645",
+      "bytes": 1337
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_performingplace/culture_performingplace_cleaned.parquet",
+      "sha256": "26b72e91f85ee43aa961469aab8e973a54ff0121bde1788a547174fc276b4e87",
+      "bytes": 497905
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_performingplace/manifest.json",
+      "sha256": "b8b4965bdd7b4588110465dda387b198e01718d9960a95a682f624f83ebf0f91",
+      "bytes": 2366
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_performingplace/schema.json",
+      "sha256": "cb6cc095f4d8dfa40bb8ab51c831f8039c0b64ec243cdd479dae57d9d29b51b1",
+      "bytes": 3156
+    },
+    {
+      "path": "storage/interim/amenities/d06_d07_d08/runs/run_01/culture_performingplace/validation_report.json",
+      "sha256": "2b2d2bc7b7108355836d850872f68c46e1fee9b5a71173f3b1efb88e39b6e477",
+      "bytes": 1362
+    },
+    {
+      "path": "configs/amenity_category_mapping.csv",
+      "sha256": "92f6e8ad75758d82d1f939ed341cce6922126795ec962833532452071bde3ecc",
+      "bytes": 25194
+    }
+  ],
+  "implementation": {
+    "classification.py": "e722969de5d01551b34d184a7339e1bbbbc3b69efb5abbad0d4b885cd727360f",
+    "contracts.py": "8f71b29a4e58d9d918b59a144d6cf18cc34b1659fd4c4112d4a0f980847e3792",
+    "handle_facilities.py": "196845d6c2c41f5f305a7218376b5f82f16e0c9d6a059362ac8def5763c4c2f8",
+    "input_contract.py": "e411ca36d8e14befbf4d8660dde7b79a0f46e033a7ee035757962f588993a991",
+    "run_amenity_handling.py": "8a71391fa5094ba4bf9a88a5013a2731cab6712dcf580c65f8e0a5c3958e2c0a"
+  }
+}

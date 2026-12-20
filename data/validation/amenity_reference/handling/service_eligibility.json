@@ -1,0 +1,79 @@
+{
+  "approvals": [
+    {
+      "approval_id": "97dc348942742347432c63ee54bd283636b945fc3ee9b24948a8718548db75a5",
+      "dataset_id": "amenity_reference",
+      "run_id": "amenity_handle_01",
+      "service_feature_id": "AMENITY_REFERENCE_REVIEW_ONLY",
+      "output_sha256": {
+        "storage/processed/.staging/amenity_reference/runs/amenity_handle_01/amenity_facility_master.parquet": "4d22e9700da025c46659ceb9c15fb4ec83ada80b751babbd180c57612fed6b32",
+        "storage/processed/.staging/amenity_reference/runs/amenity_handle_01/amenity_duplicate_candidate.parquet": "15e27911b499e754154cc42b4e1b7bd565d1a28565dbf5dd87e8f06db9e476ad"
+      },
+      "validation_report_ref": "validation/amenity_reference/handling/runs/amenity_handle_01/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "Staging only; no service approval, no physical facility deduplication or administrative aggregation.",
+        "Culture datasets are nationwide/unverified scope; do not count as Seoul until spatial join.",
+        "Store medical/pharmacy rows retained as secondary source; unmatched secondary rows require review.",
+        "Exact normalized-name/category candidates within 30m or exact address are review-only; renamed/alias/missing-coordinate duplicates may remain.",
+        "Category mapping is a project proposal, not an authoritative taxonomy; store coverage is limited to observed leaf codes.",
+        "Source rights, collection completeness and coordinate provenance review pending.",
+        "reproducibility: NOT_RUN"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "Seona-jang",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-21T00:11:40+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    },
+    {
+      "approval_id": "9a24cf4c077d251463cacc04d45c2d4633067565e5c1481e06f160de95a1c6b2",
+      "dataset_id": "amenity_reference",
+      "run_id": "amenity_handle_02",
+      "service_feature_id": "AMENITY_REFERENCE_REVIEW_ONLY",
+      "output_sha256": {
+        "storage/processed/.staging/amenity_reference/runs/amenity_handle_02/amenity_facility_master.parquet": "4d22e9700da025c46659ceb9c15fb4ec83ada80b751babbd180c57612fed6b32",
+        "storage/processed/.staging/amenity_reference/runs/amenity_handle_02/amenity_duplicate_candidate.parquet": "15e27911b499e754154cc42b4e1b7bd565d1a28565dbf5dd87e8f06db9e476ad"
+      },
+      "validation_report_ref": "validation/amenity_reference/handling/runs/amenity_handle_02/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "Staging only; no service approval, no physical facility deduplication or administrative aggregation.",
+        "Culture datasets are nationwide/unverified scope; do not count as Seoul until spatial join.",
+        "Store medical/pharmacy rows retained as secondary source; unmatched secondary rows require review.",
+        "Exact normalized-name/category candidates within 30m or exact address are review-only; renamed/alias/missing-coordinate duplicates may remain.",
+        "Category mapping is a project proposal, not an authoritative taxonomy; store coverage is limited to observed leaf codes.",
+        "Source rights, collection completeness and coordinate provenance review pending."
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "Seona-jang",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-21T00:16:49+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    }
+  ]
+}

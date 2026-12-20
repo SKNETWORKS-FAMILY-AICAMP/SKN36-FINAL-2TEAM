@@ -1,0 +1,281 @@
+{
+  "schema_kind": "observed_output_schema",
+  "files": {
+    "amenity_facility_master.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_dataset_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_facility_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "facility_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "branch_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "address",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "road_address",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "parcel_address",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "floor_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_district",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_admin_dong_code_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "admin_dong_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_reference_period",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_quality_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_crs",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_region_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "scope_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "coordinate_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "category_group",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "category_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "category_label",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_type_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_type_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_major_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_major_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_middle_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_middle_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "ksic_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "classification_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "count_policy",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "duplicate_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "lat",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "lon",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "candidate_count",
+        "type": "int64",
+        "nullable": true
+      }
+    ],
+    "amenity_duplicate_candidate.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "left_facility_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "right_facility_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "left_source",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "right_source",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "match_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "preferred_source",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "reason",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "distance_m",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "exact_address",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "branch_conflict",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "floor_conflict",
+        "type": "bool",
+        "nullable": true
+      }
+    ],
+    "lineage.parquet": [
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "output_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "relation_type",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  }
+}

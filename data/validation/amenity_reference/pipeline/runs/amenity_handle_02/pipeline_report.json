@@ -1,0 +1,28 @@
+{
+  "dataset_id": "amenity_reference",
+  "run_id": "amenity_handle_02",
+  "status": "PENDING_REVIEW",
+  "started_at": "2026-12-21T00:15:39+09:00",
+  "stages": [
+    {
+      "stage": "input_validation",
+      "status": "PASS"
+    },
+    {
+      "stage": "handle",
+      "status": "PASS"
+    },
+    {
+      "stage": "validate_metadata",
+      "status": "WARNING"
+    }
+  ],
+  "blocked_dependencies": [
+    "admin_boundary_issue_81",
+    "facility_category_approval",
+    "candidate_review",
+    "source_rights_and_independent_approval",
+    "source_completeness"
+  ],
+  "finished_at": "2026-12-21T00:16:49+09:00"
+}
