@@ -1,0 +1,92 @@
+{
+  "dataset_id": "transit_reference",
+  "run_id": "transit_handle_v11_06",
+  "created_at": "2026-12-20T23:10:43+09:00",
+  "status": "WARNING",
+  "results": {
+    "bus_base_fare.parquet": {
+      "status": "PASS",
+      "records": 15,
+      "errors": {}
+    },
+    "bus_fare_rule.parquet": {
+      "status": "PASS",
+      "records": 5,
+      "errors": {}
+    },
+    "bus_route_master.parquet": {
+      "status": "PASS",
+      "records": 715,
+      "errors": {}
+    },
+    "bus_route_node_master.parquet": {
+      "status": "PASS",
+      "records": 12887,
+      "errors": {}
+    },
+    "bus_route_stop.parquet": {
+      "status": "PASS",
+      "records": 41831,
+      "errors": {}
+    },
+    "bus_stop_crosswalk_candidate.parquet": {
+      "status": "PASS",
+      "records": 16647,
+      "errors": {}
+    },
+    "bus_stop_master.parquet": {
+      "status": "PASS",
+      "records": 17082,
+      "errors": {}
+    },
+    "integrated_transfer_rule.parquet": {
+      "status": "PASS",
+      "records": 2,
+      "errors": {}
+    },
+    "seoul_bus_route_node_mapping.parquet": {
+      "status": "PASS",
+      "records": 12887,
+      "errors": {}
+    },
+    "seoul_bus_stop_master.parquet": {
+      "status": "PASS",
+      "records": 11223,
+      "errors": {}
+    },
+    "subway_fare_observation.parquet": {
+      "status": "PASS",
+      "records": 1,
+      "errors": {}
+    },
+    "subway_line_master.parquet": {
+      "status": "PASS",
+      "records": 25,
+      "errors": {}
+    },
+    "subway_station_master.parquet": {
+      "status": "PASS",
+      "records": 445,
+      "errors": {}
+    },
+    "subway_transfer_declaration.parquet": {
+      "status": "PASS",
+      "records": 257,
+      "errors": {}
+    }
+  },
+  "unresolved_warnings": [
+    "All outputs staging-only, source rights/completeness and independent approval pending.",
+    "National stop and Seoul node IDs are different; crosswalk candidates not confirmed.",
+    "Rail transfer declarations are not traversable edges; scope review rows not service eligible.",
+    "Rail OD fare sample only; no interpolation, current fare certification or route-based fare quote.",
+    "Route IDs cannot determine fare type, and undisclosed rule effective dates remain NULL.",
+    "No GTFS, travel time, administrative mapping or aggregation in this stage.",
+    "Official Seoul stop mapping uses exact NODE_ID; coordinates beyond 50m or missing snapshot need review; river stops must not count as ordinary bus stops."
+  ],
+  "service_eligibility": "PENDING",
+  "file_integrity": "PASS",
+  "pytest_status": "PASS",
+  "reproducibility": "PASS",
+  "lineage_integrity": "PASS"
+}
