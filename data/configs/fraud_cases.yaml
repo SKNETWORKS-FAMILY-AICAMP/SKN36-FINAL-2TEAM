@@ -1,0 +1,77 @@
+# fraud_cases 핸들링 설정 (Issue #89)
+#
+# - 실행 ID·키워드·범위 규칙을 코드 밖에서 관리한다. 경로는 실행 인자(--root, ZIP 경로)로 받는다.
+# - 키워드 사전은 후보 연결용 초안이다. 키워드 일치는 위험 근거 확정이 아니며 검토자(안효원 님 권장) 확인 전까지 CANDIDATE로만 쓴다.
+
+dataset_id: fraud_cases
+handling_version: "1.1.0"
+calculation_version: "fraud_links_v2"
+# 1.1.0 / v2 (GPT 교차 검수 반영): 참조조문 중복 키에 구법·부칙·괄호 현행 주석 구분 추가,
+#   세부 인용 위치 보존, 법령명 미해소 인용을 승계하지 않고 미해소로 기록, 조문 시행일 검증 추가
+
+# 운영 실행에 허용하는 제한 root (레포 밖이라는 이유만으로 허용하지 않음)
+approved_restricted_roots: ["C:/FHI_restricted/fraud_cases"]
+
+prevention_input:
+  # 레포 data/ 기준 상대 경로. latest_legacy_success.json은 사용하지 않는다.
+  base_dir: storage/interim/legal/prevention_cases
+  pointer: latest_success.json
+  files:
+    - precedent_records_cleaned.jsonl
+    - precedent_text_sections_cleaned.jsonl
+    - lifelaw_rule_summaries_cleaned.jsonl
+    - lifelaw_precedent_links_cleaned.jsonl
+    - lifelaw_qa_cleaned.jsonl
+    - prevention_document_metadata_cleaned.jsonl
+    - prevention_document_pages_cleaned.jsonl
+  # 블록·자동 탐지 표는 입력으로 쓰지 않는다 (표는 검증된 근거가 아님).
+
+upstream:
+  # 계약 위험 실행과, 그 실행 manifest가 실제 참조한 법령 실행. 최신 법령 실행을 임의로 고르지 않는다.
+  contract_risk:
+    run_id: 20261218T225419_4932
+    files: [contract_risk_types.jsonl, contract_risk_rules.jsonl]
+  legal_rag:
+    run_id: 20261218T223136_3889
+    files: [law_records.jsonl]
+
+precedent_scope:
+  # 주된 대상 법령 (공백 제거 비교 키)
+  primary_law_keys: [주택임대차보호법, 주택임대차보호법시행령]
+  lease_terms: [임대차, 임차인, 임대인, 임차주택, 임차보증금, 전세]
+  fraud_terms: [전세사기, 사기]
+  civil_case_type: 민사
+
+section_labels:
+  order: 주문
+  reason: 이유
+
+# 위험 유형별 키워드 (구체 용어 위주). 매칭 대상 필드:
+#   판례: holding_text(판시사항), summary_text(판결요지) / 백문백답: subject, question_text, answer_text
+#   판례 본문·당사자 표시 구간은 매칭하지 않는다.
+risk_keywords:
+  CR-001: [보증금반환, 보증금 반환, 보증금의 반환, 보증금을 반환, 보증금 회수, 보증금의 회수, 보증금을 돌려]
+  CR-002: [차임 증액, 차임증액, 차임의 증액, 차임 감액, 차임감액, 차임 연체, 차임연체, 월차임]
+  CR-003: [계약갱신, 계약 갱신, 갱신요구, 갱신 요구, 갱신거절, 갱신 거절, 묵시적 갱신, 묵시의 갱신, 존속기간, 임대차기간]
+  CR-004: [계약해지, 계약 해지, 해지 통지, 해지통지, 계약해제, 계약 해제, 해제권, 해지권]
+  CR-005: [수선의무, 수선 의무, 수선비, 필요비]
+  CR-006: [원상회복, 원상복구]
+  CR-007: [관리비]
+  CR-008: [대항력, 우선변제권, 최우선변제, 소액임차인, 확정일자, 근저당권, 선순위, 임차권등기, 배당요구, 신탁]
+  CR-009: [보증보험, 반환보증, 주택도시보증공사]
+  CR-010: [특약]
+  CR-011: [무권대리, 대리권, 표현대리, 전대차, 전차인]
+  CR-012: [계약금, 중도금, 잔금]
+  CR-013: [중개보수, 중개수수료, 공인중개사, 중개업자, 중개보조원]
+  CR-014: [하자담보, 주택의 하자, 누수, 위반건축물, 불법건축물]
+  CR-015: [확인·설명, 확인설명, 설명의무, 중개대상물 확인]
+  CR-016: [손해배상, 위약금, 지연손해금, 분쟁조정]
+
+# 팀 협의 후보로만 보고 (ID를 만들지 않는다)
+proposed_risk_type_candidates:
+  - 피해 발생 후 구제·지원 (전세사기 특별법, HUG 지원 프로그램, 긴급복지)
+  - 경매·배당 절차
+  - 신탁사기·세금 체납 압류
+
+# 이용조건 확인 전까지 시나리오 추출을 보류하는 문서 (메타데이터·페이지 참조만 유지)
+deferred_scenario_documents: [hug_jeonse_casebook_2025]
