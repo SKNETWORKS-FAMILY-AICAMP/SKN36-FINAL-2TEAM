@@ -1,0 +1,103 @@
+# 생활비 기준값 핸들링 설정 (Issue #89)
+#
+# - 입력: 2024 청년 삶 실태조사 전처리 결과 (MDIS 제한 폴더의 latest_success.json이 가리키는 실행)
+# - 실행 root는 --root 인자로 받는다 (권장: C:\FHI_restricted\mdis). 원자료·개인 단위 자료·집계 금액·
+#   lineage·관리 산출물은 모두 제한 폴더에만 둔다. 레포에는 이 설정과 코드, 합성 테스트만 둔다.
+# - 서비스 원칙: 사용자 본인 입력이 우선이다. 통계로 사용자 특성·독립 유형을 추론하지 않으며,
+#   연령·취업 상태로 자동 매칭하지 않는다. 최종 기준(전국/서울)은 확정되지 않았다.
+
+dataset_id: living_expenses
+handling_version: "1.1.0"
+# 1.1.0 (GPT 교차 검수 반영): 유한 양수 가중치만 허용, 세부합 초과 영향률 분모 0 처리(상태값 추가),
+#   분포 lineage 관계명 USES_SAME_SAMPLE_AS, 입력 manifest 조사연도·기준연도·연령 코드 검증.
+#   계산식·모집단·가중치 후보·공개 규칙은 바뀌지 않아 calculation_version은 유지한다.
+calculation_version: "living_benchmark_v1"
+service_status: BLOCKED_PENDING_MDIS_TERMS
+
+# 운영 실행에 허용하는 제한 root (레포 밖이라는 이유만으로 허용하지 않음)
+approved_restricted_roots: ["C:/FHI_restricted/mdis"]
+official_basis_status: OFFICIAL_BASIS_NOT_DETERMINED   # 공식 기준 미확정
+
+input:
+  base_dir: youth_life_survey_2024          # root 기준 상대 경로
+  pointer: latest_success.json
+  file: youth_life_survey_2024_cleaned.parquet
+  evidence: [manifest.json, schema.json, validation_report.json]
+  survey_config: configs/youth_life_survey_2024.yaml   # 레포 data/ 기준 (공식 표 재현·연령 코드 검증용, 읽기 전용)
+  # 입력 manifest가 2024 청년 삶 실태조사(지출 기준 2023년)인지 확인한다
+  expected_source:
+    dataset_id: youth_life_survey_2024
+    source_id: youth_life_survey
+    survey_year: 2024
+    reference_year: 2023
+    # 19~34세 모집단 근거: 조사 자체가 청년(19~34세) 대상이며 연령 코드는 아래 3개뿐이다
+    age_group_codes: {"1": "19~24세", "2": "25~29세", "3": "30~34세"}
+
+# 1인 가구 판정: 가구원수 1 + 가구주. 1인이 아닌 가구는 제외한다.
+single_household:
+  household_size: 1
+  household_head_code: "1"
+
+populations:
+  - id: S1
+    label: 전국 19~34세 청년 1인 가구
+    region_codes: null                     # 전체 지역
+    renter_only: false
+    role: COMPARISON
+  - id: S2
+    label: 서울 19~34세 청년 1인 가구
+    region_codes: ["11"]                   # 조사 자체 지역 코드 (행정표준 시도코드 아님)
+    renter_only: false
+    role: MVP_CANDIDATE
+  # 월세 > 0 가구만: 내부 비교용. 월세 0을 전세·자가·무상으로 추론하지 않는다.
+  - id: S1_RENT_POSITIVE
+    label: 전국 청년 1인 가구 중 월세 지출이 있는 가구 (내부 비교)
+    region_codes: null
+    renter_only: true
+    role: INTERNAL_COMPARISON
+  - id: S2_RENT_POSITIVE
+    label: 서울 청년 1인 가구 중 월세 지출이 있는 가구 (내부 비교)
+    region_codes: ["11"]
+    renter_only: true
+    role: INTERNAL_COMPARISON
+
+# 파생 변수. *_krw 컬럼만 사용한다 (전처리에서 이미 만원 → 원 변환. 다시 10000을 곱하지 않는다).
+measures:
+  - id: B
+    label: 총생활비 - 월세
+    formula: total_living_expense_krw - monthly_rent_expense_krw
+    subtract: [monthly_rent_expense_krw]
+    role: PRIMARY_CANDIDATE
+    note: "V7 화면의 remaining = income - expenses - rent 와 맞춘 기본 후보. 월세는 사용자 입력으로 따로 뺀다."
+  - id: A
+    label: 총생활비
+    formula: total_living_expense_krw
+    subtract: []
+    role: INTERNAL
+    note: 내부 비교용
+  - id: C
+    label: 총생활비 - 월세 - 교통비
+    formula: total_living_expense_krw - monthly_rent_expense_krw - transportation_expense_krw
+    subtract: [monthly_rent_expense_krw, transportation_expense_krw]
+    role: INTERNAL
+    note: >-
+      내부 비교용. 교통비에는 차량 유지비(연료·수리)가 포함되어 대중교통비만 분리할 수 없다.
+      서비스에서 교통비를 따로 계산하면 이중 차감될 수 있다.
+total_field: total_living_expense_krw
+
+weights:
+  - {field: household_weight, role: PRIMARY_CANDIDATE}
+  - {field: person_weight, role: COMPARISON}
+
+quantiles: ["0.25", "0.5", "0.75"]
+distribution_percentiles: 5          # 5% 간격 (5~95) 내부 분포표
+quantile_method: "WEIGHTED_INVERSE_CDF: (값, record_id) 오름차순 정렬 후 누적 가중치/총가중치 >= p 인 첫 값 (정확 분수 비교)"
+rounding_rule: "가중평균은 정확 분수로 계산 후 1원 단위 ROUND_HALF_UP. 분위수는 관측값 그대로 (원 단위 정수)"
+
+# 프로젝트 내부 잠정 규칙 (통계청 공식 기준 아님)
+disclosure:
+  suppress_below_n: 10               # n < 10 제공하지 않음
+  reference_min_n: 30                # 서비스 참고 후보: n >= 30 그리고 Kish n_eff >= 30
+  reference_min_n_eff: 30
+  rule_source: PROJECT_INTERIM_RULE_NOT_OFFICIAL
+  rse_status: NOT_COMPUTED_DESIGN_INFO_UNAVAILABLE   # 설계 기반 RSE 계산 불가. 근사값으로 대체하지 않음
