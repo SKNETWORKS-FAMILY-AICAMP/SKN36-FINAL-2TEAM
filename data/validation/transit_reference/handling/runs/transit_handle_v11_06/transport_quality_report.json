@@ -1,0 +1,67 @@
+{
+  "inputs": {
+    "bus_stops": 17082,
+    "bus_routes": 41831,
+    "subway_stations": 445,
+    "bus_fare": 15,
+    "subway_fare": 1,
+    "seoul_bus_stops": 11223
+  },
+  "outputs": {
+    "bus_stop_master": 17082,
+    "bus_route_master": 715,
+    "bus_route_node_master": 12887,
+    "bus_stop_crosswalk_candidate": 16647,
+    "bus_route_stop": 41831,
+    "seoul_bus_stop_master": 11223,
+    "seoul_bus_route_node_mapping": 12887,
+    "subway_line_master": 25,
+    "subway_station_master": 445,
+    "subway_transfer_declaration": 257,
+    "integrated_transfer_rule": 2,
+    "bus_fare_rule": 5,
+    "bus_base_fare": 15,
+    "subway_fare_observation": 1
+  },
+  "bus_crosswalk_candidate_rows": {
+    "WEAK_CANDIDATE": 1015,
+    "CORROBORATED_CANDIDATE": 9998,
+    "MULTIPLE_CORROBORATED_CANDIDATES": 5516,
+    "UNMATCHED": 118
+  },
+  "bus_route_node_status": {
+    "CONSISTENT": 12887
+  },
+  "rail_scope_status": {
+    "SOURCE_SEOUL": 410,
+    "SCOPE_REVIEW": 35
+  },
+  "bus_rule_link_status": {
+    "TYPE_LABEL_LINK_REVIEW": 15
+  },
+  "route_sequence_gap_count": 16,
+  "blocked": [
+    "authoritative_stop_crosswalk",
+    "verified_rail_transfer_topology",
+    "complete_rail_fare",
+    "GTFS_service_calendars_and_trips",
+    "admin_boundary_issue_81",
+    "route_to_fare_type_mapping",
+    "source_rights_and_independent_approval",
+    "official_coordinate_conflict_and_outside_snapshot_review"
+  ],
+  "official_seoul_stops": {
+    "official_only": 198,
+    "direct_node_matches": 11025,
+    "route_nodes_without_official": 1862
+  },
+  "official_seoul_identity_status": {
+    "OFFICIAL_NODE_MATCH": 11025,
+    "NOT_IN_OFFICIAL_SNAPSHOT": 1862
+  },
+  "official_seoul_coordinate_status": {
+    "WITHIN_REVIEW_THRESHOLD": 10997,
+    "NO_OFFICIAL_MATCH": 1862,
+    "COORDINATE_REVIEW": 28
+  }
+}

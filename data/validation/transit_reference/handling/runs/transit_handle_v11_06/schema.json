@@ -1,0 +1,1480 @@
+{
+  "schema_kind": "observed_output_schema",
+  "files": {
+    "bus_base_fare.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "region_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transport_mode",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "passenger_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "card_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "cash_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "early_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "effective_from",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "source_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "bus_type_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "rule_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "rule_link_status",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "bus_fare_rule.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "region",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "bus_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "fare_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "distance_surcharge_single_ride",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "max_usage_min",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "over_max_usage_action",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_rate",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_cutoff",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_cutoff_exclusive",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_first_ride_only",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_card_only",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "integrated_transfer_eligible",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "source_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_source_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "base_fare_source_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "checked_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "notes",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "bus_type_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "bus_type_standard",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transfer_rule_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transfer_eligibility_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "route_mapping_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "max_usage_seconds",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "max_usage_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "base_fare_effective_from",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "base_fare_source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "historical_night_to_night_transfer_eligible",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "historical_night_to_night_window_seconds",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "historical_night_to_night_fare_method",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "historical_night_to_night_source_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "night_to_night_current_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "night_to_other_bus_transfer_eligible",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "night_to_subway_transfer_eligible",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "night_mixed_transfer_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "night_transfer_evidence_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "night_current_info_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "effective_from",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "effective_to",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "effective_from_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "effective_to_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "preprocessing_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "quality_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_dataset_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_id_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "null_policy",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "route_mapping_note",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_csv_row",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "source_csv_sha256",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "bus_route_master.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "route_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "route_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "reference_period",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "stop_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "sequence_gap_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "name_status",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "bus_route_node_master.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "ars_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "stop_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "lat",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "lon",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "coordinate_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "reference_period",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "observation_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "attribute_variant_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "node_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "representative_record_id",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "bus_route_stop.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "route_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "route_node_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "stop_sequence",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "route_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "ars_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "stop_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "lat",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "lon",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "coordinate_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "reference_period",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "bus_stop_crosswalk_candidate.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "route_node_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "stop_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "national_stop_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "candidate_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "code_suffix_agrees",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "ars_agrees",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "name_agrees",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "distance_m",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "mapping_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version_route",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version_stop",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "bus_stop_master.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "stop_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "stop_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "mobile_stop_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "operator",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "city_code_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "city_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "lat",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "lon",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "coordinate_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "reference_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "scope_status",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "integrated_transfer_rule.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "transfer_rule_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "region",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "includes_eligible_metropolitan_bus",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "base_distance_km",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "extra_distance_step_km",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "adult_extra_fare_krw",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "youth_extra_fare_krw",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "child_extra_fare_krw",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "distance_basis",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "distance_rounding",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "base_fare_method",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "cap_at_sum_of_standalone_fares",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "cap_source_scope",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "normal_transfer_window_min",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "night_transfer_window_min",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "night_start",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "night_end",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "night_end_exclusive",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "night_time_reference",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "max_transfers",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "max_boardings",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "card_required",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "same_card_required",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "boarding_tag_required",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "alighting_tag_required",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "same_route_transfer_allowed",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "same_vehicle_transfer_allowed",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "missed_alight_tag_action",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_transfer_base",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "additional_source_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "cap_source_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "checked_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "notes",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "base_distance_m",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "extra_distance_step_m",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "normal_transfer_window_seconds",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "night_transfer_window_seconds",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "transfer_rule_selection",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transfer_rule_selection_priority",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "cap_bus_subway_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "cap_bus_only_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "cap_bus_only_applies",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "cap_unverified_action",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_application_order",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "rail_internal_transfer_counts_as_boarding",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "night_bus_inclusion_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "null_policy",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "effective_from",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "effective_to",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "effective_from_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "effective_to_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "preprocessing_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "quality_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_dataset_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_id_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "early_discount_source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_csv_row",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "source_csv_sha256",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "seoul_bus_route_node_mapping.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "route_node_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "seoul_stop_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "identity_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "coordinate_review_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "distance_m",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "ars_agrees",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "name_agrees",
+        "type": "bool",
+        "nullable": true
+      },
+      {
+        "column": "reference_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "route_reference_period",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "route_coordinate_status",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "seoul_bus_stop_master.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "node_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "ars_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "stop_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "lon",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "lat",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "stop_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transport_mode",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "reference_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "route_observed",
+        "type": "bool",
+        "nullable": true
+      }
+    ],
+    "subway_fare_observation.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "departure_station_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "departure_station_number",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "departure_station_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "arrival_station_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "arrival_station_number",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "arrival_station_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "departure_station_candidate_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "arrival_station_candidate_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "endpoint_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "distance_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "distance_m",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "reference_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "adult_card_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "adult_cash_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "adult_additional_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "adult_discount_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "youth_card_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "youth_cash_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "youth_additional_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "youth_discount_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "child_card_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "child_cash_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "child_additional_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "child_discount_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "commuter_pass_fare_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "climate_card_ride_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "climate_card_alight_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transfer_condition_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "coverage_status",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "subway_line_master.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "operator",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "line_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "station_record_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "subway_station_master.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "line_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "operator",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "line_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "station_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "station_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "station_name_en",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "lat",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "lon",
+        "type": "double",
+        "nullable": true
+      },
+      {
+        "column": "coordinate_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "road_address",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "parcel_address",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "region_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "scope_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "opened_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "closed_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "reference_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transfer_available_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transfer_lines_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "up_distance_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "down_distance_raw",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "subway_transfer_declaration.parquet": [
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "station_key",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "target_line_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "transfer_available_raw",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "connection_status",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": true
+      }
+    ],
+    "lineage.parquet": [
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "output_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "relation_type",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  }
+}

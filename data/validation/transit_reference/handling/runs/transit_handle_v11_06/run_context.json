@@ -1,0 +1,152 @@
+{
+  "version": "1.1.0",
+  "preprocess_run": "run_01",
+  "python": "3.12.10",
+  "pyarrow": "26.0.1",
+  "implementation": {
+    "contracts.py": "b0e944772b4429ce57b40dc19a64d4114483700be7988fa37ab5edbf985bfa01",
+    "handle_bus_network.py": "fd87440942331499a7705b4c86a1b428001c9a0f88bd120ba9a00c5753680d09",
+    "handle_fares.py": "491feeabce0b0476d4754566a3353458411c695f426c28679ab65a8354b47d4f",
+    "handle_rail_network.py": "3dc0a3b00f5c09d82f5f568bca3c92ed0aab80a9213e8b282a12d12b28e54062",
+    "input_contract.py": "ad80a88be91231b503889f98fee60ddfbaa7663259b08f2a7e57c80546b0833c",
+    "official_seoul_stops.py": "87bab8cf466f4db712b730d5c939e89d2250c51a0b286cfff8dded32b90da0f1",
+    "run_transport_handling.py": "524e6c196640ed7ab2b82cc284ff97ebcaa0c232f267d192f7ad7e10df6f8f04"
+  },
+  "inputs": [
+    {
+      "path": "storage/interim/_runs/d06_d07_d08/run_01/run_summary.json",
+      "sha256": "28c1bb9ab8b130f6c6738a0fffb8a648d405acf5fbca916062e232233f21a1f4",
+      "bytes": 6013
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_stops/bus_stops_cleaned.parquet",
+      "sha256": "3edcaf3ea7d457616dfc3abbcab99aa4bdb4e5b5346bd364775504ecd19134b7",
+      "bytes": 2109573
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_stops/manifest.json",
+      "sha256": "780ae72a96230bcf518dfd0a13c48b8f3a0ffa7fa11f827d2b7146eb5b729050",
+      "bytes": 2195
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_stops/schema.json",
+      "sha256": "51ff8c19ff1fa11c2ece9995b54f0aa0784f3dea09948f015e74262ce96a4c08",
+      "bytes": 3872
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_stops/validation_report.json",
+      "sha256": "111764b14b9f1b997c3b89365c10dd59e54054f1ca47ab3facbb3c509b66428f",
+      "bytes": 1213
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_routes/bus_routes_cleaned.parquet",
+      "sha256": "53fc157f99c99a8e29ba368a57b095397a7f106e87d0e5474833261ef34a558c",
+      "bytes": 4981076
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_routes/manifest.json",
+      "sha256": "1232c1c5def168af39c7b177d36b53271c300320aac30224a518c94b1594e769",
+      "bytes": 2221
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_routes/schema.json",
+      "sha256": "f2ace3ecabedb709d5b5f8982b2f4492af0f73055ce78514bf38de56b3333d6d",
+      "bytes": 3528
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_routes/validation_report.json",
+      "sha256": "530d8fb73438661916ae00a0deb6b433e324bc33b27d9d4469c255ed9b202dc3",
+      "bytes": 1124
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/subway_stations/subway_stations_cleaned.parquet",
+      "sha256": "ebfe1b26b7b381a8d7aecf8df43b3fd9878dfcca01bb4b8b07b473236aa695d8",
+      "bytes": 114618
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/subway_stations/manifest.json",
+      "sha256": "faf5ef8f101a37d3efbd91b9bb8c59175f49dd38519e51617f92d7d1b863180a",
+      "bytes": 2269
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/subway_stations/schema.json",
+      "sha256": "1f494c6cbcec3968b2ca259aa5f9c6b8b3275a661f5f8429f3f2d9525fd5ef3a",
+      "bytes": 9817
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/subway_stations/validation_report.json",
+      "sha256": "41aa234d68001af3d73b6eb0fb25ab6b9641e7122290a6729e19d93dd0a99948",
+      "bytes": 3739
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_fare/bus_fare_cleaned.parquet",
+      "sha256": "dd6c553cd0ae86b2903508f023e70cb811836b64905d6fb0ac87cd6b49068092",
+      "bytes": 18286
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_fare/manifest.json",
+      "sha256": "a7f31cd05a62512cb09d0e7f25ee6cb6ea9708b508bbc5b2bbd7def7443ed464",
+      "bytes": 2213
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_fare/schema.json",
+      "sha256": "98a17f06ce1d08db8974c9774097b485ca311c5504154467197198b90b6aef64",
+      "bytes": 3667
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/bus_fare/validation_report.json",
+      "sha256": "f501287e86b58a5c0233ed379856e85e26c2727c9c8a36f724e8c00133d80d41",
+      "bytes": 1282
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/subway_fare/subway_fare_cleaned.parquet",
+      "sha256": "c73cf0238094944d86560e1d34c90a2e53cf6d8a8faf0812802a8af33a43fc14",
+      "bytes": 32201
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/subway_fare/manifest.json",
+      "sha256": "a6e79042866aac2887f1949568dc0f3ff5cf3142e00dcf355681b875abbde6d9",
+      "bytes": 2226
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/subway_fare/schema.json",
+      "sha256": "0c35045a908fd551d3cfbdf0e77503eec02ce934197a3c70f629c0926c45a366",
+      "bytes": 9060
+    },
+    {
+      "path": "storage/interim/transport/d06_d07_d08/runs/run_01/subway_fare/validation_report.json",
+      "sha256": "61c4d27cd3fe8242cc9a89f9393a3a7efaab41c63d836956b2dbb79076018589",
+      "bytes": 1769
+    },
+    {
+      "path": "storage/raw/transport_rules/seoul_bus_fare_rule.csv",
+      "sha256": "a105d0e42a6e0d097f9994025f9c3683977527beab00243d5f6cd3c6eb24c092",
+      "bytes": 6254
+    },
+    {
+      "path": "storage/raw/transport_rules/transit_transfer_rule.csv",
+      "sha256": "d677e4eba754a50830f8d8444ab604652c3e6d85f0e4d9750ed2b8e39786bdb7",
+      "bytes": 3957
+    },
+    {
+      "path": "storage/interim/transport/seoul_bus_stops/runs/seoul_stops_01/seoul_bus_stops_cleaned.parquet",
+      "sha256": "f50242c9a2b8a47e0e19523aa736304f3ac9f95d46ac9a9599a3bbceb80945e4",
+      "bytes": 792419
+    },
+    {
+      "path": "storage/interim/transport/seoul_bus_stops/runs/seoul_stops_01/manifest.json",
+      "sha256": "df048eaa56bbb69c312878fa72684e58b09c31162d9b017e1608c3ae48afd8c4",
+      "bytes": 1199
+    },
+    {
+      "path": "storage/interim/transport/seoul_bus_stops/runs/seoul_stops_01/schema.json",
+      "sha256": "0fec0cb78552c7015ffa7f556dbd2e03ae0d4ac849582c874241f3e4d76ec8fb",
+      "bytes": 944
+    },
+    {
+      "path": "storage/interim/transport/seoul_bus_stops/runs/seoul_stops_01/validation_report.json",
+      "sha256": "7bf73120fc473665a5be8009adabc7a6bfe3c4ef20fc41f6c689fb1794befcad",
+      "bytes": 234
+    }
+  ]
+}

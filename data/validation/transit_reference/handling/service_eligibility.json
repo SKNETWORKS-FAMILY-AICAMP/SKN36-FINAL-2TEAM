@@ -1,0 +1,156 @@
+{
+  "approvals": [
+    {
+      "approval_id": "7d59d7c100f138b52a608b1b42d6ce92ab851d3fa44d4cdb1a96f74944b20f8a",
+      "dataset_id": "transit_reference",
+      "run_id": "transit_handle_v11_04",
+      "service_feature_id": "TRANSIT_REFERENCE_REVIEW_ONLY",
+      "output_sha256": {
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/bus_base_fare.parquet": "6cac5747c7390d8984131de17d21a62c4c60ce61df348b78c472928b86dc3854",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/bus_fare_rule.parquet": "fa6fb94a9da74cf7cadc92ff622b3ecebdbc48322a7d3d25325d7463d0b35066",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/bus_route_master.parquet": "bba25749e18de5fef1ef19d568b018eda4164a17e9ee46735531c53957ae8dc2",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/bus_route_node_master.parquet": "51e8dcbc6a0924e7e2fdbe9dfdcb752da5ebfcc0c80797bc540b46d7dbe1fdd9",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/bus_route_stop.parquet": "1cb4a9ad255d0105438323d3ebd6975ee1fc0bab56a9337ea7e54262c2f33966",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/bus_stop_crosswalk_candidate.parquet": "e9af8cdfa4c87e3a7dba4dcc513814f0aef8af60943ea8e2c5dde0ebd0a318e3",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/bus_stop_master.parquet": "0a431e589f653a14201cb4758d5550bef270fdab35e7d7dc52e4fa193af3a03e",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/integrated_transfer_rule.parquet": "bdf12783d35a39d76e116a2e2585433fe143f23f956195974517ca564a96ae92",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/seoul_bus_route_node_mapping.parquet": "2275afd79c1b622e4e67c2e8ffee7b6f7bf05bcff5496bec5633c1e32448856b",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/seoul_bus_stop_master.parquet": "9c5f8fb5ad60bc1903bee71b0580b2c1b409ac6dffa5185c6329d7d0c5f52884",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/subway_fare_observation.parquet": "a6980d4a4274b448f21840001b3301bb10aa4b2dbe02824d4fd4a1b36056bced",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/subway_line_master.parquet": "244fa0174d263809b396a75fefbf101e1e9ec35f8cfea337dd6b010bed6a31d0",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/subway_station_master.parquet": "54d954e02b18a0506df972ee759ae7d957d33f16adb6845f8520f22935b32e33",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_04/subway_transfer_declaration.parquet": "65e1d36c1e3b8256ace51a6a3c642565964e15dac0f14bd471a32a72b7dd25d4"
+      },
+      "validation_report_ref": "validation/transit_reference/handling/runs/transit_handle_v11_04/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "All outputs staging-only, source rights/completeness and independent approval pending.",
+        "National stop and Seoul node IDs are different; crosswalk candidates not confirmed.",
+        "Rail transfer declarations are not traversable edges; scope review rows not service eligible.",
+        "Rail OD fare sample only; no interpolation, current fare certification or route-based fare quote.",
+        "Route IDs cannot determine fare type, and undisclosed rule effective dates remain NULL.",
+        "No GTFS, travel time, administrative mapping or aggregation in this stage.",
+        "Official Seoul stop mapping uses exact NODE_ID; coordinates beyond 50m or missing snapshot need review; river stops must not count as ordinary bus stops.",
+        "reproducibility: NOT_RUN"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "Seona-jang",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-20T23:05:23+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    },
+    {
+      "approval_id": "8554dccb4e2a8343613bc438fd7fbc5aacc645d7325a450a0c3bd00723d96d55",
+      "dataset_id": "transit_reference",
+      "run_id": "transit_handle_v11_05",
+      "service_feature_id": "TRANSIT_REFERENCE_REVIEW_ONLY",
+      "output_sha256": {
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/bus_base_fare.parquet": "6cac5747c7390d8984131de17d21a62c4c60ce61df348b78c472928b86dc3854",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/bus_fare_rule.parquet": "fa6fb94a9da74cf7cadc92ff622b3ecebdbc48322a7d3d25325d7463d0b35066",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/bus_route_master.parquet": "bba25749e18de5fef1ef19d568b018eda4164a17e9ee46735531c53957ae8dc2",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/bus_route_node_master.parquet": "51e8dcbc6a0924e7e2fdbe9dfdcb752da5ebfcc0c80797bc540b46d7dbe1fdd9",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/bus_route_stop.parquet": "1cb4a9ad255d0105438323d3ebd6975ee1fc0bab56a9337ea7e54262c2f33966",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/bus_stop_crosswalk_candidate.parquet": "e9af8cdfa4c87e3a7dba4dcc513814f0aef8af60943ea8e2c5dde0ebd0a318e3",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/bus_stop_master.parquet": "0a431e589f653a14201cb4758d5550bef270fdab35e7d7dc52e4fa193af3a03e",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/integrated_transfer_rule.parquet": "bdf12783d35a39d76e116a2e2585433fe143f23f956195974517ca564a96ae92",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/seoul_bus_route_node_mapping.parquet": "2275afd79c1b622e4e67c2e8ffee7b6f7bf05bcff5496bec5633c1e32448856b",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/seoul_bus_stop_master.parquet": "9c5f8fb5ad60bc1903bee71b0580b2c1b409ac6dffa5185c6329d7d0c5f52884",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/subway_fare_observation.parquet": "a6980d4a4274b448f21840001b3301bb10aa4b2dbe02824d4fd4a1b36056bced",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/subway_line_master.parquet": "244fa0174d263809b396a75fefbf101e1e9ec35f8cfea337dd6b010bed6a31d0",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/subway_station_master.parquet": "54d954e02b18a0506df972ee759ae7d957d33f16adb6845f8520f22935b32e33",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_05/subway_transfer_declaration.parquet": "65e1d36c1e3b8256ace51a6a3c642565964e15dac0f14bd471a32a72b7dd25d4"
+      },
+      "validation_report_ref": "validation/transit_reference/handling/runs/transit_handle_v11_05/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "All outputs staging-only, source rights/completeness and independent approval pending.",
+        "National stop and Seoul node IDs are different; crosswalk candidates not confirmed.",
+        "Rail transfer declarations are not traversable edges; scope review rows not service eligible.",
+        "Rail OD fare sample only; no interpolation, current fare certification or route-based fare quote.",
+        "Route IDs cannot determine fare type, and undisclosed rule effective dates remain NULL.",
+        "No GTFS, travel time, administrative mapping or aggregation in this stage.",
+        "Official Seoul stop mapping uses exact NODE_ID; coordinates beyond 50m or missing snapshot need review; river stops must not count as ordinary bus stops.",
+        "reproducibility: NOT_RUN"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "Seona-jang",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-20T23:08:41+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    },
+    {
+      "approval_id": "51c93ad0749ab28d5a973141c9b355ac95b1d9774006f17d9334b5bea689f426",
+      "dataset_id": "transit_reference",
+      "run_id": "transit_handle_v11_06",
+      "service_feature_id": "TRANSIT_REFERENCE_REVIEW_ONLY",
+      "output_sha256": {
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/bus_base_fare.parquet": "6cac5747c7390d8984131de17d21a62c4c60ce61df348b78c472928b86dc3854",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/bus_fare_rule.parquet": "fa6fb94a9da74cf7cadc92ff622b3ecebdbc48322a7d3d25325d7463d0b35066",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/bus_route_master.parquet": "bba25749e18de5fef1ef19d568b018eda4164a17e9ee46735531c53957ae8dc2",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/bus_route_node_master.parquet": "51e8dcbc6a0924e7e2fdbe9dfdcb752da5ebfcc0c80797bc540b46d7dbe1fdd9",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/bus_route_stop.parquet": "1cb4a9ad255d0105438323d3ebd6975ee1fc0bab56a9337ea7e54262c2f33966",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/bus_stop_crosswalk_candidate.parquet": "e9af8cdfa4c87e3a7dba4dcc513814f0aef8af60943ea8e2c5dde0ebd0a318e3",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/bus_stop_master.parquet": "0a431e589f653a14201cb4758d5550bef270fdab35e7d7dc52e4fa193af3a03e",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/integrated_transfer_rule.parquet": "bdf12783d35a39d76e116a2e2585433fe143f23f956195974517ca564a96ae92",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/seoul_bus_route_node_mapping.parquet": "2275afd79c1b622e4e67c2e8ffee7b6f7bf05bcff5496bec5633c1e32448856b",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/seoul_bus_stop_master.parquet": "9c5f8fb5ad60bc1903bee71b0580b2c1b409ac6dffa5185c6329d7d0c5f52884",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/subway_fare_observation.parquet": "a6980d4a4274b448f21840001b3301bb10aa4b2dbe02824d4fd4a1b36056bced",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/subway_line_master.parquet": "244fa0174d263809b396a75fefbf101e1e9ec35f8cfea337dd6b010bed6a31d0",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/subway_station_master.parquet": "54d954e02b18a0506df972ee759ae7d957d33f16adb6845f8520f22935b32e33",
+        "storage/processed/.staging/transit_reference/runs/transit_handle_v11_06/subway_transfer_declaration.parquet": "65e1d36c1e3b8256ace51a6a3c642565964e15dac0f14bd471a32a72b7dd25d4"
+      },
+      "validation_report_ref": "validation/transit_reference/handling/runs/transit_handle_v11_06/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "All outputs staging-only, source rights/completeness and independent approval pending.",
+        "National stop and Seoul node IDs are different; crosswalk candidates not confirmed.",
+        "Rail transfer declarations are not traversable edges; scope review rows not service eligible.",
+        "Rail OD fare sample only; no interpolation, current fare certification or route-based fare quote.",
+        "Route IDs cannot determine fare type, and undisclosed rule effective dates remain NULL.",
+        "No GTFS, travel time, administrative mapping or aggregation in this stage.",
+        "Official Seoul stop mapping uses exact NODE_ID; coordinates beyond 50m or missing snapshot need review; river stops must not count as ordinary bus stops."
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "Seona-jang",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-20T23:10:44+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    }
+  ]
+}

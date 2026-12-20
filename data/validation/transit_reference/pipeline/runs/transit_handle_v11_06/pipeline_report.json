@@ -1,0 +1,31 @@
+{
+  "dataset_id": "transit_reference",
+  "run_id": "transit_handle_v11_06",
+  "started_at": "2026-12-20T23:09:42+09:00",
+  "status": "PENDING_REVIEW",
+  "stages": [
+    {
+      "stage": "input_validation",
+      "status": "PASS"
+    },
+    {
+      "stage": "handle",
+      "status": "PASS"
+    },
+    {
+      "stage": "validate_metadata",
+      "status": "WARNING"
+    }
+  ],
+  "blocked_dependencies": [
+    "authoritative_stop_crosswalk",
+    "verified_rail_transfer_topology",
+    "complete_rail_fare",
+    "GTFS_service_calendars_and_trips",
+    "admin_boundary_issue_81",
+    "route_to_fare_type_mapping",
+    "source_rights_and_independent_approval",
+    "official_coordinate_conflict_and_outside_snapshot_review"
+  ],
+  "finished_at": "2026-12-20T23:10:44+09:00"
+}
