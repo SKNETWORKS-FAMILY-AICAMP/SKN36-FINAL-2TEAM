@@ -1,0 +1,112 @@
+{
+  "inputs": {
+    "stores": 552422,
+    "hospitals": 19932,
+    "pharmacies": 5913,
+    "culture_artgallery": 595,
+    "culture_hall": 417,
+    "culture_library": 1585,
+    "culture_museum": 688,
+    "culture_performingplace": 3480
+  },
+  "source_versions": {
+    "stores": "sha256:5fda9fecf73fd9f73a4e507ef34aeaf42e3613cb8a18cc498371b7be924c4723",
+    "hospitals": "sha256:9b81b8dc3304785a2c713182c72b94e7960778c4e07ed32d86f27a0e684142b1",
+    "pharmacies": "sha256:74771f397cbecb92aa28a3415ddafb308369106e7da1489ac884775d3170bd15",
+    "culture_artgallery": "sha256:d693e9da24d2c34fc5c785b7aa221d61355c4ff27aab3e438dc05a2f251863b9",
+    "culture_hall": "sha256:7268fd8ce88c3831e3e6ef62a0a6183c89fb034cf352ae0bf710b793237b38e1",
+    "culture_library": "sha256:aa1df6e1b97ec8816516a113b707b00e4733b9c7b7900350cd5a4e011eacd694",
+    "culture_museum": "sha256:dbecf9217ef73a297068ea5aaa3ee8ec360f452edf2c086e7a9030f64a86212f",
+    "culture_performingplace": "sha256:e1188b5f16d6d4f91d977abdc7381d7ea2bbcaca22cca671de243e3c29675b35"
+  },
+  "input_run_summary_verified": true,
+  "output_records": {
+    "amenity_facility_master.parquet": 585032,
+    "amenity_duplicate_candidate.parquet": 27373
+  },
+  "category_group_counts": {
+    "FOOD": 137173,
+    "LEISURE": 21316,
+    "RETAIL": 105791,
+    "EDUCATION": 44913,
+    "PROFESSIONAL": 100576,
+    "BUSINESS_SERVICE": 26525,
+    "PERSONAL": 53596,
+    "REAL_ESTATE": 23539,
+    "HEALTH": 50180,
+    "LODGING": 13746,
+    "CULTURE": 6765,
+    "PET": 912
+  },
+  "category_leaf_source_count": 247,
+  "classification_status": {
+    "MAPPED_PROPOSAL": 585032
+  },
+  "scope_status": {
+    "SOURCE_SEOUL": 578267,
+    "SCOPE_REVIEW": 6765
+  },
+  "count_policy": {
+    "SOURCE_PREFERRED_REVIEW": 554524,
+    "SECONDARY_HEALTH_REVIEW": 23743,
+    "SCOPE_REVIEW": 6765
+  },
+  "scope_by_source": {
+    "stores": {
+      "SOURCE_SEOUL": 552422
+    },
+    "hospitals": {
+      "SOURCE_SEOUL": 19932
+    },
+    "pharmacies": {
+      "SOURCE_SEOUL": 5913
+    },
+    "culture_artgallery": {
+      "SCOPE_REVIEW": 595
+    },
+    "culture_hall": {
+      "SCOPE_REVIEW": 417
+    },
+    "culture_library": {
+      "SCOPE_REVIEW": 1585
+    },
+    "culture_museum": {
+      "SCOPE_REVIEW": 688
+    },
+    "culture_performingplace": {
+      "SCOPE_REVIEW": 3480
+    }
+  },
+  "duplicate_status": {
+    "NO_CANDIDATE_OBSERVED": 541240,
+    "CANDIDATE_REVIEW": 43792
+  },
+  "candidate_status": {
+    "NAME_COORDINATE_REVIEW": 17457,
+    "NAME_ADDRESS_COORDINATE_REVIEW": 9271,
+    "BRANCH_OR_FLOOR_CONFLICT_REVIEW": 626,
+    "COORDINATE_CONFLICT_REVIEW": 19
+  },
+  "candidate_source_pairs": {
+    "pharmacies|stores": 4756,
+    "stores|stores": 10066,
+    "hospitals|stores": 12510,
+    "hospitals|hospitals": 14,
+    "culture_performingplace|culture_performingplace": 21,
+    "pharmacies|pharmacies": 5,
+    "culture_artgallery|culture_artgallery": 1
+  },
+  "coordinate_status": {
+    "VALID": 585032
+  },
+  "candidate_distance_m": 30.0,
+  "physical_merges": 0,
+  "administrative_mapping": "PENDING",
+  "blocked": [
+    "admin_boundary_issue_81",
+    "facility_category_approval",
+    "candidate_review",
+    "source_rights_and_independent_approval",
+    "source_completeness"
+  ]
+}

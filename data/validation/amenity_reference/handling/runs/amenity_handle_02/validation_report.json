@@ -1,0 +1,31 @@
+{
+  "dataset_id": "amenity_reference",
+  "run_id": "amenity_handle_02",
+  "created_at": "2026-12-21T00:16:49+09:00",
+  "status": "WARNING",
+  "results": {
+    "amenity_facility_master.parquet": {
+      "status": "PASS",
+      "records": 585032,
+      "errors": {}
+    },
+    "amenity_duplicate_candidate.parquet": {
+      "status": "PASS",
+      "records": 27373,
+      "errors": {}
+    }
+  },
+  "unresolved_warnings": [
+    "Staging only; no service approval, no physical facility deduplication or administrative aggregation.",
+    "Culture datasets are nationwide/unverified scope; do not count as Seoul until spatial join.",
+    "Store medical/pharmacy rows retained as secondary source; unmatched secondary rows require review.",
+    "Exact normalized-name/category candidates within 30m or exact address are review-only; renamed/alias/missing-coordinate duplicates may remain.",
+    "Category mapping is a project proposal, not an authoritative taxonomy; store coverage is limited to observed leaf codes.",
+    "Source rights, collection completeness and coordinate provenance review pending."
+  ],
+  "service_eligibility": "PENDING",
+  "file_integrity": "PASS",
+  "pytest_status": "PASS",
+  "reproducibility": "PASS",
+  "lineage_integrity": "PASS"
+}
