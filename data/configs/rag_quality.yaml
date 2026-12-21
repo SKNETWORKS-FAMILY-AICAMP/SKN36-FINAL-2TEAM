@@ -1,0 +1,9 @@
+reference_date: '2026-12-21'
+runs:
+  finance_legal: '20261218T225353_30d9'
+  legal_rag: '20261221T114037_829c'
+  contract_risk: '20261221T120415_de53'
+  fraud_cases: '20261221T122353_e428'
+  policy_eligibility: '20261221T125032_e2d9'
+legal_detail_run: '20261221T115012_7988'
+contract_relink_run: '20261221T120420_8a35'
