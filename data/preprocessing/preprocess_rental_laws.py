@@ -1,4 +1,10 @@
+import sys
 import json
+
+from data.common.manifest import (
+    new_run_id, now_kst, read_json, file_entry, write_manifest,
+)
+from data.common.promotion import DATA, token, verify
 import hashlib
 from pathlib import Path
 from datetime import datetime
@@ -7,10 +13,10 @@ from urllib.parse import urlparse, parse_qs
 STORAGE = Path(__file__).resolve().parents[1] / "storage"
 
 DATASET_ID = "rental_laws"
-VERSION = "1.0.0"
+VERSION = "2.0.0"
 
-INPUT = STORAGE / "raw" / "legal" / f"{DATASET_ID}.json"
-OUTPUT = STORAGE / "interim" / "legal"
+RAW = STORAGE / "raw/legal/rental_laws/runs"
+INTERIM = STORAGE / "interim/legal/rental_laws/runs"
 
 GROUPS = (
     "metadata",
@@ -61,8 +67,27 @@ def effective_state(effective_date, collected_date):
     )
 
 
-def main():
-    source_bytes = INPUT.read_bytes()
+def main(source_run):
+    token(source_run)
+
+    input_path = RAW / source_run / "rental_laws.json"
+    manifest = read_json(input_path.parent / "manifest.json")
+
+    if (
+        manifest["dataset_id"] != DATASET_ID
+        or manifest["run_id"] != source_run
+        or manifest["status"] != "success"
+    ):
+        raise ValueError("Invalid collection manifest")
+
+    source_entry = file_entry(input_path, DATA)
+
+    if source_entry not in manifest["files"]:
+        raise ValueError("Source integrity mismatch")
+
+    run_id = new_run_id()
+    output = INTERIM / run_id
+    source_bytes = input_path.read_bytes()
     source_version = hashlib.sha256(source_bytes).hexdigest()
     data = json.loads(source_bytes.decode("utf-8-sig"))
 
@@ -71,12 +96,14 @@ def main():
 
     results = {group: [] for group in GROUPS}
     keys = set()
+    editions = set()
 
     def append(group, common, kind, identity,
                source_id, locator, **fields):
 
         key = (
             f"{common['law_id']}|{common['law_mst']}|"
+            f"{common['effective_from']}|"
             f"{kind}|{identity}"
         )
 
@@ -92,7 +119,7 @@ def main():
 
             # 원천 데이터 추적
             "source_dataset_id": DATASET_ID,
-            "source_file_name": INPUT.name,
+            "source_file_name": input_path.name,
             "source_record_id": source_id,
             "source_record_id_status": (
                 "VALID" if source_id else "NOT_PROVIDED"
@@ -107,6 +134,9 @@ def main():
                 key.encode("utf-8")
             ).hexdigest(),
         })
+
+    if len(data) != manifest["expected_count"] or len(data) != manifest["collected_count"]:
+        raise ValueError("Collection count mismatch")
 
     for i, item in enumerate(data):
         law = item["법령"]
@@ -137,6 +167,24 @@ def main():
         promulgated, promulgated_status = parse_date(
             meta.get("공포일자")
         )
+
+        request = item["source_request"]
+
+        if (
+            not effective
+            or request["target"] != "eflaw"
+            or int(request["MST"]) != int(mst)
+            or parse_date(request["efYd"])[0] != effective
+            or effective > manifest["reference_date"]
+        ):
+            raise ValueError("Invalid effective edition")
+
+        edition = (law_id, mst, effective)
+
+        if edition in editions:
+            raise ValueError("Duplicate law edition")
+
+        editions.add(edition)
 
         common = {
             "law_type": "national_law",
@@ -295,10 +343,11 @@ def main():
                 raise ValueError("API credential exposure detected")
 
     # 전체 검증 후 JSONL 파일 저장
-    OUTPUT.mkdir(parents=True, exist_ok=True)
+    verify(DATA, [source_entry])
+    output.mkdir(parents=True, exist_ok=False)
 
     for group, rows in results.items():
-        path = OUTPUT / f"rental_law_{group}_cleaned.jsonl"
+        path = output / f"rental_law_{group}_cleaned.jsonl"
         temp = path.with_suffix(".tmp")
 
         try:
@@ -326,8 +375,32 @@ def main():
     print(f"TOTAL RECORDS: {total:,}")
     print(f"DUPLICATE KEYS: {total - len(keys)}")
     print(f"FUTURE LAW EDITIONS: {future_count}")
-    print(f"OUTPUT: {OUTPUT}")
+    write_manifest(output / "manifest.json", {
+        "dataset_id": DATASET_ID,
+        "run_id": run_id,
+        "source_run_id": source_run,
+        "status": "success",
+        "preprocessing_version": VERSION,
+        "reference_date": manifest["reference_date"],
+        "finished_at": now_kst(),
+        "inputs": [source_entry],
+        "record_count": total,
+        "edition_count": len(editions),
+        "counts": {group: len(rows) for group, rows in results.items()},
+        "files": [
+            file_entry(p, DATA)
+            for p in sorted(output.glob("*_cleaned.jsonl"))
+        ],
+    })
+
+    print("LAW EDITIONS:", len(editions))
+    print("SOURCE RUN ID:", source_run)
+    print("RUN ID:", run_id)
+    print("OUTPUT:", output)
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: preprocess_rental_laws <source_run_id>")
+
+    main(sys.argv[1])

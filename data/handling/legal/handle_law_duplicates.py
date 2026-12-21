@@ -45,7 +45,7 @@ def compare(row, articles, masters):
         ):
             continue
 
-        master = masters[(article["law_id"], article["law_mst"])]
+        master = masters[article["law_edition_id"]]
 
         if row.get("law_mst"):
             if row["law_mst"] != article["law_mst"]:
@@ -76,7 +76,7 @@ def main(run_id):
     records = read_jsonl(output / "law_records.jsonl")
 
     masters = {
-        (r["law_id"], r["law_mst"]): r
+        r["law_edition_id"]: r
         for r in records if r["record_type"] == "metadata"
     }
 

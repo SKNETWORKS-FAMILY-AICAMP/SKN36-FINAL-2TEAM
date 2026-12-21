@@ -2,7 +2,10 @@ import sys
 from collections import Counter
 from datetime import date
 
-from data.common.manifest import new_run_id
+from data.common.manifest import (
+    new_run_id, read_json, file_entry, write_json_atomic,
+)
+from data.common.promotion import DATA, token, verify
 from data.handling.legal.common import (
     INTERIM_DIR, STAGING_DIR, VERSION,
     read_jsonl, write_jsonl, make_id,
@@ -14,7 +17,7 @@ LEVELS = {"항": "paragraph", "호": "item", "목": "subitem"}
 
 
 def edition_key(row):
-    return row["law_id"], row["law_mst"]
+    return row["law_id"], row["law_mst"], row["effective_from"]
 
 
 def effective_state(row, reference_date):
@@ -59,6 +62,8 @@ def article_nodes(article, structure, parent_id, locator):
                 "input_record_id": article["record_id"],
                 "law_id": article["law_id"],
                 "law_mst": article["law_mst"],
+                "law_edition_id": article["law_edition_id"],
+                "effective_from": article["effective_from"],
                 "law_name": article["law_name"],
                 "article_code": article["article_code"],
                 "node_type": level,
@@ -76,11 +81,52 @@ def article_nodes(article, structure, parent_id, locator):
             yield from article_nodes(article, unit, node_id, path)
 
 
-def main(reference_date, run_id=None):
+def main(reference_date, run_id=None, preprocess_run=None):
+    input_dir = INTERIM_DIR
+    source_manifest = None
+
+    if preprocess_run:
+        token(preprocess_run)
+
+        input_dir = (
+            INTERIM_DIR / "rental_laws/runs" / preprocess_run
+        )
+
+        manifest_path = input_dir / "manifest.json"
+        manifest = read_json(manifest_path)
+
+        if (
+            manifest["dataset_id"] != "rental_laws"
+            or manifest["run_id"] != preprocess_run
+            or manifest["status"] != "success"
+            or manifest["reference_date"] != reference_date.isoformat()
+        ):
+            raise ValueError("Invalid preprocessing manifest")
+
+        entries = [
+            file_entry(
+                input_dir / f"rental_law_{g}_cleaned.jsonl", DATA
+            )
+            for g in GROUPS
+        ]
+
+        if sorted(entries, key=lambda x: x["path"]) != sorted(
+            manifest["files"], key=lambda x: x["path"]
+        ):
+            raise ValueError("Preprocessing integrity mismatch")
+
+        verify(DATA, entries)
+
+        source_manifest = {
+            "preprocess_run_id": preprocess_run,
+            "manifest": file_entry(manifest_path, DATA),
+            "files": entries,
+        }
+
     records = [
         row for group in GROUPS
         for row in read_jsonl(
-            INTERIM_DIR / f"rental_law_{group}_cleaned.jsonl"
+            input_dir / f"rental_law_{group}_cleaned.jsonl"
         )
     ]
 
@@ -127,6 +173,11 @@ def main(reference_date, run_id=None):
     run_id = run_id or new_run_id()
     output = STAGING_DIR / "runs" / run_id
     output.mkdir(parents=True, exist_ok=False)
+
+    if source_manifest:
+        verify(DATA, source_manifest["files"])
+        verify(DATA, [source_manifest["manifest"]])
+        write_json_atomic(output / "law_input.json", source_manifest)
 
     write_jsonl(output / "law_records.jsonl", records)
     write_jsonl(output / "law_article_nodes.jsonl", nodes)

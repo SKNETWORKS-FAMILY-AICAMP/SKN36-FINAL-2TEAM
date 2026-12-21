@@ -76,3 +76,176 @@
 후속 검증 대상으로 관리한다.
 
 검증 결과에 따른 자동 승인 및 pgvector 적재는 수행하지 않는다.
+
+## 9. 시행일 기준 법령 수집 및 판본 식별 개선 (Issue #105)
+
+### 작업 목적
+
+- 공포일 기준 본문 조회에 따른 시행 판본 불일치 해소
+- 시행일 기준 목록 및 본문 조회 방식 통일
+- 동일 MST 내 복수 시행 판본 구분
+- 원천, 전처리, 핸들링 실행 이력 관리
+- 법령 데이터 재현성 및 추적 가능성 확보
+
+### 수집 및 처리 원칙
+
+- 목록 조회: target=eflaw
+- 본문 조회: target=eflaw, MST, efYd
+- 목록과 본문의 메타데이터 불일치 시 수집 중단
+- 미래 시행 법령 및 조문 혼입 방지
+- 원천 및 전처리 데이터를 실행 ID별로 저장
+- 기존 데이터와 승인 기록 보존
+- Manifest 및 SHA-256 기반 무결성 검증
+- 동일 입력에 대한 독립적인 핸들링 실행 결과 비교
+- 미검증 데이터의 자동 활용 승인 금지
+
+### 판본 식별 체계
+
+| 구분 | 생성 기준 |
+|---|---|
+| 법령 판본 복합 키 | law_id + law_mst + effective_from |
+| record_id | 복합 판본 키 + record_type + identity의 SHA-256 |
+| law_edition_id | 복합 판본 키의 SHA-256 |
+| handled_record_id | 데이터셋 및 원천 record_id 기반 SHA-256 |
+
+하위 항·호·목은 상위 조문의 law_edition_id를 상속한다.
+
+동일 법령 내 참조 관계는 law_edition_id를 기준으로
+후보를 탐색하며, 법적 참조 관계는 별도 검증한다.
+
+### 실행 방법
+
+프로젝트 루트 .env에 LAW_API_OC를 설정한다.
+
+시행일 기준 법령 목록 JSON, 본문 JSON 및
+본문 XML 조회 권한이 필요하다.
+
+#### 1. 수집
+
+```bash
+python -m data.collection.collect_rental_laws
+```
+
+#### 2. 전처리
+
+```bash
+python -m data.preprocessing.preprocess_rental_laws <collection_run_id>
+```
+
+#### 3. 재현성 비교용 핸들링
+
+```bash
+python -m data.handling.legal.run_legal_handling <reference_date> <preprocess_run_id>
+```
+
+#### 4. 통합 파이프라인
+
+```bash
+python -m data.handling.run_handling_pipeline legal_rag --previous <baseline_run_id> --preprocess-run <preprocess_run_id> --date <reference_date>
+```
+
+#### 5. 공식 법령 재검증
+
+```bash
+python -m data.validation.legal_rag.verify_law_editions <handling_run_id>
+```
+
+### 저장 구조
+
+- Raw
+  - storage/raw/legal/rental_laws/runs/{run_id}/
+- Interim
+  - storage/interim/legal/rental_laws/runs/{run_id}/
+- Staging
+  - storage/processed/.staging/legal_rag/runs/{run_id}/
+- Handling Validation
+  - validation/legal_rag/handling/runs/{run_id}/
+- Pipeline
+  - validation/legal_rag/pipeline/runs/{run_id}/
+- Edition Verification
+  - validation/legal_rag/edition_verification/runs/{run_id}/
+
+모든 경로는 data 디렉터리를 기준으로 한다.
+
+### 실제 실행 이력
+
+| 처리 단계 | 실행 ID |
+|---|---|
+| 수집 | 20261221T112752_d2b8 |
+| 전처리 | 20261221T113002_1506 |
+| 재현성 비교 기준 | 20261221T113638_999a |
+| 최종 핸들링 | 20261221T114037_829c |
+| 공식 API 재검증 | 20261221T114141_b74b |
+
+### 개선 결과
+
+| 항목 | 개선 전 | 개선 후 |
+|---|---:|---:|
+| 판본 메타데이터 일치 | 12/16 | 16/16 |
+| 최상위 조문 일치 법령 | 12/16 | 16/16 |
+| 재수집 필요 법령 | 6 | 0 |
+| 미래 시행 법령 판본 | 2 | 0 |
+| 법령 레코드 | 3567 | 3562 |
+| 하위 항·호·목 | 8123 | 8100 |
+| 법령 참조 관계 | 6808 | 6785 |
+| RAG Corpus | 15695 | 15667 |
+| Lineage | 27090 | 27057 |
+
+공식 최상위 조문 2428건이 모두 일치한다.
+
+### PostgreSQL 적재 설계
+
+법령 판본 테이블의 기본키는 law_edition_id로 구성한다.
+
+복합 유일성 제약조건:
+
+```sql
+UNIQUE (law_id, law_mst, effective_from)
+```
+
+시행 기간 제약조건:
+
+```sql
+CHECK (
+    effective_to IS NULL
+    OR effective_to >= effective_from
+)
+```
+
+effective_to가 NULL인 경우 시행 종료일이 확인되지
+않았음을 의미할 수 있으므로 현행 여부를 단정하지 않는다.
+
+실제 테이블 생성 및 pgvector 적재는 후속 작업으로 진행한다.
+
+### 테스트 결과
+
+- 전체 회귀 테스트: 407 passed
+- 서브테스트: 4 passed
+- 실패: 0건
+- 경고: 1건
+- 실행 시간: 23.00초
+- JSONL 8종 재현성: PASS
+- Lineage 무결성: PASS
+
+### 버전 및 호환성
+
+- 수집 버전: 2.0.0
+- 전처리 버전: 2.0.0
+- 공통 핸들링 버전 필드: 기존 1.0.0 유지
+- 신규 전처리 실행은 collection_run_id 입력 필수
+- 신규 핸들링 실행은 preprocess_run_id 명시 권장
+
+공통 핸들링 버전 변경은 기존 계약 위험 모듈과
+산출물 재현성에 영향을 주므로 별도 관리한다.
+
+### 남은 검증 사항
+
+- 하위 항·호·목 공식 원문 검증
+- 부칙 및 경과조치 검증
+- 과거 및 폐지 법령 판본 검증
+- 법령 참조 관계 검증
+- 계약 위험 및 판례 데이터의 신규 법령 ID 재연결
+- 문서 품질 및 법적 적용 적합성 검토
+- PostgreSQL 및 pgvector 적재
+
+서비스 활용 승인 상태는 PENDING으로 유지한다.
