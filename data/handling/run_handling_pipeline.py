@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 from datetime import date
 
 from data.common.pipeline import run_pipeline
@@ -17,8 +17,15 @@ from data.handling.legal import (
 )
 
 
-def main(dataset, previous, legal_id=None, reference_date=None):
+def main(dataset, previous, legal_id=None, reference_date=None,
+         preprocess_run=None):
     token(previous)
+
+    if preprocess_run:
+        token(preprocess_run)
+
+        if dataset != "legal_rag":
+            raise ValueError("Preprocessing run is legal_rag only")
 
     if dataset == "legal_rag" and reference_date is None:
         raise ValueError("Reference date required")
@@ -32,7 +39,10 @@ def main(dataset, previous, legal_id=None, reference_date=None):
         if dataset == "finance_legal":
             finance.main()
         elif dataset == "legal_rag":
-            legal.main(reference_date, run_id=run)
+            legal.main(
+                reference_date, run_id=run,
+                preprocess_run=preprocess_run,
+            )
         elif dataset == "contract_risk":
             contract.run(legal_id, run_id=run)
 
@@ -71,6 +81,8 @@ if __name__ == "__main__":
     parser.add_argument("--previous", required=True)
     parser.add_argument("--legal")
     parser.add_argument("--date", type=date.fromisoformat)
+    parser.add_argument("--preprocess-run")
 
     args = parser.parse_args()
-    main(args.dataset, args.previous, args.legal, args.date)
+    main(args.dataset, args.previous, args.legal,
+         args.date, args.preprocess_run)

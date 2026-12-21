@@ -13,6 +13,7 @@ from data.common.manifest import (
 from data.common.metadata import get_schema, save_xlsx
 from data.common.validation import check_files, check_reproducibility
 from data.common.approval import create_pending, matches
+from data.common.promotion import verify, safe
 from data.handling.legal.common import (
     INTERIM_DIR, STAGING_DIR, VERSION, read_jsonl,
 )
@@ -86,6 +87,33 @@ def main(run_id, previous_id):
 
     outputs = [output / f"{name}.jsonl" for name in OUTPUT_NAMES]
     inputs = sorted(INTERIM_DIR.glob("*_cleaned.jsonl"))
+    evidence = []
+    snapshot_path = output / "handling_inputs.json"
+
+    if run_id == previous_id:
+        raise ValueError("Independent baseline required")
+
+    if snapshot_path.exists():
+        snapshot = read_json(snapshot_path)
+        baseline = read_json(previous / "handling_inputs.json")
+
+        if snapshot != baseline:
+            raise ValueError("Reproducibility input mismatch")
+
+        evidence = [
+            file_entry(snapshot_path, DATA),
+            snapshot["preprocess_manifest"],
+        ]
+
+        verify(DATA, snapshot["files"] + evidence)
+        inputs = [safe(DATA, e["path"]) for e in snapshot["files"]]
+        input_entries = snapshot["files"]
+
+    elif (output / "law_input.json").exists():
+        raise ValueError("Missing full input snapshot")
+
+    else:
+        input_entries = [file_entry(p, DATA) for p in inputs]
 
     # 전체 재현성 재검증
     for path in outputs:
@@ -127,7 +155,8 @@ def main(run_id, previous_id):
         "run_id": run_id,
         "created_at": now_kst(),
         "handling_version": VERSION,
-        "inputs": [file_entry(path, DATA) for path in inputs],
+        "inputs": input_entries + evidence,
+        "reproducibility_baseline_run_id": previous_id,
         "outputs": entries,
         "status": "PENDING_APPROVAL",
     }
@@ -177,7 +206,7 @@ def main(run_id, previous_id):
         ["파생 필드", "생성 기준", "활용 목적"],
         [
             ["handled_record_id", "SHA-256", "통합 문서 식별"],
-            ["law_edition_id", "법령 ID + 판본", "법령 판본 구분"],
+            ["law_edition_id", "법령 ID + MST + 시행일", "법령 판본 구분"],
             ["effective_status", "기준일과 시행일 비교", "시행 상태 관리"],
             ["search_status", "품질 및 판본 검토", "검색 대상 제한"],
             ["reference_candidate_ids", "참조 표현 추출", "근거 확장 후보"],

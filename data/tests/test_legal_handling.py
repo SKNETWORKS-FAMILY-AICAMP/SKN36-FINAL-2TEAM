@@ -7,6 +7,7 @@ from data.handling.legal.common import (
     INTERIM_DIR, STAGING_DIR, read_jsonl,
 )
 from data.handling.legal.handle_laws import GROUPS
+from data.common.manifest import read_json
 from data.handling.legal.handle_law_references import iter_text
 from data.handling.legal.handle_documents import GROUPS as DOC_GROUPS
 
@@ -46,8 +47,17 @@ def test_law_original_preserved(data, group):
         r["record_id"]: r for r in data["law_records"]
     }
 
+    folder = INTERIM_DIR
+    snapshot = STAGING_DIR / "runs" / os.environ["LEGAL_RUN_ID"] / "law_input.json"
+
+    if snapshot.exists():
+        folder = (
+            INTERIM_DIR / "rental_laws/runs"
+            / read_json(snapshot)["preprocess_run_id"]
+        )
+
     for source in read_jsonl(
-        INTERIM_DIR / f"rental_law_{group}_cleaned.jsonl"
+        folder / f"rental_law_{group}_cleaned.jsonl"
     ):
         target = indexed[source["record_id"]]
 

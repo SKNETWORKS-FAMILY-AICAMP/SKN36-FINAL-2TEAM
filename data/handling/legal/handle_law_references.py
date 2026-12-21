@@ -35,7 +35,7 @@ def build_references(records, nodes):
             continue
 
         code = row["article_code"]
-        by_edition[row["law_id"], row["law_mst"], code].append(row)
+        by_edition[row["law_edition_id"], code].append(row)
         by_name[row["law_name"], code].append(row)
 
     results = []
@@ -60,7 +60,7 @@ def build_references(records, nodes):
                     status = "EXPLICIT_TITLE_CANDIDATE"
                 else:
                     candidates = by_edition[
-                        row["law_id"], row["law_mst"], code
+                        row["law_edition_id"], code
                     ]
                     status = "SCOPE_UNVERIFIED"
 
