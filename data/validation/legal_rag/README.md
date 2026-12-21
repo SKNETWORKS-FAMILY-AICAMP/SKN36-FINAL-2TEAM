@@ -249,3 +249,49 @@ effective_to가 NULL인 경우 시행 종료일이 확인되지
 - PostgreSQL 및 pgvector 적재
 
 서비스 활용 승인 상태는 PENDING으로 유지한다.
+
+## 10. 법령 상세 정합성 검증 (Issue #108)
+
+### 실행
+
+    python -m data.validation.legal_rag.verify_law_details <handling_run_id>
+
+### 검증 범위
+
+- 공식 법령 판본 및 메타데이터
+- 최상위 조문 원문, 구조 및 시행일
+- 하위 항·호·목 원문, 번호 및 부모 관계
+- 부칙 원문 및 구조
+- 별표·서식 API 데이터
+- 법령 참조 대상 및 원문 위치
+- 참조 대상 하위 조문 식별
+- 입력 및 출력 SHA-256 추적
+
+### 검증 결과
+
+- 원천 실행 ID: 20261221T114037_829c
+- 검증 실행 ID: 20261221T115012_7988
+- 법령 판본: 16/16 MATCH
+- 조문 구조: 2428/2428 MATCH
+- 하위 조문: 8100/8100 MATCH
+- 부칙: 674/674 MATCH
+- 별표 및 서식: 147/147 MATCH
+- 상세 레코드: 11349/11349 MATCH
+- 참조 관계: 6785건
+- 참조 무결성 오류: 0건
+
+### 저장 경로
+
+    data/validation/legal_rag/detail_verification/runs/{run_id}/
+
+- detail_results.jsonl
+- reference_review.jsonl
+- detail_verification_report.json
+
+### 활용 제한
+
+- 참조 관계는 검증 후보로만 관리한다.
+- 별표 첨부파일 자체의 내용 검증은 제외한다.
+- 법적 적용 적합성을 자동 확정하지 않는다.
+- 기존 데이터 및 승인 기록은 변경하지 않는다.
+- 서비스 활용 승인 상태는 PENDING으로 유지한다.
