@@ -1,0 +1,12 @@
+dataset_id: policy_eligibility
+rule_version: '1.0.0'
+upstream:
+  youth_policy:
+    run_id: '20261221T101221_ca7f'
+    files: [policy_master.jsonl, policy_region_mapping.parquet]
+  loan_products:
+    run_id: '20261221T101333_df9e'
+    files: [loan_products.parquet]
+  public_rental_notices:
+    run_id: '20261221T111233_ddcb'
+    files: [public_rental_notices.parquet]
