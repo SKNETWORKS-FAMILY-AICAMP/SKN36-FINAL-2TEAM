@@ -1,0 +1,9 @@
+{
+  "input_rows": 209,
+  "INCLUDED": 16,
+  "OUT_OF_SCOPE": 193,
+  "output_rows": {
+    "public_rental_notices.parquet": 6,
+    "public_rental_supplies.parquet": 16
+  }
+}

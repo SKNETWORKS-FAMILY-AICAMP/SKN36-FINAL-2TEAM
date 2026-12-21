@@ -1,0 +1,79 @@
+{
+  "dataset_id": "public_rental_notices",
+  "preprocessing_version": "1.0.0",
+  "processed_at": "2026-12-21T11:12:34+09:00",
+  "input": {
+    "path": "storage/raw/policy/public_rental_notices/runs/20261221T110222_b901/public_rental_notices.json",
+    "sha256": "fb9e3d1693e944edb262ea02bb63ceb488217014e2251d7d5adbf3b1219f1015",
+    "collected_at": "2026-12-21T11:02:22+09:00",
+    "records": 209,
+    "request_params": {
+      "numOfRows": 100
+    },
+    "unmapped_fields": [],
+    "absent_fields": []
+  },
+  "counts": {
+    "input": 209,
+    "ACCEPTED": 16,
+    "OUT_OF_SCOPE": 193
+  },
+  "output": {
+    "path": "storage/interim/policy/public_rental_notices_cleaned.parquet",
+    "rows": 209
+  },
+  "sido_counts": {
+    "강원특별자치도": 17,
+    "경기도": 37,
+    "경상남도": 21,
+    "경상북도": 17,
+    "대구광역시": 4,
+    "대전광역시": 9,
+    "부산광역시": 4,
+    "서울특별시": 16,
+    "세종특별자치시": 4,
+    "울산광역시": 16,
+    "인천광역시": 4,
+    "전남광주통합특별시": 13,
+    "전북특별자치도": 22,
+    "제주특별자치도": 4,
+    "충청남도": 9,
+    "충청북도": 12
+  },
+  "null_rate_pct": {
+    "notice_id": 0.0,
+    "house_serial_no": 0.0,
+    "previous_notice_id": 91.87,
+    "notice_title": 0.0,
+    "notice_status": 0.0,
+    "provider_name": 0.0,
+    "supply_type_name": 0.0,
+    "house_type_name": 0.0,
+    "published_at": 0.0,
+    "application_start_date": 0.0,
+    "application_end_date": 0.0,
+    "winner_announcement_date": 0.0,
+    "complex_name": 56.94,
+    "sido_name": 0.0,
+    "sigungu_name": 35.89,
+    "address": 56.94,
+    "road_name": 57.89,
+    "reference_legal_dong_name": 99.04,
+    "pnu": 56.94,
+    "supply_unit_count": 0.0,
+    "jeonse_lease_supply_unit_count": 69.38,
+    "total_household_count": 30.62,
+    "heating_method_name": 60.77,
+    "min_deposit": 0.0,
+    "min_down_payment": 0.0,
+    "min_interim_payment": 0.0,
+    "min_balance_payment": 0.0,
+    "min_monthly_rent": 0.0,
+    "inquiry": 3.83,
+    "notice_url": 0.0,
+    "myhome_pc_url": 0.0,
+    "myhome_mobile_url": 0.0
+  },
+  "quality_flags": {},
+  "personal_info_masked": {}
+}

@@ -1,0 +1,316 @@
+{
+  "schema_kind": "observed_output_schema",
+  "files": {
+    "public_rental_notices.parquet": [
+      {
+        "column": "notice_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "revision",
+        "type": "int32",
+        "nullable": false
+      },
+      {
+        "column": "title",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "housing_type",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "supply_type",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "provider_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "region_code",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "region_code_system",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "region_code_raw",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "published_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "start_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "end_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "winner_announcement_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "eligibility_text",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "eligibility_text_status",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "official_url",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "notice_kind",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "previous_notice_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "collected_at",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "supply_line_count",
+        "type": "int64",
+        "nullable": false
+      },
+      {
+        "column": "source_dataset_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_file_name",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "preprocessing_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handling_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handling_quality_status",
+        "type": "string",
+        "nullable": false
+      }
+    ],
+    "public_rental_supplies.parquet": [
+      {
+        "column": "notice_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "complex_no",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "supply_level",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "complex_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "address",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "sigungu_name",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "pnu",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "deposit_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "rent_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "amount_basis",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "supply_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "jeonse_lease_supply_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "jeonse_lease_supply_note",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "total_household_count",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "myhome_url",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_row_number",
+        "type": "int64",
+        "nullable": false
+      },
+      {
+        "column": "source_locator",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "input_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_dataset_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_file_name",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "preprocessing_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handling_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handling_quality_status",
+        "type": "string",
+        "nullable": false
+      }
+    ],
+    "lineage.parquet": [
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "output_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "relation_type",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  }
+}
