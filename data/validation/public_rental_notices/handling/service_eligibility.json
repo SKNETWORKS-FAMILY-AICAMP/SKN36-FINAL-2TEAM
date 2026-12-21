@@ -1,0 +1,73 @@
+{
+  "approvals": [
+    {
+      "approval_id": "4c2ffc98401b4c66b1bf312ede1ef692961ee5f5836be3fd6bd6ad22140b3f6a",
+      "dataset_id": "public_rental_notices",
+      "run_id": "20261221T111150_d2e1",
+      "service_feature_id": "DH-034",
+      "output_sha256": {
+        "storage/processed/.staging/public_rental_notices/runs/20261221T111150_d2e1/public_rental_notices.parquet": "fb2da62ce891b82a213fc21dbd75fba639eeb5b4048e1a077f3b6229d8bd4f21",
+        "storage/processed/.staging/public_rental_notices/runs/20261221T111150_d2e1/public_rental_supplies.parquet": "df2272f4a613c0f9e9790f7b7a547f7e2899685b04a7eb58a7671fa2d1ed80be"
+      },
+      "validation_report_ref": "validation/public_rental_notices/handling/runs/20261221T111150_d2e1/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "신청 자격(eligibility_text): API가 주지 않아 비워 둠. 공고문 링크로 안내",
+        "모집 상태: 저장하지 않음. 조회할 때 신청 기간(start_date·end_date)으로 계산",
+        "단지 없이 시군구별로 묶인 공급 16건: 보증금·월세는 원천이 주지 않아 비움(amount_basis=NOT_PROVIDED)",
+        "reproducibility: NOT_RUN"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "장반석",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-21T11:11:56+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    },
+    {
+      "approval_id": "7121e98a9414c9ba28328cba76f52531a9cd93d1d9bd67c05df628ba0e95d29d",
+      "dataset_id": "public_rental_notices",
+      "run_id": "20261221T111233_ddcb",
+      "service_feature_id": "DH-034",
+      "output_sha256": {
+        "storage/processed/.staging/public_rental_notices/runs/20261221T111233_ddcb/public_rental_notices.parquet": "fb2da62ce891b82a213fc21dbd75fba639eeb5b4048e1a077f3b6229d8bd4f21",
+        "storage/processed/.staging/public_rental_notices/runs/20261221T111233_ddcb/public_rental_supplies.parquet": "df2272f4a613c0f9e9790f7b7a547f7e2899685b04a7eb58a7671fa2d1ed80be"
+      },
+      "validation_report_ref": "validation/public_rental_notices/handling/runs/20261221T111233_ddcb/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "신청 자격(eligibility_text): API가 주지 않아 비워 둠. 공고문 링크로 안내",
+        "모집 상태: 저장하지 않음. 조회할 때 신청 기간(start_date·end_date)으로 계산",
+        "단지 없이 시군구별로 묶인 공급 16건: 보증금·월세는 원천이 주지 않아 비움(amount_basis=NOT_PROVIDED)"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "장반석",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-21T11:12:37+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    }
+  ]
+}

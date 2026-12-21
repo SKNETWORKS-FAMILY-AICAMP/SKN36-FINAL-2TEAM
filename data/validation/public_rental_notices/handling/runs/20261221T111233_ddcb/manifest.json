@@ -1,0 +1,40 @@
+{
+  "dataset_id": "public_rental_notices",
+  "run_id": "20261221T111233_ddcb",
+  "created_at": "2026-12-21T11:12:37+09:00",
+  "python_version": "3.14.7",
+  "inputs": [
+    {
+      "path": "storage/raw/policy/public_rental_notices/runs/20261221T110222_b901/public_rental_notices.json",
+      "sha256": "fb9e3d1693e944edb262ea02bb63ceb488217014e2251d7d5adbf3b1219f1015",
+      "bytes": 284608
+    },
+    {
+      "path": "storage/interim/policy/public_rental_notices_cleaned.parquet",
+      "sha256": "c4d4cb9187c584856e8eb860ef2d485cae4dcc48bba8485eb60cc6dbe79c3769",
+      "bytes": 52171
+    }
+  ],
+  "outputs": [
+    {
+      "path": "storage/processed/.staging/public_rental_notices/runs/20261221T111233_ddcb/public_rental_notices.parquet",
+      "sha256": "fb2da62ce891b82a213fc21dbd75fba639eeb5b4048e1a077f3b6229d8bd4f21",
+      "bytes": 11186
+    },
+    {
+      "path": "storage/processed/.staging/public_rental_notices/runs/20261221T111233_ddcb/public_rental_supplies.parquet",
+      "sha256": "df2272f4a613c0f9e9790f7b7a547f7e2899685b04a7eb58a7671fa2d1ed80be",
+      "bytes": 12729
+    },
+    {
+      "path": "storage/processed/.staging/public_rental_notices/runs/20261221T111233_ddcb/lineage.parquet",
+      "sha256": "16f32d768b239e0c6ae6eff418da727e4063defd016e616a13b6c15a7dd05155",
+      "bytes": 5585
+    }
+  ],
+  "status": "PENDING_APPROVAL",
+  "redaction": {
+    "applied": true,
+    "verified": true
+  }
+}
