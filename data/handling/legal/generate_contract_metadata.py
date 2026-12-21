@@ -173,6 +173,22 @@ def main(legal_id, run_id, previous_id):
     inputs = [file_entry(p, DATA) for p in inputs + [upstream_path]]
     counts = {n: len(rows) for n, rows in datasets.items()}
 
+    warnings = [
+        WARNINGS[0],
+        WARNINGS[1]
+        .replace("16", str(counts["contract_risk_rules"]))
+        .replace("240", str(counts["contract_law_links"])),
+        WARNINGS[2]
+        .replace("25", str(counts["contract_checklist"])),
+        WARNINGS[3]
+        .replace("7", str(sum(
+            r["guidance_evidence_status"] == "MISSING"
+            for r in datasets["contract_rule_evidence_review"]
+        ))),
+        WARNINGS[4],
+    ]
+
+
     if not check_files(DATA, inputs + entries):
         raise ValueError("File integrity failed")
 
@@ -207,7 +223,7 @@ def main(legal_id, run_id, previous_id):
                          "pytest_status", "reproducibility"), "PASS"),
         "case_integration_status": "BLOCKED",
         "service_eligibility": "PENDING",
-        "unresolved_warnings": WARNINGS,
+        "unresolved_warnings": warnings,
     })
 
     save_xlsx(folder / "data_dictionary.xlsx",
@@ -233,7 +249,7 @@ def main(legal_id, run_id, previous_id):
         "- 활용 승인: PENDING",
         *[f"- {n}: {v}건" for n, v in counts.items()],
         "\n## 미해결 사항",
-        *[f"- {w}" for w in WARNINGS],
+        *[f"- {w}" for w in warnings],
     ]), encoding="utf-8")
 
     create_pending(
