@@ -1,0 +1,77 @@
+{
+  "approvals": [
+    {
+      "approval_id": "bf0599414e4ca2535e5ccfddc88900808e9d550c211ce6deb93b62482c370779",
+      "dataset_id": "youth_policy",
+      "run_id": "20261221T101025_58f0",
+      "service_feature_id": "DH-032",
+      "output_sha256": {
+        "storage/processed/.staging/youth_policy/runs/20261221T101025_58f0/policy_master.jsonl": "0526545fa21d94da5ad02bb2bcfa28eb072633c32783132ded3b5fd627f9440b",
+        "storage/processed/.staging/youth_policy/runs/20261221T101025_58f0/policy_region_mapping.parquet": "9791d4d9ce1ef7ffddd55af7ff0834d9bee7347c09508daa10c7a12386ba2bb4"
+      },
+      "validation_report_ref": "validation/youth_policy/handling/runs/20261221T101025_58f0/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "제도 시행 기간이 원본에 없어 비워 둠(program_period_status=NOT_PROVIDED). 신청 기간은 따로 담음",
+        "다른 정책의 판정을 그대로 따르는 정책(원본 설계대로): FHI_NAT_004(←FHI_NAT_002), FHI_NAT_005(←FHI_NAT_001)",
+        "자격 조건이 없는 안내용 정책: FHI_NAT_018",
+        "원본에 풀지 못한 조건이 남은 정책: FHI_NAT_010(2027 공제 한도(공포 전))",
+        "공고·연도별 기준값이 필요해 '확인 필요'로 안내할 정책: FHI_NAT_009, FHI_NAT_012, FHI_NAT_017, FHI_SEO_005, FHI_SEO_006",
+        "reproducibility: NOT_RUN"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "장반석",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-21T10:10:36+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    },
+    {
+      "approval_id": "f020c0a758f26991aee32ed31efd55f328cb65c11cb9ffdb1d8b16076dd0efcf",
+      "dataset_id": "youth_policy",
+      "run_id": "20261221T101221_ca7f",
+      "service_feature_id": "DH-032",
+      "output_sha256": {
+        "storage/processed/.staging/youth_policy/runs/20261221T101221_ca7f/policy_master.jsonl": "0526545fa21d94da5ad02bb2bcfa28eb072633c32783132ded3b5fd627f9440b",
+        "storage/processed/.staging/youth_policy/runs/20261221T101221_ca7f/policy_region_mapping.parquet": "9791d4d9ce1ef7ffddd55af7ff0834d9bee7347c09508daa10c7a12386ba2bb4"
+      },
+      "validation_report_ref": "validation/youth_policy/handling/runs/20261221T101221_ca7f/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "제도 시행 기간이 원본에 없어 비워 둠(program_period_status=NOT_PROVIDED). 신청 기간은 따로 담음",
+        "다른 정책의 판정을 그대로 따르는 정책(원본 설계대로): FHI_NAT_004(←FHI_NAT_002), FHI_NAT_005(←FHI_NAT_001)",
+        "자격 조건이 없는 안내용 정책: FHI_NAT_018",
+        "원본에 풀지 못한 조건이 남은 정책: FHI_NAT_010(2027 공제 한도(공포 전))",
+        "공고·연도별 기준값이 필요해 '확인 필요'로 안내할 정책: FHI_NAT_009, FHI_NAT_012, FHI_NAT_017, FHI_SEO_005, FHI_SEO_006"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "장반석",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-21T10:12:28+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    }
+  ]
+}

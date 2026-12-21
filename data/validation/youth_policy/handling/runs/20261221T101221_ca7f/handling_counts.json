@@ -1,0 +1,10 @@
+{
+  "input": 37,
+  "INCLUDED": 26,
+  "OUT_OF_SCOPE": 11,
+  "REJECTED": 0,
+  "output_rows": {
+    "policy_master.jsonl": 26,
+    "policy_region_mapping.parquet": 26
+  }
+}

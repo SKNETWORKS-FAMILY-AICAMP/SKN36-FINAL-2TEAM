@@ -1,0 +1,67 @@
+{
+  "approvals": [
+    {
+      "approval_id": "0c324fb01c3ee600e15b8e495aa6a05fbfb61c16b8cb6f0a0495ea0e5846a395",
+      "dataset_id": "loan_products",
+      "run_id": "20261221T101308_b764",
+      "service_feature_id": "DH-033",
+      "output_sha256": {
+        "storage/processed/.staging/loan_products/runs/20261221T101308_b764/loan_products.parquet": "daf1d58b729bec6b7163057fd163c4830a329dd86119f5b9d4e926b9d04fcb9d"
+      },
+      "validation_report_ref": "validation/loan_products/handling/runs/20261221T101308_b764/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "제도 시행 기간이 원본에 없어 비워 둠(effective_period_status=NOT_PROVIDED). 신청 기간은 따로 담음",
+        "reproducibility: NOT_RUN"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "장반석",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-21T10:13:13+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    },
+    {
+      "approval_id": "78e6efe62259b1196a8804893fe4c3fac9f5e58940b1f1fbbad61401b1a70def",
+      "dataset_id": "loan_products",
+      "run_id": "20261221T101333_df9e",
+      "service_feature_id": "DH-033",
+      "output_sha256": {
+        "storage/processed/.staging/loan_products/runs/20261221T101333_df9e/loan_products.parquet": "daf1d58b729bec6b7163057fd163c4830a329dd86119f5b9d4e926b9d04fcb9d"
+      },
+      "validation_report_ref": "validation/loan_products/handling/runs/20261221T101333_df9e/validation_report.json",
+      "reviewed_by": null,
+      "approved_by": null,
+      "approved_at": null,
+      "excluded_record_ids": {},
+      "usage_constraints": [
+        "운영 활용 금지"
+      ],
+      "unresolved_warnings": [
+        "제도 시행 기간이 원본에 없어 비워 둠(effective_period_status=NOT_PROVIDED). 신청 기간은 따로 담음"
+      ],
+      "history": [
+        {
+          "from": null,
+          "to": "PENDING",
+          "actor": "장반석",
+          "reason": "승인 기록 생성",
+          "changed_at": "2026-12-21T10:13:38+09:00"
+        }
+      ],
+      "eligibility_status": "PENDING",
+      "service_eligible": false
+    }
+  ]
+}

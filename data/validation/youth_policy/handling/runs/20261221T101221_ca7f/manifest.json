@@ -1,0 +1,45 @@
+{
+  "dataset_id": "youth_policy",
+  "run_id": "20261221T101221_ca7f",
+  "created_at": "2026-12-21T10:12:28+09:00",
+  "python_version": "3.14.7",
+  "inputs": [
+    {
+      "path": "storage/raw/policy/mvp_policies_37_v0.5.2_corrected.json",
+      "sha256": "c00c3654bd3f2ce35a0be90c4f020d5bb21f27d00fc94f0d4e54139ff9608b7b",
+      "bytes": 494621
+    },
+    {
+      "path": "storage/interim/policy/youth_policies_cleaned.jsonl",
+      "sha256": "68b485f337f403abe555d323a6b923da43f9ba0659f9136ca99a7f999068e89d",
+      "bytes": 398644
+    },
+    {
+      "path": "configs/policy_review_confirmations.json",
+      "sha256": "202cdee652b5a143b09983f35739a13e877b778d89b9cc3c65bcbe74aea98509",
+      "bytes": 3886
+    }
+  ],
+  "outputs": [
+    {
+      "path": "storage/processed/.staging/youth_policy/runs/20261221T101221_ca7f/policy_master.jsonl",
+      "sha256": "0526545fa21d94da5ad02bb2bcfa28eb072633c32783132ded3b5fd627f9440b",
+      "bytes": 148646
+    },
+    {
+      "path": "storage/processed/.staging/youth_policy/runs/20261221T101221_ca7f/policy_region_mapping.parquet",
+      "sha256": "9791d4d9ce1ef7ffddd55af7ff0834d9bee7347c09508daa10c7a12386ba2bb4",
+      "bytes": 12745
+    },
+    {
+      "path": "storage/processed/.staging/youth_policy/runs/20261221T101221_ca7f/lineage.parquet",
+      "sha256": "8738cf6b879de375c254b12bf26c9a3bafce52d0b5919e32d5c836b8926a6a57",
+      "bytes": 7961
+    }
+  ],
+  "status": "PENDING_APPROVAL",
+  "redaction": {
+    "applied": true,
+    "verified": true
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "input": 37,
+  "INCLUDED": 4,
+  "NOT_APPLICABLE": 22,
+  "OUT_OF_SCOPE": 11,
+  "REJECTED": 0,
+  "output_rows": {
+    "loan_products.parquet": 5
+  }
+}

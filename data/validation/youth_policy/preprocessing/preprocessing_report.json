@@ -1,0 +1,38 @@
+{
+  "dataset_id": "youth_policy",
+  "preprocessing_version": "1.0.0",
+  "processed_at": "2026-12-21T10:13:33+09:00",
+  "status": "PASS",
+  "input": {
+    "path": "storage/raw/policy/mvp_policies_37_v0.5.2_corrected.json",
+    "sha256": "c00c3654bd3f2ce35a0be90c4f020d5bb21f27d00fc94f0d4e54139ff9608b7b",
+    "records": 37
+  },
+  "counts": {
+    "ACCEPTED": 26,
+    "DUPLICATE": 0,
+    "OUT_OF_SCOPE": 11,
+    "REJECTED": 0
+  },
+  "region_counts": {
+    "전국": 18,
+    "서울특별시": 8,
+    "경기도": 4,
+    "인천광역시": 7
+  },
+  "human_check_counts_in_scope": {
+    "UNVERIFIED": 9,
+    "NOT_FLAGGED": 17
+  },
+  "sanitized": {
+    "잘못된 서명 칸 제외": 22,
+    "확인자 이름 가림": 19,
+    "개인 연락처 가림": 0,
+    "내 PC 경로 제거": 6
+  },
+  "outputs": [
+    "storage/interim/policy/youth_policies_cleaned.jsonl",
+    "storage/interim/policy/youth_policies_reference.json",
+    "storage/rejected/youth_policy/preprocessing/rejected_records.jsonl"
+  ]
+}
