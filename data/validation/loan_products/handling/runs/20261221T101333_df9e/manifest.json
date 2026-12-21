@@ -1,0 +1,40 @@
+{
+  "dataset_id": "loan_products",
+  "run_id": "20261221T101333_df9e",
+  "created_at": "2026-12-21T10:13:38+09:00",
+  "python_version": "3.14.7",
+  "inputs": [
+    {
+      "path": "storage/raw/policy/mvp_policies_37_v0.5.2_corrected.json",
+      "sha256": "c00c3654bd3f2ce35a0be90c4f020d5bb21f27d00fc94f0d4e54139ff9608b7b",
+      "bytes": 494621
+    },
+    {
+      "path": "storage/interim/policy/youth_policies_cleaned.jsonl",
+      "sha256": "68b485f337f403abe555d323a6b923da43f9ba0659f9136ca99a7f999068e89d",
+      "bytes": 398644
+    },
+    {
+      "path": "configs/policy_review_confirmations.json",
+      "sha256": "202cdee652b5a143b09983f35739a13e877b778d89b9cc3c65bcbe74aea98509",
+      "bytes": 3886
+    }
+  ],
+  "outputs": [
+    {
+      "path": "storage/processed/.staging/loan_products/runs/20261221T101333_df9e/loan_products.parquet",
+      "sha256": "daf1d58b729bec6b7163057fd163c4830a329dd86119f5b9d4e926b9d04fcb9d",
+      "bytes": 35507
+    },
+    {
+      "path": "storage/processed/.staging/loan_products/runs/20261221T101333_df9e/lineage.parquet",
+      "sha256": "86d1e4b43630a24523c52eba85ca7ce05fc57f4c7c569d4b0892b2fa4210966c",
+      "bytes": 3796
+    }
+  ],
+  "status": "PENDING_APPROVAL",
+  "redaction": {
+    "applied": true,
+    "verified": true
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "description": "사람이 공식 원문을 보고 확인을 마친 정책은 confirmed에, 화면에서 보여 줄 위치만 정한 정책은 placements에 적는다. AI나 프로그램이 대신 정하지 않는다. 적는 법: data/handling/policy/README.md",
+  "source_version": "c00c3654bd3f2ce35a0be90c4f020d5bb21f27d00fc94f0d4e54139ff9608b7b",
+  "confirmed": [
+    {
+      "policy_id": "FHI_NAT_001",
+      "confirmed_by": "장반석",
+      "confirmed_at": "2026-12-20",
+      "note": "주택도시기금 청년전용 버팀목 공식 페이지 화면을 직접 보고 확인. https://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020301.jsp"
+    },
+    {
+      "policy_id": "FHI_NAT_002",
+      "confirmed_by": "장반석",
+      "confirmed_at": "2026-12-20",
+      "note": "주택도시기금 주거안정월세대출 공식 페이지 화면을 직접 보고 확인. https://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020201.jsp"
+    },
+    {
+      "policy_id": "FHI_NAT_003",
+      "confirmed_by": "장반석",
+      "confirmed_at": "2026-12-20",
+      "note": "기금 공식 페이지와 사본 값을 비교해 확인. '전세금액'이 임차보증금이라는 근거는 국민은행 상품안내(두 대출 합계는 임차보증금의 80% 이내)이며 AI가 2026-12-20에 열어 확인. https://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020701.jsp"
+    },
+    {
+      "policy_id": "FHI_NAT_007",
+      "confirmed_by": "장반석",
+      "confirmed_at": "2026-12-20",
+      "note": "국토교통부 청년월세 지원사업 매뉴얼(2026.3.)·복지로 화면과 사본 값을 비교해 확인. https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00004661"
+    },
+    {
+      "policy_id": "FHI_NAT_008",
+      "confirmed_by": "장반석",
+      "confirmed_at": "2026-12-20",
+      "note": "광진구 2026년 공고의 대상(전 연령)과 지원기준을 직접 보고 확인. 나이 제한은 청년 유형에만 적용하도록 고치는 데 동의. 청년 만 19~39세는 광진구 기준이며 다른 구의 나이는 미확인. https://www.gwangjin.go.kr/portal/bbs/B0000001/view.do?menuNo=200190&nttId=6206995"
+    },
+    {
+      "policy_id": "FHI_NAT_010",
+      "confirmed_by": "장반석",
+      "confirmed_at": "2026-12-20",
+      "note": "조세특례제한법 제95조의2, 시행령 제95조, 국세청 회신(서면-2024-법규소득-0214)과 사본 값을 비교해 확인. https://www.law.go.kr/법령/조세특례제한법/제95조의2"
+    },
+    {
+      "policy_id": "FHI_NAT_016",
+      "confirmed_by": "장반석",
+      "confirmed_at": "2026-12-20",
+      "note": "금융위원회 보도자료(2026.9.16.) 등 공식 자료와 사본 값을 비교해 확인. 맞벌이 완화 기준은 확인자가 참조하라고 준 보도자료 2쪽 표로 보완. 서울시 희망두배 통장과의 중복 여부는 미확인. https://fsc.go.kr/no010101/87726"
+    }
+  ],
+  "placements": [
+    {
+      "policy_id": "FHI_NAT_005",
+      "placement": "UNDER_PARENT",
+      "decided_by": "장반석",
+      "decided_at": "2026-12-20",
+      "note": "FHI_NAT_001(청년전용 버팀목) 안내 안에 보여 준다. 위치만 정했고 정책 전체 내용 확인은 아님. 보증비율은 HF·HUG 규정에 따라 서울·경기·인천 및 규제지역 80%, 그 외 90%로 보기로 함(2026-12-20). https://bank.hf.go.kr/IBPD02M001 , https://www.khug.or.kr/hug/web/ig/dl/igdl000001.jsp"
+    },
+    {
+      "policy_id": "FHI_NAT_018",
+      "placement": "HELP_CARD",
+      "decided_by": "장반석",
+      "decided_at": "2026-12-20",
+      "note": "정책 추천 목록과 따로 '보증금 분쟁 시 132' 도움 카드로 보여 준다. 위치만 정했고 원문 전체 확인은 아님. 전화상담 132(통화료 발신자 부담)는 AI가 대한법률구조공단 누리집에서 확인(2026-12-20). https://www.klac.or.kr"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "dataset_id": "youth_policy",
+  "run_id": "20261221T101221_ca7f",
+  "status": "PENDING_APPROVAL",
+  "started_at": "2026-12-21T10:12:21+09:00",
+  "stages": [
+    {
+      "stage": "collect",
+      "status": "PASS",
+      "elapsed_seconds": 0.003
+    },
+    {
+      "stage": "preprocess",
+      "status": "PASS",
+      "elapsed_seconds": 0.144
+    },
+    {
+      "stage": "handle",
+      "status": "PASS",
+      "elapsed_seconds": 0.919
+    },
+    {
+      "stage": "validate",
+      "status": "WARNING",
+      "elapsed_seconds": 4.907
+    },
+    {
+      "stage": "metadata",
+      "status": "WARNING",
+      "elapsed_seconds": 0.287
+    }
+  ],
+  "finished_at": "2026-12-21T10:12:28+09:00"
+}

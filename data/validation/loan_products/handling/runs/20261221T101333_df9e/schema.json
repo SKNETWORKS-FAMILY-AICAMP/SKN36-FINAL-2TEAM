@@ -1,0 +1,299 @@
+{
+  "schema_kind": "observed_output_schema",
+  "files": {
+    "loan_products.parquet": [
+      {
+        "column": "product_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "policy_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "revision",
+        "type": "int32",
+        "nullable": false
+      },
+      {
+        "column": "name",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "provider_name",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "region_scope",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "loan_purpose",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "support_type",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "eligibility_text",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "benefit_text",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_corrections",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_conditions",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "benefit_conditions",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "deposit_limit_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "loan_limit_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "loan_limit_type",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "monthly_limit_won",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "loan_ratio_max",
+        "type": "decimal128(18, 10)",
+        "nullable": true
+      },
+      {
+        "column": "rate_type",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "rate_min",
+        "type": "decimal128(18, 10)",
+        "nullable": true
+      },
+      {
+        "column": "rate_max",
+        "type": "decimal128(18, 10)",
+        "nullable": true
+      },
+      {
+        "column": "rate_floor",
+        "type": "decimal128(18, 10)",
+        "nullable": true
+      },
+      {
+        "column": "rate_formula",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "subsidy_rate_min",
+        "type": "decimal128(18, 10)",
+        "nullable": true
+      },
+      {
+        "column": "subsidy_rate_max",
+        "type": "decimal128(18, 10)",
+        "nullable": true
+      },
+      {
+        "column": "base_term_months",
+        "type": "int32",
+        "nullable": true
+      },
+      {
+        "column": "max_term_months",
+        "type": "int32",
+        "nullable": true
+      },
+      {
+        "column": "effective_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "end_date",
+        "type": "date32[day]",
+        "nullable": true
+      },
+      {
+        "column": "effective_period_status",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "recruitment_type",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "application_method_text",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "application_url",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "official_url",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "human_check_status",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "follow_up_notes",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_data_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_dataset_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_file_name",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_row_number",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "source_locator",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "preprocessing_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "quality_status",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handling_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "calculation_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handling_quality_status",
+        "type": "string",
+        "nullable": false
+      }
+    ],
+    "lineage.parquet": [
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "output_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "relation_type",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  }
+}

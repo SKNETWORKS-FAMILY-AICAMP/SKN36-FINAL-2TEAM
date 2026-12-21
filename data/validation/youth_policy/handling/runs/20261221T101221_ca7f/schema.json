@@ -1,0 +1,446 @@
+{
+  "schema_kind": "observed_output_schema",
+  "files": {
+    "policy_master.jsonl": [
+      {
+        "column": "age_basis",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "age_note",
+        "type": "NoneType | str",
+        "nullable": true
+      },
+      {
+        "column": "application_end_date",
+        "type": "NoneType | str",
+        "nullable": true
+      },
+      {
+        "column": "application_end_date_status",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "application_end_time",
+        "type": "NoneType | str",
+        "nullable": true
+      },
+      {
+        "column": "application_method_text",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "application_period_checked_at",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "application_period_note",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "application_period_text",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "application_start_date",
+        "type": "NoneType | str",
+        "nullable": true
+      },
+      {
+        "column": "application_start_date_status",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "application_start_time",
+        "type": "NoneType | str",
+        "nullable": true
+      },
+      {
+        "column": "application_url",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "benefit_conditions",
+        "type": "dict",
+        "nullable": false
+      },
+      {
+        "column": "benefit_text",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "calculation_version",
+        "type": "NoneType",
+        "nullable": true
+      },
+      {
+        "column": "display_placement",
+        "type": "NoneType | str",
+        "nullable": true
+      },
+      {
+        "column": "domain_type",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "eligibility_text",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "follow_up_notes",
+        "type": "list",
+        "nullable": false
+      },
+      {
+        "column": "handled_record_id",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "handling_quality_status",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "handling_version",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "human_check_status",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "inherits_from",
+        "type": "NoneType | str",
+        "nullable": true
+      },
+      {
+        "column": "input_record_id",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "latest_notice",
+        "type": "NoneType | dict",
+        "nullable": true
+      },
+      {
+        "column": "lineage_id",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "max_age",
+        "type": "NoneType | int",
+        "nullable": true
+      },
+      {
+        "column": "min_age",
+        "type": "NoneType | int",
+        "nullable": true
+      },
+      {
+        "column": "mvp_tier",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "policy_id",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "policy_type",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "preprocessing_version",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "program_end_date",
+        "type": "NoneType",
+        "nullable": true
+      },
+      {
+        "column": "program_period_status",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "program_start_date",
+        "type": "NoneType",
+        "nullable": true
+      },
+      {
+        "column": "provider_name",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "quality_status",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "record_id",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "recruitment_type",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "region_scope",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "revision",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "column": "source_conditions",
+        "type": "dict",
+        "nullable": false
+      },
+      {
+        "column": "source_conditions_coverage",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "source_corrections",
+        "type": "list",
+        "nullable": false
+      },
+      {
+        "column": "source_data_version",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "source_dataset_id",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "source_file_name",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "source_locator",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "source_record_id",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "source_row_number",
+        "type": "NoneType",
+        "nullable": true
+      },
+      {
+        "column": "source_url",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "source_version",
+        "type": "str",
+        "nullable": false
+      },
+      {
+        "column": "target_groups",
+        "type": "list",
+        "nullable": false
+      },
+      {
+        "column": "title",
+        "type": "str",
+        "nullable": false
+      }
+    ],
+    "policy_region_mapping.parquet": [
+      {
+        "column": "policy_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "region_level",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "sido_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "sigungu_code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "admin_dong_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "region_code_system",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "region_code_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "region_code_raw",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "mapping_method",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "mapping_status",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_dataset_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_file_name",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_row_number",
+        "type": "int64",
+        "nullable": true
+      },
+      {
+        "column": "source_locator",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "source_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "preprocessing_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "quality_status",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handling_version",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "calculation_version",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_record_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": false
+      },
+      {
+        "column": "handling_quality_status",
+        "type": "string",
+        "nullable": false
+      }
+    ],
+    "lineage.parquet": [
+      {
+        "column": "lineage_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "handled_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "output_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_file",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "input_record_id",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "column": "relation_type",
+        "type": "string",
+        "nullable": true
+      }
+    ]
+  }
+}
