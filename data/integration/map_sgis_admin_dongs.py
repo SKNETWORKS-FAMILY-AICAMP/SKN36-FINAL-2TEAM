@@ -18,6 +18,7 @@ GEOGRAPHIC_CRS = 4326
 YONGSIN = "11060810"
 YONGSIN_SUCCESSORS = {"1123051500", "1123053300"}
 YONGSIN_SPLIT_DATE = date(2025, 7, 1)
+PROVISIONAL_BOUNDARY_DATE = "UNVERIFIED_BOUNDARY_EFFECTIVE_DATE"
 
 
 def index_regions(table, key, system, *, polygons=False):
@@ -99,7 +100,7 @@ def overlaps(left, right):
                 yield s, a, area
 
 
-def build_mapping(sgis, admin, official, admin_boundaries):
+def build_mapping(sgis, admin, official, admin_boundaries, *, provisional_boundaries=False):
     for code, boundary in admin_boundaries.items():
         require(code in admin and (boundary["reference_date"], boundary["region_code_version"]) ==
                 (admin[code]["reference_date"], admin[code]["region_code_version"]),
@@ -111,7 +112,7 @@ def build_mapping(sgis, admin, official, admin_boundaries):
 
     # Only same-date geometry can introduce spatial candidates without an official relation.
     intersections = {(s, a): area for s, a, area in overlaps(sgis, admin_boundaries)}
-    spatial = set(intersections) if sgis_date == admin_date else set()
+    spatial = set(intersections) if sgis_date == admin_date and not provisional_boundaries else set()
     sgis_degree = Counter(s for s, _ in spatial)
     admin_degree = Counter(a for _, a in spatial)
     verified_sgis = {s for s, _ in official}
@@ -140,7 +141,8 @@ def build_mapping(sgis, admin, official, admin_boundaries):
             overlap = min(numerator / denominator, 1.0)
         reason = ("BOUNDARY_TOPOLOGY_CONFLICT" if a in bad_boundaries or s in bad_sgis_boundaries else
                   "ADMIN_BOUNDARY_UNAVAILABLE" if target is None else
-                  "NO_POSITIVE_OVERLAP" if overlap == 0 else None)
+                  "NO_POSITIVE_OVERLAP" if overlap == 0 else
+                  PROVISIONAL_BOUNDARY_DATE if provisional_boundaries else None)
         pairs[s, a] = {"mapping_method": method, "mapping_status": status,
                       "spatial_reason": reason, "overlap_share": overlap, **official.get((s, a), {})}
 
@@ -169,7 +171,7 @@ def build_mapping(sgis, admin, official, admin_boundaries):
         source, target = sgis[s], admin.get(a)
         shape = admin_boundaries.get(a)
         matched = info["mapping_status"] == "MATCHED"
-        is_unique = (matched and matched_by_sgis[s] == 1 and matched_by_admin[a] == 1
+        is_unique = (matched and not provisional_boundaries and matched_by_sgis[s] == 1 and matched_by_admin[a] == 1
                      and not (s == YONGSIN and split_applies)
                      and info["spatial_reason"] not in {"NO_POSITIVE_OVERLAP", "BOUNDARY_TOPOLOGY_CONFLICT"})
         can_copy_sgis = (shape is None and is_unique and sgis_date == admin_date
@@ -189,7 +191,9 @@ def build_mapping(sgis, admin, official, admin_boundaries):
             "effective_to": info.get("effective_to"), "code_assignment_eligible": bool(is_unique),
         }
         rows.append(row)
-        if matched and ((shape and a not in bad_boundaries and info["overlap_share"] != 0) or can_copy_sgis):
+        if matched and not provisional_boundaries and (
+            (shape and a not in bad_boundaries and info["overlap_share"] != 0) or can_copy_sgis
+        ):
             geometry_source = shape or source
             boundary = boundaries.setdefault(a, {
                 "handled_record_id": digest([a, target["region_code_version"], "boundary"]),
