@@ -109,6 +109,16 @@ def validate_outputs(rows, boundaries, sgis, admin):
     return results
 
 
+def run_status(report, blockers, *, complete_diagnostics):
+    if report["status"] == "FAIL":
+        return "FAILED"
+    if complete_diagnostics:
+        return "DIAGNOSTICS_COMPLETE"
+    if blockers:
+        return "PENDING_INPUT_VALIDATION"
+    return "PENDING_INTEGRATION"
+
+
 def build_run(args, run, root=DATA):
     root = root.resolve()
     stage = safe(root, staging(DATASET, run).as_posix())
@@ -139,15 +149,29 @@ def build_run(args, run, root=DATA):
             official_paths = [csv_path, source_path]
             evidence.extend(official_paths)
             official = mapping.official_pairs(read_records(csv_path), sgis, admin)
-        admin_boundaries, shape_path, shape_id = {}, None, None
+        admin_boundaries, shape_path, shape_id, boundary_provenance = {}, None, None, None
         if args.admin_boundaries:
             shape_path = safe(root, relative(root, args.admin_boundaries))
-            admin_boundaries, shape_id = mapping.index_regions(pq.ParquetFile(shape_path).read(),
-                                                               "admin_dong_id", "MOIS_ADMIN_DONG", polygons=True)
+            table = pq.ParquetFile(shape_path).read()
+            raw_provenance = (table.schema.metadata or {}).get(b"dh064_boundary_provenance")
+            if raw_provenance is not None:
+                boundary_provenance = json.loads(raw_provenance)
+                require(boundary_provenance["status"] == mapping.PROVISIONAL_BOUNDARY_DATE
+                        and boundary_provenance["source_observations"]["effective_date"] is None,
+                        "Unknown DH-064 boundary provenance")
+                source = boundary_provenance["source_zip"]
+                source_path = safe(root, source["path"])
+                require(file_entry(source_path, root) == source, "Boundary source ZIP differs from GeoParquet provenance")
+                evidence.append(source_path)
+            admin_boundaries, shape_id = mapping.index_regions(
+                table, "admin_dong_id", "MOIS_ADMIN_DONG", polygons=True)
             evidence.append(shape_path)
         require(len(set(evidence)) == len(evidence), "Duplicate input evidence paths")
         entries = [file_entry(p, root) for p in evidence]
-        rows, boundaries, audit = mapping.build_mapping(sgis, admin, official, admin_boundaries)
+        rows, boundaries, audit = mapping.build_mapping(
+            sgis, admin, official, admin_boundaries, provisional_boundaries=boundary_provenance is not None)
+        if boundary_provenance is not None:
+            audit["admin_boundary_source_provenance"] = boundary_provenance
         results = validate_outputs(rows, boundaries, sgis, admin)
         shapes = {r["admin_dong_id"]: r for r in boundaries}
         tables = {MAPPING_OUTPUT: pa.Table.from_pylist(rows, schema=MAPPING_SCHEMA)}
@@ -219,6 +243,8 @@ def build_run(args, run, root=DATA):
             blockers.append("VERIFIED_MAPPING_EVIDENCE")
         if not boundaries or audit["admin_boundary_pending_codes"]:
             blockers.append("ADMIN_BOUNDARY_COVERAGE")
+        if boundary_provenance is not None:
+            blockers.append("ADMIN_BOUNDARY_EFFECTIVE_DATE_UNVERIFIED")
         warnings = ["DH-064 component run; integrate with #79 before promoting the shared region_master dataset."]
         if blockers:
             warnings.append("Pending inputs or coverage: " + ", ".join(blockers))
@@ -240,7 +266,13 @@ def build_run(args, run, root=DATA):
         pipeline["stages"] = [{"stage": "handle", "status": "PASS"},
                               {"stage": "validate_metadata", "status": report["status"]}]
         pipeline["blocked_dependencies"] = [*blockers, "INTEGRATED_REGION_MASTER_RELEASE"]
-        pipeline["status"] = "FAILED" if report["status"] == "FAIL" else "BLOCKED" if blockers else "PENDING_INTEGRATION"
+        complete_diagnostics = (
+            boundary_provenance is not None and bool(admin)
+            and admin_boundaries.keys() == admin.keys()
+            and audit["sgis_coverage"]["matched"] == len(sgis)
+            and audit["admin_coverage"]["matched"] == len(admin)
+        )
+        pipeline["status"] = run_status(report, blockers, complete_diagnostics=complete_diagnostics)
         return pipeline
     except Exception as exc:
         pipeline["status"] = "FAILED"
@@ -258,7 +290,7 @@ def main():
     parser.add_argument("--admin-master", type=Path, help="#79 검증 완료 스테이징 행정동 마스터")
     parser.add_argument("--official-mapping", type=Path, help="UTF-8 CSV: sgis_code,admin_dong_id,sgis_reference_date,admin_reference_date,source_locator; 선택: effective_from,effective_to (종료일 포함)")
     parser.add_argument("--official-source", type=Path, help="CSV 관계를 확인한 공식 원천 파일")
-    parser.add_argument("--admin-boundaries", type=Path, help="행정동 마스터와 동일 판본의 검증된 GeoParquet")
+    parser.add_argument("--admin-boundaries", type=Path, help="행정동 경계 GeoParquet. 효력일 미검증 입력은 진단에만 사용")
     parser.add_argument("--run-id")
     parser.add_argument("--previous-run")
     parser.add_argument("--run-tests", action="store_true")
