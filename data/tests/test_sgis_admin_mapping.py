@@ -3,11 +3,11 @@ import json
 
 import pyarrow as pa
 import pytest
-from shapely.geometry import box
+from shapely.geometry import Point, box
 
-from data.handling.region.run_sgis_admin_mapping import run_status, validate_outputs
+from data.handling.region.run_sgis_admin_mapping import DATASET, MAPPING_SCHEMA, validate_outputs
 from data.integration.map_sgis_admin_dongs import (
-    PROVISIONAL_BOUNDARY_DATE, build_mapping, index_regions, official_pairs,
+    assign_admin_points, build_mapping, index_regions, official_pairs,
 )
 from data.preprocessing.prepare_seoul_admin_boundaries import dbf_update_observation
 
@@ -40,7 +40,7 @@ def test_old_yongsin_boundary_does_not_assign_successors():
     rows, boundaries, audit = build_mapping(sgis, admin, {}, {})
     assert rows[0]["mapping_status"] == "MULTIPLE_CANDIDATES"
     assert rows[0]["admin_dong_id"] is None and rows[0]["overlap_share"] is None
-    assert not rows[0]["code_assignment_eligible"] and not boundaries
+    assert not boundaries
     assert audit["yongsin_split"]["verified_successor_boundaries"] == []
     assert validate_outputs(rows, boundaries, sgis, admin)["sgis_admin_mapping.parquet"]["status"] == "PASS"
 
@@ -58,7 +58,7 @@ def test_official_split_preserves_two_relations_and_uses_independent_current_sha
         shapes[code] = dict(admin[code], area_geometry=polygon, boundary_wkb=polygon.wkb)
     rows, boundaries, _ = build_mapping(sgis, admin, relation, shapes)
     assert {r["admin_dong_id"]: r["overlap_share"] for r in rows} == {SINSEOL: 0.4, YONGDU: 0.6}
-    assert all(not r["code_assignment_eligible"] for r in rows)
+    assert "code_assignment_eligible" not in MAPPING_SCHEMA.names
     assert {r["admin_dong_id"]: r["geometry"] for r in boundaries} == {
         code: shape["boundary_wkb"] for code, shape in shapes.items()
     }
@@ -71,33 +71,28 @@ def test_same_date_equal_geometry_without_name_matching():
     shapes = {SINSEOL: dict(admin[SINSEOL], area_geometry=polygon, boundary_wkb=polygon.wkb)}
     rows, boundaries, audit = build_mapping(sgis, admin, {}, shapes)
     assert rows[0]["mapping_method"] == "SAME_DATE_EQUAL_GEOMETRY"
-    assert rows[0]["code_assignment_eligible"] and rows[0]["overlap_share"] == 1
+    assert rows[0]["overlap_share"] == 1
     assert len(boundaries) == 1 and audit["matched_pairs_by_cardinality"]["1:1"] == 1
 
 
-def test_provisional_boundary_is_used_for_diagnostics_only():
-    polygon = box(0, 0, 10, 10)
-    sgis = sgis_shape(polygon, as_of=NEW)
-    admin = {SINSEOL: admins()[SINSEOL]}
-    shapes = {SINSEOL: dict(admin[SINSEOL], area_geometry=polygon, boundary_wkb=polygon.wkb)}
-    rows, boundaries, _ = build_mapping(sgis, admin, {}, shapes, provisional_boundaries=True)
-    assert rows[0]["mapping_status"] != "MATCHED" and not boundaries
-
-    official = official_pairs([evidence(YONGSIN, SINSEOL, sgis_date=NEW)], sgis, admin)
-    rows, boundaries, _ = build_mapping(sgis, admin, official, shapes, provisional_boundaries=True)
-    assert rows[0]["mapping_status"] == "MATCHED"
-    assert rows[0]["overlap_share"] == 1
-    assert rows[0]["spatial_reason"] == PROVISIONAL_BOUNDARY_DATE
-    assert not rows[0]["code_assignment_eligible"] and not boundaries
-
-
-def test_pipeline_distinguishes_completed_diagnostics_from_missing_inputs():
-    warning = {"status": "WARNING"}
-    holds = ["ADMIN_BOUNDARY_COVERAGE", "ADMIN_BOUNDARY_EFFECTIVE_DATE_UNVERIFIED"]
-    assert run_status(warning, holds, complete_diagnostics=True) == "DIAGNOSTICS_COMPLETE"
-    assert run_status(warning, holds, complete_diagnostics=False) == "PENDING_INPUT_VALIDATION"
-    assert run_status(warning, [], complete_diagnostics=False) == "PENDING_INTEGRATION"
-    assert run_status({"status": "FAIL"}, holds, complete_diagnostics=True) == "FAILED"
+def test_adopted_snapshot_keeps_both_overlapping_shapes_and_separates_dates():
+    sgis, admin = sgis_shape(box(0, 0, 10, 10)), admins()
+    official = official_pairs([evidence(YONGSIN, code) for code in admin], sgis, admin)
+    left, right = box(0, 0, 6, 10), box(4, 0, 10, 10)
+    shapes = {code: dict(admin[code], area_geometry=polygon, boundary_wkb=polygon.wkb)
+              for code, polygon in ((SINSEOL, left), (YONGDU, right))}
+    snapshot = date(2026, 11, 1)
+    rows, boundaries, audit = build_mapping(sgis, admin, official, shapes, boundary_snapshot=snapshot)
+    assert audit["admin_boundary_uncovered_codes"] == []
+    assert audit["matched_pairs_by_cardinality"]["1:N"] == 2
+    assert {r["spatial_reason"] for r in rows} == {"BOUNDARY_TOPOLOGY_CONFLICT"}
+    assert {b["reference_date"] for b in boundaries} == {snapshot}
+    assert {b["admin_code_reference_date"] for b in boundaries} == {NEW}
+    points = [Point(1, 5), Point(9, 5), Point(5, 5), Point(0, 5), Point(12, 5), None]
+    assert list(assign_admin_points(boundaries, points)) == [
+        (SINSEOL, "MATCHED"), (YONGDU, "MATCHED"), (None, "AMBIGUOUS"), (None, "ON_BOUNDARY"),
+        (None, "OUTSIDE"), (None, "INVALID_POINT"),
+    ]
 
 
 def test_dbf_update_year_uses_archive_evidence():
@@ -107,6 +102,25 @@ def test_dbf_update_year_uses_archive_evidence():
         assert observation["dbf_last_update_date_raw"] == [year_byte, 11, 1]
     assert dbf_update_observation(bytes((3, 25, 11, 1)), 2026)["dbf_last_update_date"] is None
     assert dbf_update_observation(bytes((3, 26, 2, 30)), 2026)["dbf_last_update_date"] is None
+
+
+def test_boundary_run_uses_region_master_paths_and_accepts_only_own_outputs(tmp_path):
+    from data.common.pipeline import report_path
+    from data.common.promotion import staging
+
+    sgis, admin = sgis_shape(box(0, 0, 10, 10)), admins()
+    official = official_pairs([evidence(YONGSIN, code) for code in admin], sgis, admin)
+    shapes = {code: dict(row, area_geometry=box(i * 5, 0, (i + 1) * 5, 10),
+                         boundary_wkb=box(i * 5, 0, (i + 1) * 5, 10).wkb)
+              for i, (code, row) in enumerate(admin.items())}
+    rows, boundaries, _ = build_mapping(sgis, admin, official, shapes, boundary_snapshot=date(2026, 11, 1))
+    assert set(validate_outputs(rows, boundaries, sgis, admin)) == {
+        "sgis_admin_mapping.parquet", "admin_region_boundary.parquet",
+    }
+    assert staging(DATASET, "sgis81_release").as_posix() == "storage/processed/.staging/region_master/runs/sgis81_release"
+    assert report_path(tmp_path, DATASET, "sgis81_release").relative_to(tmp_path).as_posix() == (
+        "validation/region_master/pipeline/runs/sgis81_release/pipeline_report.json"
+    )
 
 
 def test_overlapping_candidates_keep_unverified_admin_codes_null():

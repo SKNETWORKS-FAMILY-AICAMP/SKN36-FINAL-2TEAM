@@ -5,6 +5,7 @@ import json
 import platform
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import pyarrow as pa
@@ -22,6 +23,7 @@ from data.preprocessing.preprocess_seoul_sgis_boundary import geo_column
 
 
 DATASET = "region_master"
+ADMIN_MASTER = "admin_region_master.parquet"
 MAPPING_OUTPUT = "sgis_admin_mapping.parquet"
 BOUNDARY_OUTPUT = "admin_region_boundary.parquet"
 MAPPING_SCHEMA = pa.schema([
@@ -35,13 +37,13 @@ MAPPING_SCHEMA = pa.schema([
     pa.field("sgis_reference_date", pa.date32(), nullable=False),
     *(pa.field(n, pa.date32()) for n in ("admin_reference_date", "effective_from", "effective_to")),
     pa.field("overlap_share", pa.float64()),
-    pa.field("code_assignment_eligible", pa.bool_(), nullable=False),
 ])
 BOUNDARY_SCHEMA = pa.schema([
     *(pa.field(n, pa.string(), nullable=False) for n in (
         "handled_record_id", "admin_dong_id", "region_code_version", "boundary_version", "geometry_source",
     )),
     pa.field("reference_date", pa.date32(), nullable=False),
+    pa.field("admin_code_reference_date", pa.date32(), nullable=False),
     pa.field("geometry", pa.binary(), nullable=False),
     pa.field("mapping_record_ids", pa.list_(pa.field("element", pa.string())), nullable=False),
 ])
@@ -67,23 +69,34 @@ def sgis_input(root, path):
     return path, table, sidecars
 
 
-def admin_input(root, path):
+def master_evidence(root, path):
     path = safe(root, relative(root, path))
     run = token(path.parent.name)
-    require(path == root / staging(DATASET, run) / "admin_region_master.parquet",
+    require(path == root / staging(DATASET, run) / ADMIN_MASTER,
             "--admin-master must be the validated #79 staging Parquet")
     folder = root / "validation" / DATASET / "handling" / "runs" / run
     sidecars = [folder / name for name in ("manifest.json", "schema.json", "validation_report.json")]
     manifest, schema, report = map(read_json, sidecars)
-    require(manifest["run_id"] == report["run_id"] == run, "Administrative master run mismatch")
+    require(manifest["run_id"] == report["run_id"] == run and report["file_integrity"] == "PASS",
+            "Administrative master run or file integrity mismatch")
+    return path.parent, sidecars, manifest, schema, report
+
+
+def checked_master_table(root, path, manifest, schema, report):
     table = pq.ParquetFile(path).read()
     test = report["results"][path.name]
-    require(test["status"] == "PASS" and test["records"] == len(table) and report["file_integrity"] == "PASS",
-            "Administrative master validation or file integrity was not passed")
-    require(file_entry(path, root) in manifest["outputs"], "Administrative master hash mismatch")
+    require(test["status"] == "PASS" and test["records"] == len(table) and len(table) > 0,
+            f"Master validation did not pass: {path.name}")
+    require(file_entry(path, root) in manifest["outputs"], f"Master hash mismatch: {path.name}")
     require(schema["files"][path.name] == [dict(column=f.name, type=str(f.type), nullable=f.nullable) for f in table.schema],
-            "Administrative master schema mismatch")
-    return path, table, sidecars
+            f"Master schema mismatch: {path.name}")
+    return table
+
+
+def admin_input(root, path):
+    folder, sidecars, manifest, schema, report = master_evidence(root, path)
+    path = folder / ADMIN_MASTER
+    return path, checked_master_table(root, path, manifest, schema, report), sidecars
 
 
 def validate_outputs(rows, boundaries, sgis, admin):
@@ -109,16 +122,6 @@ def validate_outputs(rows, boundaries, sgis, admin):
     return results
 
 
-def run_status(report, blockers, *, complete_diagnostics):
-    if report["status"] == "FAIL":
-        return "FAILED"
-    if complete_diagnostics:
-        return "DIAGNOSTICS_COMPLETE"
-    if blockers:
-        return "PENDING_INPUT_VALIDATION"
-    return "PENDING_INTEGRATION"
-
-
 def build_run(args, run, root=DATA):
     root = root.resolve()
     stage = safe(root, staging(DATASET, run).as_posix())
@@ -131,11 +134,9 @@ def build_run(args, run, root=DATA):
         sgis_path, sgis_table, sgis_sidecars = sgis_input(root, args.sgis)
         sgis, sgis_id = mapping.index_regions(sgis_table, "sgis_code", "SGIS", polygons=True)
         evidence = [sgis_path, *sgis_sidecars]
-        admin, admin_path, admin_id = {}, None, None
-        if args.admin_master:
-            admin_path, admin_table, admin_sidecars = admin_input(root, args.admin_master)
-            admin, admin_id = mapping.index_regions(admin_table, "admin_dong_id", "MOIS_ADMIN_DONG")
-            evidence.extend([admin_path, *admin_sidecars])
+        admin_path, admin_table, admin_sidecars = admin_input(root, args.admin_master)
+        admin, admin_id = mapping.index_regions(admin_table, "admin_dong_id", "MOIS_ADMIN_DONG")
+        evidence.extend([admin_path, *admin_sidecars])
         require(bool(args.official_mapping) == bool(args.official_source),
                 "Provide --official-mapping CSV and --official-source evidence together")
         require(admin or not (args.official_mapping or args.admin_boundaries),
@@ -166,12 +167,33 @@ def build_run(args, run, root=DATA):
             admin_boundaries, shape_id = mapping.index_regions(
                 table, "admin_dong_id", "MOIS_ADMIN_DONG", polygons=True)
             evidence.append(shape_path)
+        require(boundary_provenance is not None, "Expected the adopted Seoul GEMD boundary GeoParquet with provenance")
+        observed = boundary_provenance["source_observations"]
+        require(observed.get("dbf_last_update_date_status") == "MATCHED_ZIP_YEAR"
+                and observed.get("dbf_last_update_date"), "Missing adopted GEMD source update date")
+        snapshot = date.fromisoformat(observed["dbf_last_update_date"])
+        require(len(admin) == len(admin_boundaries) == 427 and admin.keys() == admin_boundaries.keys(),
+                "Release requires the complete Seoul administrative boundary set")
         require(len(set(evidence)) == len(evidence), "Duplicate input evidence paths")
         entries = [file_entry(p, root) for p in evidence]
         rows, boundaries, audit = mapping.build_mapping(
-            sgis, admin, official, admin_boundaries, provisional_boundaries=boundary_provenance is not None)
-        if boundary_provenance is not None:
-            audit["admin_boundary_source_provenance"] = boundary_provenance
+            sgis, admin, official, admin_boundaries, boundary_snapshot=snapshot)
+        require(len(boundaries) == 427 and audit["sgis_coverage"]["matched"] == len(sgis)
+                and audit["admin_coverage"]["matched"] == len(admin), "Release requires complete code and boundary coverage")
+        audit["admin_boundary_source_provenance"] = boundary_provenance
+        release = {
+            "status": "RELEASE_READY", "snapshot_date": snapshot.isoformat(),
+            "snapshot_basis": "ADOPTED_GEMD_SOURCE_UPDATE_DATE",
+            "official_boundary_effective_date": observed["effective_date"],
+            "admin_code_reference_date": boundary_provenance["code_reference_date"],
+            "point_assignment_rule": mapping.POINT_ASSIGNMENT_RULE,
+        }
+        audit["boundary_release"] = release
+        assign = dict(mapping.assign_admin_points(
+            boundaries, [shapely.from_wkb(row["geometry"]).representative_point()
+                         for row in boundaries if row["admin_dong_id"] in mapping.YONGSIN_SUCCESSORS]))
+        require(set(assign) == mapping.YONGSIN_SUCCESSORS and set(assign.values()) == {"MATCHED"},
+                "The successor boundary interior points must resolve uniquely")
         results = validate_outputs(rows, boundaries, sgis, admin)
         shapes = {r["admin_dong_id"]: r for r in boundaries}
         tables = {MAPPING_OUTPUT: pa.Table.from_pylist(rows, schema=MAPPING_SCHEMA)}
@@ -180,7 +202,8 @@ def build_run(args, run, root=DATA):
                 "geometry": geo_column(boundaries, "geometry", pyproj.CRS.from_epsg(4326), shapely),
             }}
             tables[BOUNDARY_OUTPUT] = pa.Table.from_pylist(boundaries, schema=BOUNDARY_SCHEMA.with_metadata(
-                {b"geo": json.dumps(geo, sort_keys=True).encode("utf-8")}))
+                {b"geo": json.dumps(geo, sort_keys=True).encode("utf-8"),
+                 b"dh064_boundary_release": json.dumps(release, sort_keys=True).encode("utf-8")}))
 
         context = {"dataset_id": DATASET, "run_id": run, "git_commit": git_commit(root.parent),
                    "python_version": platform.python_version(), "pyarrow_version": pa.__version__,
@@ -204,14 +227,14 @@ def build_run(args, run, root=DATA):
 
         stage.mkdir(parents=True, exist_ok=False)
         ids, lineage = {relative(root, sgis_path): sgis_id}, []
-        if admin_path:
-            ids[relative(root, admin_path)] = admin_id
+        ids[relative(root, admin_path)] = admin_id
         if shape_path:
             ids[relative(root, shape_path)] = shape_id
         for filename, table in tables.items():
             output = stage / filename
             pq.write_table(table, output, compression="zstd")
-            require(pq.ParquetFile(output).read().equals(table, check_metadata=True), f"Parquet round trip failed: {filename}")
+            require(pq.ParquetFile(output).read().equals(table, check_metadata=True),
+                    f"Parquet round trip failed: {filename}")
             ids[relative(root, output)] = "handled_record_id"
 
         def edge(name, rid, path, source_id, kind):
@@ -236,43 +259,22 @@ def build_run(args, run, root=DATA):
                 edge(BOUNDARY_OUTPUT, row["handled_record_id"], shape_path, admin_boundaries[code]["source_id"],
                      "ADMIN_BOUNDARY")
 
-        blockers = []
-        if not admin:
-            blockers.append("ADMIN_MASTER")
-        if not audit["mapping_rows_by_status"].get("MATCHED"):
-            blockers.append("VERIFIED_MAPPING_EVIDENCE")
-        if not boundaries or audit["admin_boundary_pending_codes"]:
-            blockers.append("ADMIN_BOUNDARY_COVERAGE")
-        if boundary_provenance is not None:
-            blockers.append("ADMIN_BOUNDARY_EFFECTIVE_DATE_UNVERIFIED")
-        warnings = ["DH-064 component run; integrate with #79 before promoting the shared region_master dataset."]
-        if blockers:
-            warnings.append("Pending inputs or coverage: " + ", ".join(blockers))
+        warnings = ["배포 판본의 기준일은 원천 갱신일입니다. 법적 경계 효력일 및 과거 시점 경계를 보증하지 않습니다."]
         if audit["admin_boundary_overlap_pairs"] or audit["sgis_boundary_overlap_pairs"]:
-            warnings.append("Overlapping source polygons are recorded in the mapping report.")
+            warnings.append("경계가 겹치거나 경계선에 닿는 좌표는 단일 내부점 조건으로 판정합니다.")
         require(check_files(root, entries), "Input evidence changed during handling")
         report = generate_metadata(
             DATASET, run, [entry["path"] for entry in entries], list(tables), id_columns=ids,
             relations=lineage, results=results, features={"DH-064": list(tables)}, actor=args.actor,
             previous_run=args.previous_run, pytest_status=pytest_status, root=root, warnings=warnings,
             definitions=[("overlap_share", "교차 면적 ÷ SGIS 경계 면적 (EPSG:5179)", "경계 대응 검증"),
-                         ("code_assignment_eligible", "검증된 유일 대응 및 예외 조건 확인", "후속 공간 연결")],
+                         ("reference_date", "경계 원천 갱신일을 적용한 배포 판본 날짜", "후속 공간 연결")],
         )
-        # A standalone DH-064 run cannot replace the entire approved region_master release.
-        report["integrated_release"] = "BLOCKED"
-        write_json_atomic(folder / "validation_report.json", report)
         write_json_atomic(folder / "region_mapping_report.json", audit)
         write_json_atomic(folder / "run_context.json", context)
         pipeline["stages"] = [{"stage": "handle", "status": "PASS"},
                               {"stage": "validate_metadata", "status": report["status"]}]
-        pipeline["blocked_dependencies"] = [*blockers, "INTEGRATED_REGION_MASTER_RELEASE"]
-        complete_diagnostics = (
-            boundary_provenance is not None and bool(admin)
-            and admin_boundaries.keys() == admin.keys()
-            and audit["sgis_coverage"]["matched"] == len(sgis)
-            and audit["admin_coverage"]["matched"] == len(admin)
-        )
-        pipeline["status"] = run_status(report, blockers, complete_diagnostics=complete_diagnostics)
+        pipeline["status"] = "FAILED" if report["status"] == "FAIL" else "RELEASE_READY"
         return pipeline
     except Exception as exc:
         pipeline["status"] = "FAILED"
@@ -287,10 +289,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--actor", required=True)
     parser.add_argument("--sgis", type=Path, help="SGIS 전처리 GeoParquet (기본값: 서울 입력 1개 자동 선택)")
-    parser.add_argument("--admin-master", type=Path, help="#79 검증 완료 스테이징 행정동 마스터")
-    parser.add_argument("--official-mapping", type=Path, help="UTF-8 CSV: sgis_code,admin_dong_id,sgis_reference_date,admin_reference_date,source_locator; 선택: effective_from,effective_to (종료일 포함)")
-    parser.add_argument("--official-source", type=Path, help="CSV 관계를 확인한 공식 원천 파일")
-    parser.add_argument("--admin-boundaries", type=Path, help="행정동 경계 GeoParquet. 효력일 미검증 입력은 진단에만 사용")
+    parser.add_argument("--admin-master", type=Path, required=True, help="#79 검증 완료 스테이징 행정동 마스터")
+    parser.add_argument("--official-mapping", type=Path, required=True, help="UTF-8 공식 코드 관계 CSV")
+    parser.add_argument("--official-source", type=Path, required=True, help="CSV 관계를 확인한 공식 원천 파일")
+    parser.add_argument("--admin-boundaries", type=Path, required=True, help="기존 서울 GEMD 427개 경계 GeoParquet")
     parser.add_argument("--run-id")
     parser.add_argument("--previous-run")
     parser.add_argument("--run-tests", action="store_true")
