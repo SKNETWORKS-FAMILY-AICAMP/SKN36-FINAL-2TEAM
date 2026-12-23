@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "manifest_keys": [
+    "processed/candidates/finance/base_rate_history/runs/20261223T034310Z_9e196157a5b944668f9e256d7d4b5c85/manifest.json",
+    "processed/candidates/finance/brokerage_fee_rules/runs/20261222T133247Z_0f50649cf7384a93817db9d81b700f67/manifest.json",
+    "processed/candidates/finance/legal_conversion_rules/runs/20261222T102143Z_d2652fe9adad44d1aad82fb89394f848/manifest.json",
+    "processed/candidates/legal/law_review_corpus/runs/20261222T135100Z_e8137676ddff4c41b99543326e152cf5/manifest.json",
+    "processed/candidates/legal/rental_law_snapshot/runs/20261222T134446Z_5eed9838ab0e42b2b4e8f32ec6a7d664/manifest.json",
+    "processed/candidates/policy/public_rental_notices/runs/20261223T050718Z_0800c5275ce14e83a5ea8eb7435e5389/manifest.json"
+  ]
+}
