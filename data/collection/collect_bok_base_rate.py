@@ -35,10 +35,12 @@ END_DATE = datetime.now(
 PAGE_SIZE = 1000
 MAX_RETRIES = 4
 
-OUTPUT_PATH = (
-    ROOT_DIR / "data/storage/raw/bok_base_rate.csv"
-)
+STORAGE = Path(
+    os.getenv("ESCAPEHOME_DATA_STORAGE")
+    or ROOT_DIR / "data" / "storage"
+).expanduser().resolve()
 
+OUTPUT_PATH = STORAGE / "raw" / "finance" / "bok_base_rate.csv"
 
 # =========================
 # 2. API 요청
