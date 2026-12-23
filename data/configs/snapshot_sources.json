@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "datasets": [
+    {
+      "id": "prevention_official_pdfs",
+      "storage_policy": "review_required",
+      "approval_ref": null
+    },
+    {
+      "id": "rental_laws",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 국가법령정보센터 법령정보 자유 활용 정책 | https://law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79"
+    },
+    {
+      "id": "public_rental_notices",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15108420/openapi.do"
+    },
+    {
+      "id": "rental_documents",
+      "storage_policy": "review_required",
+      "approval_ref": null
+    },
+    {
+      "id": "rental_guidelines",
+      "storage_policy": "review_required",
+      "approval_ref": null
+    },
+    {
+      "id": "standard_contracts",
+      "storage_policy": "review_required",
+      "approval_ref": null
+    },
+    {
+      "id": "culture_performingplace",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15138930/openapi.do"
+    },
+    {
+      "id": "culture_artgallery",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15138930/openapi.do"
+    },
+    {
+      "id": "culture_museum",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15138930/openapi.do"
+    },
+    {
+      "id": "culture_hall",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15138930/openapi.do"
+    },
+    {
+      "id": "culture_library",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15138930/openapi.do"
+    },
+    {
+      "id": "rtms_Apt",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15126474/openapi.do"
+    },
+    {
+      "id": "rtms_RH",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15126473/openapi.do"
+    },
+    {
+      "id": "rtms_SH",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15126472/openapi.do"
+    },
+    {
+      "id": "rtms_Offi",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15126475/openapi.do"
+    }
+  ]
+}

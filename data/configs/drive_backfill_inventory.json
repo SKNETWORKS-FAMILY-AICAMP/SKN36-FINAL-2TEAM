@@ -1,0 +1,719 @@
+{
+  "version": 1,
+  "drive_root": "4. 데이터",
+  "drive_root_id": "1_RKxg2RvtNiDvh57zZ0wUlgEt3va3t9W",
+  "inventory_date": "2026-12-22",
+  "scope": "Observed Drive metadata only. Not full corpus; content and license not yet verified. No automatic collection or upload approvals.",
+  "restricted_sources": [
+    "youth_life_survey",
+    "household_income_expenditure_survey"
+  ],
+  "unresolved": [
+    "building_register original provider files",
+    "public_rental_notices runs (Drive listing 404)",
+    "legal_conversion_articles historical snapshot",
+    "prevention_official_pdfs and prevention API originals",
+    "subway_routes",
+    "street_lights",
+    "film/parks and other unlisted sources",
+    "MDIS restricted sources (excluded)"
+  ],
+  "datasets": [
+    {
+      "id": "bok_base_rate",
+      "domain": "finance",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터",
+      "drive_folder_id": "13v3Q_m1tBurkxUhHAzdHYKs2ZOwVXWMk",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "bok_base_rate.csv",
+          "bytes": 1220326
+        }
+      ]
+    },
+    {
+      "id": "brokerage_laws",
+      "domain": "legal",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터",
+      "drive_folder_id": "13v3Q_m1tBurkxUhHAzdHYKs2ZOwVXWMk",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "brokerage_laws.json",
+          "bytes": 27474
+        }
+      ]
+    },
+    {
+      "id": "brokerage_tables",
+      "domain": "finance",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터",
+      "drive_folder_id": "13v3Q_m1tBurkxUhHAzdHYKs2ZOwVXWMk",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "brokerage_tables.json",
+          "bytes": 7008
+        }
+      ]
+    },
+    {
+      "id": "rental_laws",
+      "domain": "legal",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터",
+      "drive_folder_id": "13v3Q_m1tBurkxUhHAzdHYKs2ZOwVXWMk",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Historical Drive snapshot; do not label as current law without validation.",
+      "files": [
+        {
+          "name": "rental_laws.json",
+          "bytes": 7228408
+        }
+      ]
+    },
+    {
+      "id": "rental_documents",
+      "domain": "legal",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터",
+      "drive_folder_id": "13v3Q_m1tBurkxUhHAzdHYKs2ZOwVXWMk",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "rental_law_guide.pdf",
+          "bytes": 1871810
+        },
+        {
+          "name": "real_estate_agent_act.pdf",
+          "bytes": 176966
+        }
+      ]
+    },
+    {
+      "id": "rental_guidelines",
+      "domain": "legal",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터",
+      "drive_folder_id": "13v3Q_m1tBurkxUhHAzdHYKs2ZOwVXWMk",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "rental_contract_leaflet.pdf",
+          "bytes": 1214458
+        },
+        {
+          "name": "rental_checklist_20250828.pdf",
+          "bytes": 188754
+        },
+        {
+          "name": "rental_safety_333_20250828.pdf",
+          "bytes": 701171
+        },
+        {
+          "name": "rental_risk_20260310.pdf",
+          "bytes": 214547
+        }
+      ]
+    },
+    {
+      "id": "standard_contracts",
+      "domain": "legal",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터",
+      "drive_folder_id": "13v3Q_m1tBurkxUhHAzdHYKs2ZOwVXWMk",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "standard_contract_20221121.pdf",
+          "bytes": 199088
+        },
+        {
+          "name": "standard_contract_20230418.pdf",
+          "bytes": 198683
+        },
+        {
+          "name": "standard_contract_20231006.pdf",
+          "bytes": 206939
+        }
+      ]
+    },
+    {
+      "id": "molit_rent",
+      "domain": "price",
+      "kind": "raw_candidate",
+      "folder": "1. 김재훈/전월세_실거래가",
+      "drive_folder_id": "11rYrOanAR6z8l860-4-PDEe-HdbA6Amz",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Existing monthly collector CSV exports, not raw API HTTP responses.",
+      "files": [
+        {
+          "name": "수도권_전월세_실거래가_202511.csv",
+          "bytes": 30779432
+        },
+        {
+          "name": "수도권_전월세_실거래가_202512.csv",
+          "bytes": 32832850
+        },
+        {
+          "name": "수도권_전월세_실거래가_202601.csv",
+          "bytes": 33266330
+        },
+        {
+          "name": "수도권_전월세_실거래가_202602.csv",
+          "bytes": 28082128
+        },
+        {
+          "name": "수도권_전월세_실거래가_202603.csv",
+          "bytes": 31704089
+        },
+        {
+          "name": "수도권_전월세_실거래가_202604.csv",
+          "bytes": 28364487
+        },
+        {
+          "name": "수도권_전월세_실거래가_202605.csv",
+          "bytes": 26996020
+        },
+        {
+          "name": "수도권_전월세_실거래가_202606.csv",
+          "bytes": 26785970
+        },
+        {
+          "name": "수도권_전월세_실거래가_202607.csv",
+          "bytes": 26354108
+        },
+        {
+          "name": "수도권_전월세_실거래가_202608.csv",
+          "bytes": 24525620
+        },
+        {
+          "name": "수도권_전월세_실거래가_202609.csv",
+          "bytes": 24304555
+        },
+        {
+          "name": "수도권_전월세_실거래가_202610.csv",
+          "bytes": 26654024
+        }
+      ]
+    },
+    {
+      "id": "building_curated",
+      "domain": "housing",
+      "kind": "excluded",
+      "folder": "1. 김재훈/건축물대장",
+      "drive_folder_id": "1fLJ8esOyUsOtdFT5-OxHvo2TkJbdYy7g",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Team-curated/selected columns. Verify original input or processed lineage; not Raw upload.",
+      "files": [
+        {
+          "name": "서울특별시_건축물대장_표제부_202610_정제.zip",
+          "bytes": 59116858
+        },
+        {
+          "name": "서울특별시_건축물대장_기본개요_202610_보강.zip",
+          "bytes": 53305656
+        },
+        {
+          "name": "서울_건축물대장_전유공용면적_202610_필수컬럼.zip",
+          "bytes": 528866374
+        },
+        {
+          "name": "수도권_건축물대장_표제부_202610_정제.csv",
+          "bytes": 246363622
+        },
+        {
+          "name": "수도권_건축물대장_기본개요_202610_정제.csv",
+          "bytes": 457863284
+        }
+      ]
+    },
+    {
+      "id": "administrative_codes",
+      "domain": "region",
+      "kind": "raw_candidate",
+      "folder": "1. 김재훈/전국_법정동_행정동",
+      "drive_folder_id": "1Y-SVgvWH5Pd766kiuKxTSVrKkPYGhBOs",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "KIKmix.20261026",
+          "bytes": 3603930
+        },
+        {
+          "name": "KIKcd_H.20261026",
+          "bytes": 1182027
+        },
+        {
+          "name": "KIKcd_B.20261026",
+          "bytes": 6191871
+        },
+        {
+          "name": "한국행정구역분류_2026.10.1.기준_20261006102744.xlsx",
+          "bytes": 4061591
+        }
+      ]
+    },
+    {
+      "id": "sgis_boundaries",
+      "domain": "region",
+      "kind": "raw_candidate",
+      "folder": "1. 김재훈/전국_법정동_행정동",
+      "drive_folder_id": "1Y-SVgvWH5Pd766kiuKxTSVrKkPYGhBOs",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Boundary license and geographic scope need confirmation.",
+      "files": [
+        {
+          "name": "SGIS_서울_행정동경계_20250630.zip",
+          "bytes": 1748348
+        },
+        {
+          "name": "SGIS_인천_행정동경계_20250630.zip",
+          "bytes": 2866984
+        },
+        {
+          "name": "SGIS_경기_행정동경계_20250630.zip",
+          "bytes": 5260817
+        },
+        {
+          "name": "구역의도형_전체분_서울특별시.zip",
+          "bytes": 7930965
+        }
+      ]
+    },
+    {
+      "id": "region_csv",
+      "domain": "region",
+      "kind": "excluded",
+      "folder": "1. 김재훈/전국_법정동_행정동",
+      "drive_folder_id": "1Y-SVgvWH5Pd766kiuKxTSVrKkPYGhBOs",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Verify upstream/derived status before raw registration.",
+      "files": [
+        {
+          "name": "행정안전부_수도권_행정동코드_202610.csv",
+          "bytes": 111758
+        },
+        {
+          "name": "국토교통부_전국_법정동_20260630.csv",
+          "bytes": 1450210
+        },
+        {
+          "name": "국토교통부_수도권_법정동_20260630.csv",
+          "bytes": 153031
+        },
+        {
+          "name": "SGIS_수도권_행정동_20250630.csv",
+          "bytes": 54613
+        }
+      ]
+    },
+    {
+      "id": "navigation_db",
+      "domain": "transport",
+      "kind": "raw_candidate",
+      "folder": "1. 김재훈/내비게이션DB",
+      "drive_folder_id": "13X8AcP_Wl9eO9vX7MIW2l8PMr_6NuSqq",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "match_incheon_gyunggi.7z",
+          "bytes": 61779691
+        },
+        {
+          "name": "match_rs_entrc.txt",
+          "bytes": 995554
+        },
+        {
+          "name": "match_jibun_seoul.txt",
+          "bytes": 85243185
+        },
+        {
+          "name": "match_build_seoul.txt",
+          "bytes": 150735555
+        }
+      ]
+    },
+    {
+      "id": "hospitals",
+      "domain": "amenities",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아/raw/D07_infrastructure/hospitals",
+      "drive_folder_id": "1A5eEtu9zafmN8B8QIP8jTgnlq590qvlo",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "1.병원정보서비스(2026.9.).csv",
+          "bytes": 22549219
+        }
+      ]
+    },
+    {
+      "id": "pharmacies",
+      "domain": "amenities",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아/raw/D07_infrastructure/pharmacies",
+      "drive_folder_id": "1CMRbIKdPXjaCn4xRVOro7G9_6mp_MUzz",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "2.약국정보서비스(2026.9.).csv",
+          "bytes": 6242116
+        }
+      ]
+    },
+    {
+      "id": "stores",
+      "domain": "amenities",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아/raw/D07_infrastructure/stores",
+      "drive_folder_id": "1U7BPBXH72n2VpLeFxLi_WZp7ykWv_gHP",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "16 existing source files. Confirm intended coverage and license before approval.",
+      "files": [
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_충북_202609.csv",
+          "bytes": 51670998
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_충남_202609.csv",
+          "bytes": 67800687
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_제주_202609.csv",
+          "bytes": 33661938
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_전북_202609.csv",
+          "bytes": 56960229
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_전남광주_202609.csv",
+          "bytes": 104679467
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_인천_202609.csv",
+          "bytes": 75040506
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_울산_202609.csv",
+          "bytes": 28475731
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_세종_202609.csv",
+          "bytes": 9816519
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_서울_202609.csv",
+          "bytes": 301042198
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_부산_202609.csv",
+          "bytes": 85599407
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_대전_202609.csv",
+          "bytes": 42491143
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_대구_202609.csv",
+          "bytes": 62402597
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_경북_202609.csv",
+          "bytes": 77416042
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_경남_202609.csv",
+          "bytes": 93682550
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_경기_202609.csv",
+          "bytes": 365158911
+        },
+        {
+          "name": "소상공인시장진흥공단_상가(상권)정보_강원_202609.csv",
+          "bytes": 62229064
+        }
+      ]
+    },
+    {
+      "id": "cultural_facilities",
+      "domain": "amenities",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549",
+      "drive_folder_id": "1BwwF2m7y-AUDYfrWXTxl9yA-sh4lapdE",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Summary retained; verify complete=true and test_mode=false before approval.",
+      "files": [
+        {
+          "name": "collection_summary.json",
+          "bytes": 5480
+        },
+        {
+          "name": "library.json",
+          "bytes": 424261
+        },
+        {
+          "name": "hall.json",
+          "bytes": 119100
+        },
+        {
+          "name": "museum.json",
+          "bytes": 183701
+        },
+        {
+          "name": "artgallery.json",
+          "bytes": 155672
+        },
+        {
+          "name": "performingplace.json",
+          "bytes": 863129
+        }
+      ]
+    },
+    {
+      "id": "bus_stops",
+      "domain": "transport",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아/raw/D06_transport/bus_stops",
+      "drive_folder_id": "1bsLgQeBTzo99afUhibwMBun0OSwouXkP",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "국토교통부_전국 버스정류장 위치정보_20261109.csv",
+          "bytes": 22328212
+        }
+      ]
+    },
+    {
+      "id": "seoul_bus_stops",
+      "domain": "transport",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아",
+      "drive_folder_id": "1TS40L_DKGCpKYumJJpjm75HOleAKbS-l",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "서울시버스정류소위치정보(20261102).xlsx",
+          "bytes": 741535
+        }
+      ]
+    },
+    {
+      "id": "seoul_bus_routes",
+      "domain": "transport",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아/raw/D06_transport/bus_routes/seoul",
+      "drive_folder_id": "1C5OQKZuCbF2zJ5Il421EqKjCUHWLdJnc",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Seoul official file replaces TAGO Seoul scope mismatch.",
+      "files": [
+        {
+          "name": "서울시버스노선별정류소정보(20261102).xlsx",
+          "bytes": 3262905
+        }
+      ]
+    },
+    {
+      "id": "subway_stations",
+      "domain": "transport",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아/raw/D06_transport/subway_stations",
+      "drive_folder_id": "17Jy7ZxVRsB9uqDarxxYQWfIea3TTFhl7",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "전국 도시광역철도 역사 역사정보_20260701.xlsx",
+          "bytes": 688046
+        }
+      ]
+    },
+    {
+      "id": "walk_network",
+      "domain": "transport",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터/transport/osm",
+      "drive_folder_id": "1_fC7ul8oJQjhgyAwA4KuIryhbzKxjR76",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "서울시 자치구별 도보 네트워크 공간정보.csv",
+          "bytes": 112280517
+        },
+        {
+          "name": "도보네트워크_링크노드유형코드.xlsx",
+          "bytes": 12510
+        }
+      ]
+    },
+    {
+      "id": "osm",
+      "domain": "transport",
+      "kind": "raw_candidate",
+      "folder": "6. 최종 원본 데이터/transport/osm",
+      "drive_folder_id": "1_fC7ul8oJQjhgyAwA4KuIryhbzKxjR76",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "south-korea-261214.osm.pbf",
+          "bytes": 294184832
+        }
+      ]
+    },
+    {
+      "id": "commute_points",
+      "domain": "transport",
+      "kind": "excluded",
+      "folder": "6. 최종 원본 데이터/transport/commute_points",
+      "drive_folder_id": "178b-FaAc862bl87GiGPAWSz8Y0ffT3mp",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Derived representative points; verify lineage for processed storage.",
+      "files": [
+        {
+          "name": "통근시간_동대표지점.csv",
+          "bytes": 157845
+        }
+      ]
+    },
+    {
+      "id": "crime_stats",
+      "domain": "safety",
+      "kind": "raw_candidate",
+      "folder": "4. 장선아/raw/D08_safety/crime_stats",
+      "drive_folder_id": "1IBAYVYavSXDPe2r99x_Rb3nbX0sSnGHw",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "",
+      "files": [
+        {
+          "name": "경찰청_범죄 발생 지역별 통계_20251231.csv",
+          "bytes": 29018
+        }
+      ]
+    },
+    {
+      "id": "crime_api",
+      "domain": "safety",
+      "kind": "excluded",
+      "folder": "4. 장선아/raw/D08_safety/crime/crime_statistics/20261215_101341",
+      "drive_folder_id": "1GUmCFXjbm2BdiR9KemWuygXzgUK68jgL",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Review collection summary, coverage and overlap with crime_stats.",
+      "files": [
+        {
+          "name": "collection_summary.json",
+          "bytes": 4472
+        },
+        {
+          "name": "crime_statistics.json",
+          "bytes": 47627
+        }
+      ]
+    },
+    {
+      "id": "police",
+      "domain": "safety",
+      "kind": "excluded",
+      "folder": "4. 장선아/raw/D08_safety/police/20261215_104054",
+      "drive_folder_id": "1opMlP713_Kys6q0-JYekXF9g_3clFmz5",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Review collection completeness before raw registration.",
+      "files": [
+        {
+          "name": "collection_summary.json",
+          "bytes": 1641
+        },
+        {
+          "name": "police_facilities.json",
+          "bytes": 1803966
+        }
+      ]
+    },
+    {
+      "id": "security_lights",
+      "domain": "safety",
+      "kind": "excluded",
+      "folder": "4. 장선아/raw/D08_safety/security_lights/seoul/resumed",
+      "drive_folder_id": "1q3Kwaw3O9YeEArOdWW1jkSJndqoG3ih0",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Resumed run; verify completion. Checkpoint and earlier run excluded.",
+      "files": [
+        {
+          "name": "collection_summary.json",
+          "bytes": 1808
+        },
+        {
+          "name": "security_lights_seoul.json",
+          "bytes": 98339574
+        }
+      ]
+    },
+    {
+      "id": "policy_seed",
+      "domain": "policy",
+      "kind": "excluded",
+      "folder": "3. 장반석/policy_seed",
+      "drive_folder_id": "1mH_-gmz_H-p-68STJfuhKuFbpHTEjycR",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "note": "Research/curated policy data; not original provider response.",
+      "files": [
+        {
+          "name": "mvp_policies_30_v0.4.1_researched.json",
+          "bytes": 375790
+        },
+        {
+          "name": "mvp_policies_30_v0.4.1_checklist.csv",
+          "bytes": 106625
+        }
+      ]
+    }
+  ]
+}
