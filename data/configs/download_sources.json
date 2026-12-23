@@ -1,0 +1,314 @@
+{
+  "version": 1,
+  "schedule": {
+    "frequency": "monthly",
+    "timezone": "Asia/Seoul",
+    "cron": "cron(0 3 10 * ? *)"
+  },
+  "datasets": [
+    {
+      "id": "crime_stats",
+      "domain": "safety",
+      "adapter": "portal",
+      "page": "https://www.data.go.kr/data/3074462/fileData.do",
+      "provider": "경찰청",
+      "title": "범죄 발생 지역별 통계",
+      "filename_regex": "(?:경찰청[ _]*)?범죄[ _]*발생[ _]*지역별[ _]*통계(?:[ _]*[0-9]{8})?\\.csv",
+      "format": "csv",
+      "headers": [
+        "범죄대분류",
+        "범죄중분류",
+        "서울종로구"
+      ],
+      "large": false,
+      "source_cycle": "annual",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/3074462/fileData.do"
+    },
+    {
+      "id": "bus_stops",
+      "domain": "transport",
+      "adapter": "portal",
+      "page": "https://www.data.go.kr/data/15067528/fileData.do",
+      "provider": "국토교통부",
+      "title": "전국 버스정류장 위치정보",
+      "filename_regex": "(?:국토교통부[ _]*)?전국[ _]*버스정류장[ _]*위치정보(?:[ _]*[0-9]{8})?\\.csv",
+      "format": "csv",
+      "headers": [
+        "정류장번호",
+        "정류장명",
+        "위도",
+        "경도"
+      ],
+      "large": false,
+      "source_cycle": "annual",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15067528/fileData.do"
+    },
+    {
+      "id": "seoul_bus_routes",
+      "domain": "transport",
+      "adapter": "seoul",
+      "page": "https://data.seoul.go.kr/dataList/OA-1095/F/1/datasetView.do",
+      "provider": "서울특별시",
+      "title": "서울시 버스 노선 정보 조회",
+      "filename_regex": "서울시버스노선별정류소정보\\((20[0-9]{6})\\)\\.xlsx",
+      "format": "xlsx",
+      "headers": [
+        "ROUTE_ID",
+        "NODE_ID"
+      ],
+      "large": false,
+      "source_cycle": "check_monthly",
+      "storage_policy": "review_required",
+      "approval_ref": null
+    },
+    {
+      "id": "stores_package",
+      "domain": "amenities",
+      "adapter": "portal",
+      "page": "https://www.data.go.kr/data/15083033/fileData.do",
+      "provider": "소상공인시장진흥공단",
+      "title": "상가(상권)정보",
+      "filename_regex": ".*\\.zip",
+      "format": "zip",
+      "member_patterns": [
+        "상가.*서울.*\\.csv"
+      ],
+      "large": true,
+      "source_cycle": "quarterly",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15083033/fileData.do"
+    },
+    {
+      "id": "medical_package",
+      "domain": "amenities",
+      "adapter": "portal",
+      "page": "https://www.data.go.kr/data/15051059/fileData.do",
+      "provider": "건강보험심사평가원",
+      "title": "전국 병의원 및 약국 현황",
+      "filename_regex": ".*\\.zip",
+      "format": "zip",
+      "member_patterns": [
+        "병원정보서비스.*\\.csv",
+        "약국정보서비스.*\\.csv"
+      ],
+      "large": true,
+      "source_cycle": "quarterly",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 공공누리 제1유형 | https://www.data.go.kr/data/15051059/fileData.do"
+    },
+    {
+      "id": "osm",
+      "domain": "transport",
+      "adapter": "direct",
+      "page": "https://download.geofabrik.de/asia/south-korea/",
+      "url": "https://download.geofabrik.de/asia/south-korea/south-korea-latest.osm.pbf",
+      "provider": "Geofabrik / OpenStreetMap contributors",
+      "title": "South Korea",
+      "filename_regex": "south-korea-(?:latest|[0-9]{6})\\.osm\\.pbf",
+      "format": "pbf",
+      "large": true,
+      "source_cycle": "daily_check_monthly",
+      "storage_policy": "review_required",
+      "approval_ref": null
+    },
+    {
+      "id": "legal_dong_codes",
+      "domain": "region",
+      "adapter": "portal",
+      "page": "https://www.data.go.kr/data/15063424/fileData.do",
+      "provider": "국토교통부",
+      "title": "전국 법정동",
+      "filename_regex": "(?:국토교통부[ _]*)?전국[ _]*법정동(?:[ _]*\\d{8})?\\.csv",
+      "format": "csv",
+      "large": false,
+      "source_cycle": "check_monthly",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15063424/fileData.do",
+      "headers": [
+        "법정동코드",
+        "시도명",
+        "시군구명",
+        "읍면동명"
+      ]
+    },
+    {
+      "id": "police_station_addresses",
+      "domain": "safety",
+      "adapter": "portal",
+      "page": "https://www.data.go.kr/data/15077036/fileData.do",
+      "provider": "경찰청",
+      "title": "전국 지구대 파출소 주소 현황",
+      "filename_regex": "(?:경찰청[ _]*)?전국[ _]*지구대[ _]*파출소[ _]*주소[ _]*현황(?:[ _]*\\d{8})?\\.csv",
+      "format": "csv",
+      "large": false,
+      "source_cycle": "check_monthly",
+      "storage_policy": "allowed",
+      "approval_ref": "2026-12-22 프로젝트 PM 원천 사이트 이용허락 확인 및 데이터 활용 승인 | reviewed 2026-12-22 | 이용허락범위 제한 없음 | https://www.data.go.kr/data/15077036/fileData.do",
+      "headers": [
+        "시도청",
+        "경찰서",
+        "관서명",
+        "구분",
+        "주소"
+      ],
+      "scope_note": "지구대·파출소 주소만; 기존 전체 경찰시설 데이터의 대체 원본으로 자동 승격 금지"
+    },
+    {
+      "id": "administrative_code_bundle",
+      "domain": "region",
+      "adapter": "mois",
+      "page": "https://www.mois.go.kr/frt/bbs/type001/commonSelectBoardList.do?bbsId=BBSMSTR_000000000052",
+      "provider": "행정안전부",
+      "title": "행정기관(행정동) 및 관할구역(법정동)",
+      "filename_regex": "jscode(20\\d{6})\\.zip",
+      "format": "zip",
+      "large": false,
+      "source_cycle": "check_monthly",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "member_patterns": [
+        "(?:^|/)KiKcd_H\\.20\\d{6}(?:\\.(?:txt|xlsx))?$",
+        "(?:^|/)KiKcd_B\\.20\\d{6}(?:\\.(?:txt|xlsx))?$",
+        "(?:^|/)KiKmix\\.20\\d{6}(?:\\.(?:txt|xlsx))?$"
+      ],
+      "min_version": "20261026"
+    },
+    {
+      "id": "subway_stations",
+      "domain": "transport",
+      "adapter": "external",
+      "page": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+      "provider": "국가철도공단",
+      "title": "도시광역철도",
+      "filename_regex": "(?:국가철도공단[ _]*)?(?:전국[ _]*)?도시[ _]*광역철도[ _]*역사[ _]*정보(?:[ _]*\\d{8}|\\(20\\d{6}\\))?\\.xlsx",
+      "format": "xlsx",
+      "large": false,
+      "source_cycle": "check_monthly",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "headers": [
+        "역사명",
+        "노선명",
+        "위도",
+        "경도"
+      ],
+      "catalog_url": "https://www.data.go.kr/data/15013205/standard.do"
+    },
+    {
+      "id": "building_basic",
+      "domain": "housing",
+      "adapter": "catalog",
+      "page": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do",
+      "provider": "국토교통부",
+      "title": "기본개요",
+      "filename_regex": ".+\\.zip",
+      "format": "zip",
+      "large": true,
+      "source_cycle": "check_monthly",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "scope_note": "건축물대장 대용량 목록 확인만; 신청 화면, 파일 구성 및 4 GiB 제한 확인 전 collect 금지"
+    },
+    {
+      "id": "building_title",
+      "domain": "housing",
+      "adapter": "catalog",
+      "page": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do",
+      "provider": "국토교통부",
+      "title": "표제부",
+      "filename_regex": ".+\\.zip",
+      "format": "zip",
+      "large": true,
+      "source_cycle": "check_monthly",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "scope_note": "건축물대장 대용량 목록 확인만; 신청 화면, 파일 구성 및 4 GiB 제한 확인 전 collect 금지"
+    },
+    {
+      "id": "building_private_common_area",
+      "domain": "housing",
+      "adapter": "catalog",
+      "page": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do",
+      "provider": "국토교통부",
+      "title": "전유공용면적",
+      "filename_regex": ".+\\.zip",
+      "format": "zip",
+      "large": true,
+      "source_cycle": "check_monthly",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "scope_note": "건축물대장 대용량 목록 확인만; 신청 화면, 파일 구성 및 4 GiB 제한 확인 전 collect 금지"
+    },
+    {
+      "id": "seoul_subway_coordinates",
+      "domain": "transport",
+      "adapter": "external",
+      "page": "https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=36",
+      "provider": "서울특별시",
+      "title": "지하철역 좌표정보",
+      "filename_regex": "[^/\\\\]+[_-](20\\d{6})[_-](20\\d{6})\\.zip",
+      "format": "zip",
+      "large": false,
+      "source_cycle": "quarterly",
+      "storage_policy": "review_required",
+      "approval_ref": null,
+      "headers": [
+        "역한글명칭",
+        "호선명칭",
+        "환승역X좌표",
+        "환승역Y좌표"
+      ],
+      "scope_note": "T-DATA 실제 파일 제공처. ZIP 내부 CSV 필수 컬럼 및 샘플 검증. 좌표계·전체 노선 범위·역 식별자 별도 검증; 기존 역사정보 자동 대체 금지.",
+      "member_patterns": [
+        "\\.csv$"
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "id": "sgis_boundaries",
+      "reason": "자료 신청·라이선스·배포 방식 확인 필요"
+    },
+    {
+      "id": "seoul_bus_stops",
+      "page": "https://data.seoul.go.kr/dataList/OA-15067/A/1/datasetView.do",
+      "reason": "파일 탭에서 실제 데이터 첨부와 명세서 분리 검증 필요"
+    },
+    {
+      "id": "walk_network",
+      "page": "https://data.seoul.go.kr/dataList/OA-21208/A/1/datasetView.do",
+      "reason": "공식 API 제공 확인, 명세서 XLSX를 원본으로 오인하지 않도록 API 어댑터로 처리"
+    },
+    {
+      "id": "navigation_db",
+      "reason": "원천 다운로드 및 약관 확인 필요"
+    },
+    {
+      "id": "youth_life_survey",
+      "reason": "restricted: 수동 승인 전 클라우드 저장 금지"
+    },
+    {
+      "id": "household_income_expenditure_survey",
+      "reason": "restricted: 수동 승인 전 클라우드 저장 금지"
+    },
+    {
+      "id": "subway_routes",
+      "reason": "역사정보와 별도인 노선 연결·순서 데이터 필요; 원천 확인 중"
+    },
+    {
+      "id": "security_lights",
+      "reason": "기존 서울 보안등 데이터와 동일한 원천·범위 검증 필요",
+      "page": "https://www.safetydata.go.kr/disaster-data/view?dataSn=74"
+    },
+    {
+      "id": "street_lights",
+      "reason": "스마트가로등 표준데이터는 일반 가로등 전체와 범위가 다름; 서울 25개 구 범위 확보 필요"
+    },
+    {
+      "id": "police_facilities",
+      "reason": "지구대·파출소 주소 자료만으로 기존 경찰시설 전체를 대체하지 않음; 기존 API 원천 확인 필요"
+    }
+  ]
+}

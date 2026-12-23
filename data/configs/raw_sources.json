@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "datasets": [
+    {
+      "id": "bok_base_rate",
+      "domain": "finance",
+      "path": "bok_base_rate.csv",
+      "collector": "collect_bok_base_rate.py",
+      "auth_env": ["ECOS_API_KEY"],
+      "storage_policy": "allowed",
+      "approval_ref": "https://ecos.bok.or.kr/api/"
+    },
+    {
+      "id": "brokerage_tables",
+      "domain": "finance",
+      "path": "brokerage_tables.json",
+      "collector": "collect_brokerage_tables.py",
+      "auth_env": [],
+      "storage_policy": "review_required",
+      "approval_ref": null
+    },
+    {
+      "id": "legal_conversion_articles",
+      "domain": "legal",
+      "path": "legal_conversion_articles.json",
+      "collector": "collect_legal_conversion_rate.py",
+      "auth_env": ["LAW_API_OC"],
+      "storage_policy": "allowed",
+      "approval_ref": "https://law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79"
+    },
+    {
+      "id": "brokerage_laws",
+      "domain": "legal",
+      "path": "brokerage_laws.json",
+      "collector": "collect_brokerage_laws.py",
+      "auth_env": ["LAW_API_OC"],
+      "storage_policy": "allowed",
+      "approval_ref": "https://law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79"
+    }
+  ],
+  "restricted_sources": [
+    "youth_life_survey",
+    "household_income_expenditure_survey"
+  ]
+}
