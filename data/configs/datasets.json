@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "datasets": {
+    "bok_base_rate": {
+      "name": "한국은행 기준금리",
+      "domain": "finance",
+      "enabled": true,
+      "collection_mode": "api",
+      "dependencies": [],
+      "schedule": {
+        "enabled": false,
+        "cron": null,
+        "timezone": "Asia/Seoul"
+      },
+      "stages": [
+        {
+          "name": "collect",
+          "module": "data.collection.collect_bok_base_rate",
+          "inputs": [],
+          "outputs": [
+            "raw/finance/bok_base_rate.csv"
+          ],
+          "timeout_seconds": 600
+        },
+        {
+          "name": "preprocess",
+          "module": "data.preprocessing.preprocess_bok_base_rate",
+          "inputs": [
+            "raw/finance/bok_base_rate.csv"
+          ],
+          "outputs": [
+            "interim/finance/bok_base_rate_cleaned.parquet"
+          ],
+          "timeout_seconds": 300
+        },
+        {
+          "name": "handle",
+          "module": "data.handling.finance.handle_base_rate",
+          "inputs": [
+            "interim/finance/bok_base_rate_cleaned.parquet"
+          ],
+          "outputs": [
+            "processed/.staging/finance_legal/base_rate_history.parquet"
+          ],
+          "timeout_seconds": 300
+        }
+      ]
+    }
+  }
+}

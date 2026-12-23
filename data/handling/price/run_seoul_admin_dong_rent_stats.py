@@ -14,6 +14,7 @@ from data.common.manifest import file_entry, new_run_id, now_kst, read_json, wri
 from data.common.metadata import generate_metadata
 from data.common.pipeline import report_path
 from data.common.promotion import DATA, digest, lock, require, safe, staging, token, verify
+from data.common.promotion import DATA, digest, lock, require, staging, token, verify
 from data.common.validation import validate_rows
 from data.handling.housing import run_navigation_building_link as housing
 from data.handling.price import run_seoul_rent_benchmarks as regional
@@ -77,6 +78,7 @@ def load_inputs(root, args):
         evidence.update(paths)
         manifests.append(manifest)
     price_manifest, _, _, boundary_manifest, building_manifest = manifests
+    price_manifest, _, _, boundary_manifest, _ = manifests
     master = file_entry(files[region.ADMIN_MASTER], root)
     require(file_entry(files[LEDGER], root) in price_manifest["inputs"] and master in price_manifest["inputs"],
             "Price samples must reference the selected transaction and region runs")
@@ -169,6 +171,11 @@ def assignment_rows(path, included, reference_date, version, names, jurisdiction
         "record_id", "handled_record_id", "sigungu_code", "legal_dong_name", "legal_dong_code", "parcel_key",
         "jibun", "contract_date", "contract_month", "build_year", "build_year_status", "housing_type", "rent_type",
         "deposit_won", "monthly_rent_won", "gross_floor_area",
+def assignment_rows(path, included, reference_date, version, names, jurisdictions, navigation, cohorts):
+    fields = [
+        "record_id", "handled_record_id", "sigungu_code", "legal_dong_name", "legal_dong_code", "parcel_key",
+        "jibun", "contract_date", "contract_month", "build_year", "build_year_status", "housing_type", "rent_type",
+        "deposit_won", "monthly_rent_won",
     ]
     for trade in rows(path, fields):
         rid = trade["record_id"]
@@ -293,6 +300,7 @@ def execute(args, run_id, root, stage, management):
             "integration/assign_rent_current_admin_dongs.py", "integration/enrich_rent.py",
             "integration/map_legal_admin_dongs.py", "integration/link_navigation_buildings.py",
             "integration/link_rent_parcels.py", "integration/enrich_detached_rent_roads.py", TEST_PATH,
+            "integration/link_rent_parcels.py", TEST_PATH,
         )
     ]
     settings = dict(min_sample=args.min_sample, deposit_bin_won=args.deposit_bin_won, rent_bin_won=args.rent_bin_won)
@@ -323,6 +331,9 @@ def execute(args, run_id, root, stage, management):
         files[LEDGER], included, reference_date, version, names, jurisdictions, navigation, cohorts,
         road_lookup, road_evidence))
     del names, jurisdictions, navigation, cohorts, road_lookup
+    assignments = list(assignment_rows(
+        files[LEDGER], included, reference_date, version, names, jurisdictions, navigation, cohorts))
+    del names, jurisdictions, navigation, cohorts
     grouped = list(current.aggregate(
         assignments, admins, periods, version, reference_date,
         args.min_sample, args.deposit_bin_won, args.rent_bin_won))
@@ -377,6 +388,10 @@ def execute(args, run_id, root, stage, management):
         id_columns={relative(path): "handled_record_id" for path in (
             files[regional.SAMPLES], files[region.ADMIN_MASTER], *(stage / name for name in outputs))},
         relations=lineage(), results=results, features={"ADMIN_DONG_RENT_STATS": outputs},
+        DATASET, run_id, [entry["path"] for entry in entries], [ASSIGNMENTS, STATISTICS],
+        id_columns={relative(path): "handled_record_id" for path in (
+            files[regional.SAMPLES], files[region.ADMIN_MASTER], stage / ASSIGNMENTS, stage / STATISTICS)},
+        relations=lineage(), results=results, features={"ADMIN_DONG_RENT_STATS": [STATISTICS, ASSIGNMENTS]},
         actor=args.actor, previous_run=args.previous_run, pytest_status=test_status, root=root,
         definitions=[
             ("geography_reference_date", "행정동 코드 기준일로 과거 거래를 분류", "행정동 시세 비교"),

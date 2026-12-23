@@ -10,6 +10,12 @@ from data.handling.price.run_seoul_admin_dong_rent_stats import enriched_ledger,
 from data.integration import assign_rent_current_admin_dongs as current
 from data.integration import enrich_detached_rent_roads as roads
 
+import pytest
+
+from data.handling.price.aggregate_seoul_rent_benchmarks import price_stats
+from data.handling.price.run_seoul_admin_dong_rent_stats import validate
+from data.integration import assign_rent_current_admin_dongs as current
+
 
 REFERENCE = date(2026, 10, 30)
 FIRST, SECOND = "1111051500", "1111053000"

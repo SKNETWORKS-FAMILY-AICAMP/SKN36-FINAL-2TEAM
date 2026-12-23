@@ -1,3 +1,4 @@
+import os
 import csv
 import hashlib
 import unicodedata
@@ -13,7 +14,10 @@ import pyarrow.parquet as pq
 # 경로 및 환경 설정
 # ==================================================
 
-STORAGE = Path(__file__).resolve().parents[1] / "storage"
+STORAGE = Path(
+    os.getenv("ESCAPEHOME_DATA_STORAGE")
+    or Path(__file__).resolve().parents[1] / "storage"
+).expanduser().resolve()
 
 RAW_DIR = STORAGE / "raw" / "finance"
 INTERIM_DIR = STORAGE / "interim" / "finance"
