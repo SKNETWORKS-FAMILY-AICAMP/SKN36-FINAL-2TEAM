@@ -37,6 +37,8 @@ TEST_PATH = "tests/test_seoul_admin_dong_rent_stats.py"
 ASSIGNMENT_SCHEMA = pa.schema([
     *[(column, pa.string()) for column in (
         "handled_record_id", "record_id", "sample_id", "sigungu_code", "period", "housing_type", "rent_type",
+        "legal_dong_code", "parcel_key", "admin_dong_id", "assignment_method", "admin_quality",
+        "cancellation_status", "data_version",
         "legal_dong_code", "parcel_key", "admin_dong_id", "assignment_method", "cancellation_status", "data_version",
     )],
     ("geography_reference_date", pa.date32()), ("build_year", pa.int64()),
@@ -50,6 +52,8 @@ STAT_SCHEMA = pa.schema([
         "handled_record_id", "admin_dong_id", "sigungu_code", "period", "housing_type", "rent_type",
         "contract_scope", "data_version", "sample_status",
     )],
+    ("geography_reference_date", pa.date32()), ("n", pa.int64()), ("estimated_n", pa.int64()),
+    ("cancellation_unconfirmed_count", pa.int64()),
     ("geography_reference_date", pa.date32()), ("n", pa.int64()), ("cancellation_unconfirmed_count", pa.int64()),
     ("deposit_histogram", HISTOGRAM), ("rent_histogram", HISTOGRAM),
     *[(f"{stat}_{kind}_won", pa.decimal128(24, 2)) for kind in ("deposit", "rent")
@@ -151,6 +155,7 @@ def eligible_samples(path):
     return included, periods
 
 
+def road_inputs(files, jurisdictions, period):
 def road_inputs(files):
     districts = {row["sigungu_name"]: row["sigungu_code"]
                  for row in rows(files[region.ADMIN_MASTER], ["sigungu_name", "sigungu_code"])}
@@ -158,6 +163,21 @@ def road_inputs(files):
                        for row in rows(files[housing.NAMES["building"]], [
                            "building_mgmt_no", "admin_dong_id", "admin_reference_status"])
                        if row["admin_reference_status"] == "MATCHED"}
+    road_admins, by_legal, incomplete, road_names = roads.road_admin_index(
+        rows(files["navigation_roads"], ["building_mgmt_no", "sigungu_name", "road_name", "road_code",
+                                      "address_legal_dong_code", "address_legal_dong_code_status"]),
+        building_admins, districts, jurisdictions)
+    csv_contracts, csv_periods = roads.read_road_export(files["road_csv"], districts)
+    counts, periods = roads.contract_counts(rows(
+        files[LEDGER], ["housing_type", "contract_type", "contract_period_raw", *roads.TRADE_FIELDS]))
+    registry = rows(files[housing.NAMES["registry"]], [
+        "approval_date", "legal_dong_code", "sigungu_code", "housing_type", "building_role_code",
+        "title_link_status", "admin_dong_id", "admin_reference_status", "road_address_key", "reference_period",
+    ])
+    by_road, legal_buildings = roads.building_cohorts(
+        (row for row in registry if row["reference_period"] == period), road_names, jurisdictions)
+    return roads.RoadEvidence(
+        counts, periods, csv_contracts, csv_periods, road_admins, by_legal, incomplete, by_road, legal_buildings)
     road_admins = roads.road_admin_index(
         rows(files["navigation_roads"], ["building_mgmt_no", "sigungu_name", "road_name"]), building_admins, districts)
     csv_contracts = roads.read_road_export(files["road_csv"], districts)
@@ -170,6 +190,7 @@ def assignment_rows(path, included, reference_date, version, names, jurisdiction
     fields = [
         "record_id", "handled_record_id", "sigungu_code", "legal_dong_name", "legal_dong_code", "parcel_key",
         "jibun", "contract_date", "contract_month", "build_year", "build_year_status", "housing_type", "rent_type",
+        "deposit_won", "monthly_rent_won", "gross_floor_area", "contract_period_raw",
         "deposit_won", "monthly_rent_won", "gross_floor_area",
 def assignment_rows(path, included, reference_date, version, names, jurisdictions, navigation, cohorts):
     fields = [
@@ -190,6 +211,31 @@ def assignment_rows(path, included, reference_date, version, names, jurisdiction
                 f"Transaction differs from the price sample: {rid}")
         legal, parcel, admin, method = current.assign_trade(trade, names, jurisdictions, navigation, cohorts)
         if road_lookup is not None and trade["housing_type"] == "DETACHED":
+            key = roads.trade_key(trade)
+            jurisdiction = jurisdictions.get(legal, set())
+            name, line, road_admin, outcome = roads.choose_road(
+                key, road_lookup.trade_counts, road_lookup.csv_rows, road_lookup.road_admins,
+                jurisdiction, admin, method)
+            baseline_admin, baseline_method = admin, method
+            if outcome in {"ROAD_ASSIGNED", "APPROVAL_YEAR_CONFLICT_ROAD_USED"}:
+                admin, method = road_admin, roads.ROAD_METHOD
+            added = None
+            if admin is None and jurisdiction and outcome not in {
+                "EXISTING_EVIDENCE_CONFLICT", "OUTSIDE_LEGAL_JURISDICTION",
+            } and baseline_method not in {"LEGAL_DONG_CODE_CONFLICT", "PARCEL_KEY_CONFLICT", "PARCEL_EVIDENCE_CONFLICT"}:
+                added = road_lookup.additional_admin(trade, key, legal, jurisdiction, name, line, outcome)
+                if added:
+                    admin, method = added["admin"], added["method"]
+            road_evidence[rid] = dict(
+                road_name=added["road"] if added else name,
+                road_csv_line=(added["lines"][0] if len(added["lines"]) == 1 else None) if added else line,
+                road_csv_lines=added["lines"] if added else [line] if line is not None else [],
+                road_admin_dong_id=road_admin, road_match_status=outcome,
+                baseline_admin_dong_id=baseline_admin, baseline_assignment_method=baseline_method,
+                current_admin_dong_id=admin, current_assignment_method=method,
+                admin_quality=roads.admin_quality(admin, method),
+                candidate_building_n=added.get("building_n") if added else None,
+                candidate_admin_building_n=added.get("admin_building_n") if added else None,
             name, line, road_admin, outcome = roads.choose_road(
                 roads.trade_key(trade), *road_lookup, jurisdictions.get(legal, set()), admin, method)
             baseline_admin, baseline_method = admin, method
@@ -204,6 +250,8 @@ def assignment_rows(path, included, reference_date, version, names, jurisdiction
             handled_record_id=digest([DATASET, "assignment", rid, version]), record_id=rid,
             sample_id=sample["handled_record_id"], legal_dong_code=legal, parcel_key=parcel, admin_dong_id=admin,
             assignment_method=method, geography_reference_date=reference_date, data_version=version,
+            admin_quality=roads.admin_quality(admin, method),
+            build_year=trade["build_year"] if method in roads.ESTIMATED_METHODS else None,
             build_year=trade["build_year"] if method == current.APPROVAL_YEAR_METHOD else None,
             **{f: sample[f] for f in ("sigungu_code", "period", "housing_type", "rent_type", "deposit_won",
                                       "monthly_rent_won", "cancellation_status")},
@@ -217,6 +265,12 @@ def enriched_ledger(path, reference, version, evidence):
     require(set(evidence) <= set(ids), "Road evidence is missing from the detached ledger")
     details = [evidence.get(rid, {}) for rid in ids]
     fields = {
+        "road_name": pa.string(), "road_csv_line": pa.int64(), "road_csv_lines": pa.list_(pa.int64()),
+        "road_admin_dong_id": pa.string(), "admin_quality": pa.string(),
+        "road_match_status": pa.string(), "baseline_admin_dong_id": pa.string(),
+        "baseline_assignment_method": pa.string(), "current_admin_dong_id": pa.string(),
+        "current_assignment_method": pa.string(), "candidate_building_n": pa.int64(),
+        "candidate_admin_building_n": pa.int64(),
         "road_name": pa.string(), "road_csv_line": pa.int64(), "road_admin_dong_id": pa.string(),
         "road_match_status": pa.string(), "baseline_admin_dong_id": pa.string(),
         "baseline_assignment_method": pa.string(), "current_admin_dong_id": pa.string(),
@@ -251,6 +305,8 @@ def validate(assignments, statistics, benchmarks, admins, periods, expected_coun
             expected_count=len(admins) * len(periods) * len(current.HOUSING_TYPES) * len(current.RENT_TYPES)),
     }
     require(all(result["status"] == "PASS" for result in results.values()), f"Invalid output: {results}")
+    require(all(row["admin_quality"] == roads.admin_quality(row["admin_dong_id"], row["assignment_method"])
+                for row in assignments), "Administrative assignment quality does not match the evidence")
     by_district = {
         (r["region_code"], r["period"], r["housing_type"], r["rent_type"]): r["n"]
         for r in benchmarks if r["region_level"] == "SIGUNGU"
@@ -259,10 +315,14 @@ def validate(assignments, statistics, benchmarks, admins, periods, expected_coun
     assigned = group_counts(row for row in assignments if row["admin_dong_id"])
     unassigned = group_counts(row for row in assignments if not row["admin_dong_id"])
     calculated = Counter()
+    estimated = Counter((r["admin_dong_id"], r["period"], r["housing_type"], r["rent_type"])
+                        for r in assignments if r["admin_quality"] == "Estimated")
     for row in statistics:
         n = row["n"]
         jeonse = row["rent_type"] == "JEONSE"
         calculated[row["sigungu_code"], row["period"], row["housing_type"], row["rent_type"]] += n
+        require(row["estimated_n"] == estimated[row["admin_dong_id"], row["period"], row["housing_type"], row["rent_type"]],
+                "Estimated transaction counts do not reconcile")
         require(sum(b["n"] for b in row["deposit_histogram"]) == n
                 and sum(b["n"] for b in row["rent_histogram"]) == (0 if jeonse else n)
                 and (row["median_deposit_won"] is None) == (n == 0)
@@ -325,12 +385,18 @@ def execute(args, run_id, root, stage, management):
     cohorts = current_detached_cohorts(files[housing.NAMES["registry"]], reference_date.isoformat()[:7])
     included, periods = eligible_samples(files[regional.SAMPLES])
     expected_count = len(included)
+    road_lookup = road_inputs(files, jurisdictions, reference_date.isoformat()[:7]) if args.road_csv else None
     road_lookup = road_inputs(files) if args.road_csv else None
     road_evidence = {}
     assignments = list(assignment_rows(
         files[LEDGER], included, reference_date, version, names, jurisdictions, navigation, cohorts,
         road_lookup, road_evidence))
     del names, jurisdictions, navigation, cohorts, road_lookup
+    grouped = list(current.aggregate(
+        assignments, admins, periods, version, reference_date,
+        args.min_sample, args.deposit_bin_won, args.rent_bin_won))
+    for row, members in grouped:
+        row["estimated_n"] = sum(member["admin_quality"] == "Estimated" for member in members)
     assignments = list(assignment_rows(
         files[LEDGER], included, reference_date, version, names, jurisdictions, navigation, cohorts))
     del names, jurisdictions, navigation, cohorts
@@ -400,6 +466,10 @@ def execute(args, run_id, root, stage, management):
              "기준월 대장 후보의 행정동이 모두 같은 경우에만 준공연도로 배정", "현재 행정동 배정 근거 확인"),
             ("road_csv_line", "실행 매니페스트에 기록된 도로명 CSV의 1부터 시작하는 행 번호", "거래 보완 근거"),
             ("road_match_status", "거래 1:1 대조, 도로 행정동 유일성, 기존 배정과의 충돌 결과", "배정 검증"),
+            ("road_csv_lines", "1:1 또는 후보 전체 일치 판정에 사용한 원천 CSV의 행 번호", "거래 보완 근거"),
+            ("admin_quality", "NULL은 근거가 충분한 배정, Estimated는 건축연도·건물 분포 추정, "
+             "Unverified는 근거 부족으로 미배정. 비표본 보완본은 road_match_status로 구분", "행정동 배정 근거"),
+            ("estimated_n", "시세 표본 중 Estimated 행정동 배정 거래 수", "집계 표본 확인"),
             ("deposit_histogram", f"보증금 {args.deposit_bin_won:,}원 구간별 건수", "보증금 분포"),
             ("rent_histogram", f"실제 월세 {args.rent_bin_won:,}원 구간별 건수", "월세 분포"),
             ("sample_status", f"집계 건수 0은 EMPTY, {args.min_sample}건 미만은 INSUFFICIENT", "표본 상태"),
@@ -411,6 +481,10 @@ def execute(args, run_id, root, stage, management):
     road_outcomes = Counter(row["road_match_status"] for row in road_evidence.values())
     road_additions = Counter(row["rent_type"] for row in mapped
                              if road_evidence.get(row["record_id"], {}).get("road_match_status") == "ROAD_ASSIGNED")
+    followup = Counter(row["assignment_method"] for row in mapped if row["assignment_method"] in roads.ADDITIONAL_METHODS)
+    quality = Counter(row["admin_quality"] or "Confirmed" for row in assignments)
+    detached_quality = Counter(row["admin_quality"] or "Confirmed" for row in assignments
+                               if row["housing_type"] == "DETACHED")
     write_json_atomic(management / "admin_dong_rent_audit.json", dict(
         geography_reference_date=reference_date.isoformat(), geography_basis="CURRENT_ADMIN_DONG",
         periods=sorted(periods), districts=len({admin[:5] for admin in admins}), admin_dongs=len(admins),
@@ -424,6 +498,10 @@ def execute(args, run_id, root, stage, management):
         road_added_by_rent_type=dict(road_additions),
         approval_year_conflicts_reassigned=road_outcomes["APPROVAL_YEAR_CONFLICT_ROAD_USED"],
         existing_assignment_conflicts_retained=road_outcomes["EXISTING_ASSIGNMENT_CONFLICT"],
+        followup_assigned_transactions=followup.total(),
+        followup_assignment_methods=dict(followup),
+        admin_quality_counts=dict(quality),
+        detached_admin_quality_counts=dict(detached_quality),
         assignment_dispositions=dict(Counter(row["assignment_method"] for row in assignments)),
         statistics_status=dict(Counter(row["sample_status"] for row in statistics)),
     ))
