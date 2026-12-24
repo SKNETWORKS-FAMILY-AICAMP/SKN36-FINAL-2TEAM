@@ -5,6 +5,7 @@ No automatic Glue retry, RDS write, or service promotion.
 from __future__ import annotations
 
 import argparse
+import base64
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -65,7 +66,35 @@ def verify_receipts(target, audit, prefix, config, policy, baseline, current, ch
     return claim, result
 
 
-def validate_deployment(job, expected, *, profile="pilot"):
+DEPLOYMENT_PREFIX = 'deployment/monthly_update/objects'
+ASSET_NAMES = {'script_uri': 'worker_bootstrap.py', 'bundle_uri': 'worker.zip',
+               'wheels_uri': 'escapehome-worker.gluewheels.zip'}
+
+
+def deployment_artifacts(expected):
+    """No-VPC RTMS deployment pins all three immutable assets in Processed."""
+    artifacts = {}
+    for field, name in ASSET_NAMES.items():
+        prefix = f"s3://{expected['processed_bucket']}/{DEPLOYMENT_PREFIX}/"
+        uri = expected[field]
+        match = re.fullmatch(re.escape(prefix) + r'([0-9a-f]{64})/' + re.escape(name), uri)
+        require(match is not None, 'CONTENT_ADDRESSED_DEPLOYMENT_ASSET_REQUIRED')
+        artifacts[field] = (uri.split('/', 3)[3], match[1])
+    require(artifacts['bundle_uri'][1] == expected['bundle_sha256'], 'DEPLOYMENT_BUNDLE_SHA_MISMATCH')
+    return artifacts
+
+
+def verify_deployment_artifacts(target, expected):
+    require(target.common == {'Bucket': expected['processed_bucket'], 'ExpectedBucketOwner': expected['owner']},
+            'DEPLOYMENT_STORAGE_MISMATCH')
+    for key, sha in deployment_artifacts(expected).values():
+        head = target._head(key)
+        require(head and type(head.get('ContentLength')) is int and head['ContentLength'] > 0
+                and head.get('ChecksumSHA256') == base64.b64encode(bytes.fromhex(sha)).decode('ascii'),
+                'DEPLOYMENT_ASSET_CHECKSUM_MISMATCH')
+
+
+def deployment_arguments(expected, *, profile="pilot"):
     """Reject job drift before taking the monthly claim. No AWS mutations.
 
     `expected` is the independently reviewed deployment contract, not a
@@ -93,7 +122,7 @@ def validate_deployment(job, expected, *, profile="pilot"):
     require(isinstance(expected['bundle_sha256'], str) and planner.SHA.fullmatch(expected['bundle_sha256']),
             'DEPLOYMENT_BUNDLE_SHA_REQUIRED')
     connections = expected['connections']
-    require(isinstance(connections, list) and bool(connections) and
+    require(isinstance(connections, list) and (bool(connections) or profile == "rtms") and
             all(isinstance(c, str) and re.fullmatch(r'[A-Za-z0-9_.-]{1,255}', c) for c in connections)
             and len(set(connections)) == len(connections), 'DEPLOYMENT_CONNECTION_REVIEW_REQUIRED')
     pinned = {
@@ -110,7 +139,19 @@ def validate_deployment(job, expected, *, profile="pilot"):
     require(profile in ('pilot', 'rtms'), 'INVALID_WORKER_PROFILE')
     if profile == 'rtms':
         pinned['--profile'] = 'rtms'
-    # Keep the existing pilot cost envelope; RTMS capacity must be qualified before deployment.
+    if not connections:
+        deployment_artifacts(expected)
+        # An explicit private S3 temp prefix avoids creating an implicit bucket.
+        # The existing AWSGlueServiceRole managed policy covers aws-glue-* temp paths.
+        pinned['--TempDir'] = f"s3://{expected['processed_bucket']}/aws-glue-temp/monthly-update/"
+        pinned['--scriptLocation'] = expected['script_uri']
+    return pinned
+
+
+def validate_deployment(job, expected, *, profile="pilot"):
+    pinned = deployment_arguments(expected, profile=profile)
+    connections = expected['connections']
+    # Keep the existing pilot cost envelope; RTMS capacity must be qualified before execution.
     require(job.get('Name') == JOB_NAME and job.get('Command', {}).get('Name') == 'glueetl'
             and job.get('Command', {}).get('ScriptLocation') == expected['script_uri']
             and job.get('Command', {}).get('PythonVersion') == '3'
@@ -120,7 +161,7 @@ def validate_deployment(job, expected, *, profile="pilot"):
             and job.get('ExecutionProperty', {}).get('MaxConcurrentRuns') == 1
             and job.get('JobRunQueuingEnabled', False) is False
             and job.get('ExecutionClass', 'STANDARD') == 'STANDARD'
-            and sorted(job.get('Connections', {}).get('Connections', [])) == sorted(connections)
+            and sorted((job.get('Connections') or {}).get('Connections', [])) == sorted(connections)
             and job.get('NonOverridableArguments') == pinned
             and not job.get('DefaultArguments'), 'GLUE_JOB_CONFIGURATION_MISMATCH')
     return pinned
@@ -264,6 +305,8 @@ def dispatch_reviewed(config, policy, baseline, current, checkpoints, registry, 
     require(raw.common == {'Bucket':expected_deployment['raw_bucket'],'ExpectedBucketOwner':expected_deployment['owner']}
             and target.common == {'Bucket':expected_deployment['processed_bucket'],'ExpectedBucketOwner':expected_deployment['owner']},
             'DEPLOYMENT_STORAGE_MISMATCH')
+    if not expected_deployment['connections']:
+        verify_deployment_artifacts(target, expected_deployment)
     retry = getattr(getattr(glue, 'meta', None), 'config', None)
     require(retry is not None and retry.retries.get('total_max_attempts') == 1, 'GLUE_CLIENT_RETRIES_MUST_BE_DISABLED')
     actual = clock(); prefix = collection.slot_prefix(actual)
