@@ -21,7 +21,7 @@ DEFERRED = ['amenity_reference', 'transit_reference', 'building_composition_age'
 # Curated policy data requires a distinct approved storage/source registration.
 CANDIDATE_INDEX = 'configs/handling_integration_candidates.json'
 CANDIDATE_KEY = re.compile(
-    r'processed/candidates/(finance|legal|policy)/([a-z_]+)/runs/'
+    r'processed/candidates/(finance|legal|policy|region|housing|price|amenities|safety|living)/([a-z_]+)/runs/'
     r'(\d{8}T\d{6}Z_[0-9a-f]{32})/manifest\.json'
 )
 SOURCE_IDS = {'public_rental_notices': 'public_rental_notices'}
