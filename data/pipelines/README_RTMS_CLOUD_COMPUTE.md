@@ -10,8 +10,9 @@ as an explicit trusted comparison input, not as a global applied checkpoint.
 It is not yet a dispatched Glue job: output and review evidence must survive the
 workspace. The `rtms` packaging profile is intentionally rejected by the existing
 pilot live dispatcher. Do not use a disposable workspace for new processing.
-There are no collectors, S3 writes, RDS writes, service promotions, checkpoint
-advances, or Glue starts in this entrypoint.
+By default there are no collectors, S3 writes, RDS writes, service promotions,
+checkpoint advances, or Glue starts in this entrypoint. An explicit storage
+mode can commit only the verified derived aggregate and metadata to S3.
 
 ## Build once, verify source package (PowerShell)
 
@@ -74,7 +75,38 @@ existing reproducibility gate. The prior parcel and regional output remains
 pending independent reproducibility review. On failure preserve the workspace
 and inspect the exact stage, rather than blindly restoring and reprocessing.
 
-Remaining integration: verified regional assembly/publication in cloud,
-persistent source/candidate checkpoint and result handling, monthly dispatch,
-expanded Glue container/runtime resource validation, scheduler and alerts.
-Keep the existing candidate index and service approval state unchanged.
+## Persist a future changed aggregate
+
+After actual review of the exact new source window, reference edition and derived
+aggregate storage rights, add `--store-candidate --storage-review-ref <actual
+evidence>` to the existing explicit `--execute` invocation. No-op windows do not
+restore, compute or publish. The native admin repeat must pass, all three native
+control documents and bindings must match, the final aggregate must match its
+manifest hash, exact schema and 427 x 12 x 4 x 2 grid, and source selection is
+rechecked before publication. The immutable `processed/candidates/price/admin_dong_rent_stats/`
+object and manifest are committed and read back. A partial/uncertain write requires
+operator review, never a blind re-computation. This is not a new resource or job.
+
+The candidate manifest retains the selected 48 partition references, reference
+inventory hash, native control/input/output hashes and quality flags, aggregate
+key and a minimal prior replay selection. A subsequent run can use
+`--prior-candidate-key <exact-manifest-key> --prior-candidate-sha256 <canonical-digest>`
+instead of a local `--prior-replay` file. The remote manifest and aggregate are
+verified before using its selection. No applied/global or service checkpoint is
+advanced. Do not replace the existing regional candidate index until independently
+reviewed. The older regional-assembly candidate format is not accepted as this
+new prior-replay manifest format.
+
+Transaction rows, assignments, enriched ledgers and full record-level lineage
+are not stored by this option. The original workspace must be retained for
+independent audit until a separately approved retention strategy exists. The
+manifest is not a replacement for those files. Fixture tests cover immutable
+publication, prior pins, tampering, missing review and no-op windows; they do not
+qualify the actual managed Glue runtime or prove aggregate storage rights.
+
+Remaining integration: approved row-level audit retention or reproducible
+independent audit strategy, regional assembly integration, source/task checkpoint
+adoption, the single monthly dispatcher and scheduler/alerts. No service approval
+or paid job is enabled by this patch. Keep the current 202611 candidate unchanged.
+The validated Docker dependency set can be reused; rebuild the code ZIP from the
+final integration commit before deployment, not for every intermediate change.
