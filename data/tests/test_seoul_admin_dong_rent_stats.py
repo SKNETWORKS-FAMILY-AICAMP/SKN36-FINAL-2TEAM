@@ -11,6 +11,12 @@ from data.handling.price.run_seoul_admin_dong_rent_stats import enriched_ledger,
 from data.integration import assign_rent_current_admin_dongs as current
 from data.integration import enrich_detached_rent_roads as roads
 
+import pytest
+
+from data.handling.price.aggregate_seoul_rent_benchmarks import price_stats
+from data.handling.price.run_seoul_admin_dong_rent_stats import validate
+from data.integration import assign_rent_current_admin_dongs as current
+
 
 REFERENCE = date(2026, 10, 30)
 FIRST, SECOND = "1111051500", "1111053000"
@@ -82,6 +88,9 @@ def test_road_export_parses_only_new_contracts_and_keeps_source_line(tmp_path):
         'NO,시군구,도로명,계약구분,계약면적(㎡),계약년월,계약일,보증금(만원),월세금(만원),건축년도,계약기간\n'
         '1,서울특별시 종로구 청운동,자하문로,신규,34.00,202601,10,"1,000",60,1992,202601~202801\n'
         '2,서울특별시 종로구 청운동,자하문로,갱신,34.00,202601,10,"1,000",60,1992,202601~202801\n',
+        'NO,시군구,도로명,계약구분,계약면적(㎡),계약년월,계약일,보증금(만원),월세금(만원),건축년도\n'
+        '1,서울특별시 종로구 청운동,자하문로,신규,34.00,202601,10,"1,000",60,1992\n'
+        '2,서울특별시 종로구 청운동,자하문로,갱신,34.00,202601,10,"1,000",60,1992\n',
         encoding="cp949",
     )
     key = roads.trade_key(dict(sigungu_code="11110", legal_dong_name="청운동", contract_date=date(2026, 1, 10),
@@ -90,6 +99,7 @@ def test_road_export_parses_only_new_contracts_and_keeps_source_line(tmp_path):
     base, by_period = roads.read_road_export(path, {"종로구": "11110"})
     assert base == {key: [("자하문로", 3)]}
     assert by_period == {(key, roads.contract_period("26.01~28.01")): [("자하문로", 3)]}
+    assert roads.read_road_export(path, {"종로구": "11110"}) == {key: [("자하문로", 3)]}
 
 
 def test_road_match_rejects_ambiguity_and_retains_direct_assignment():

@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "inventory_date": "2026-12-22",
+  "datasets": [
+    {
+      "id": "hospitals",
+      "domain": "amenities",
+      "files": [
+        {
+          "path": "4. 장선아/raw/D07_infrastructure/hospitals/1.병원정보서비스(2026.9.).csv",
+          "bytes": 22549219,
+          "format": "csv",
+          "headers": [
+            "요양기관명",
+            "주소"
+          ]
+        }
+      ],
+      "approval_mode": "reviewed",
+      "source_url": "https://www.data.go.kr/data/15051059/fileData.do",
+      "license": "KOGL-1",
+      "registry_id": "medical_package",
+      "scope": "national_202609_extracted_source_csv",
+      "conditions": "Source attribution required; confirm these are original extracted package members, not edited records."
+    },
+    {
+      "id": "pharmacies",
+      "domain": "amenities",
+      "files": [
+        {
+          "path": "4. 장선아/raw/D07_infrastructure/pharmacies/2.약국정보서비스(2026.9.).csv",
+          "bytes": 6242116,
+          "format": "csv",
+          "headers": [
+            "요양기관명",
+            "주소"
+          ]
+        }
+      ],
+      "approval_mode": "reviewed",
+      "source_url": "https://www.data.go.kr/data/15051059/fileData.do",
+      "license": "KOGL-1",
+      "registry_id": "medical_package",
+      "scope": "national_202609_extracted_source_csv",
+      "conditions": "Source attribution required; confirm these are original extracted package members, not edited records."
+    },
+    {
+      "id": "seoul_bus_stops",
+      "domain": "transport",
+      "files": [
+        {
+          "path": "4. 장선아/서울시버스정류소위치정보(20261102).xlsx",
+          "bytes": 741535,
+          "format": "xlsx",
+          "headers": []
+        }
+      ],
+      "approval_mode": "reviewed",
+      "source_url": "https://data.seoul.go.kr/dataList/OA-15067/S/1/datasetView.do",
+      "license": "unrestricted",
+      "scope": "historical_local_only_20261102"
+    },
+    {
+      "id": "seoul_bus_routes",
+      "domain": "transport",
+      "files": [
+        {
+          "path": "4. 장선아/raw/D06_transport/bus_routes/seoul/서울시버스노선별정류소정보(20261102).xlsx",
+          "bytes": 3262905,
+          "format": "xlsx",
+          "headers": [
+            "ROUTE_ID",
+            "NODE_ID"
+          ]
+        }
+      ],
+      "approval_mode": "reviewed",
+      "source_url": "https://data.seoul.go.kr/dataList/OA-1095/L/1/datasetView.do",
+      "license": "unrestricted",
+      "scope": "historical_local_only_20261102"
+    },
+    {
+      "id": "walk_network",
+      "domain": "transport",
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/transport/osm/서울시 자치구별 도보 네트워크 공간정보.csv",
+          "bytes": 112280517,
+          "format": "csv",
+          "headers": []
+        },
+        {
+          "path": "6. 최종 원본 데이터/transport/osm/도보네트워크_링크노드유형코드.xlsx",
+          "bytes": 12510,
+          "format": "xlsx",
+          "headers": []
+        }
+      ],
+      "approval_mode": "reviewed",
+      "source_url": "https://data.seoul.go.kr/dataList/OA-21208/S/1/datasetView.do",
+      "license": "unrestricted",
+      "scope": "historical_local_export_and_codebook"
+    },
+    {
+      "id": "osm",
+      "domain": "transport",
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/transport/osm/south-korea-261214.osm.pbf",
+          "bytes": 294184832,
+          "format": "pbf",
+          "headers": []
+        }
+      ],
+      "approval_mode": "reviewed",
+      "source_url": "https://download.geofabrik.de/asia/south-korea/",
+      "license": "ODbL-1.0",
+      "scope": "south_korea_20261214",
+      "conditions": "Attribution to OpenStreetMap contributors; ODbL obligations for public use/derived database; see https://www.openstreetmap.org/copyright and https://www.geofabrik.de/en/data/download.html"
+    },
+    {
+      "id": "brokerage_tables",
+      "domain": "finance",
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/brokerage_tables.json",
+          "bytes": 7008,
+          "format": "json",
+          "headers": []
+        }
+      ],
+      "approval_mode": "registry",
+      "source_url": null,
+      "license": "pending_source_review",
+      "registry_id": "brokerage_tables",
+      "scope": "historical_snapshot"
+    },
+    {
+      "id": "rental_documents",
+      "domain": "legal",
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/rental_law_guide.pdf",
+          "bytes": 1871810,
+          "format": "pdf",
+          "headers": []
+        },
+        {
+          "path": "6. 최종 원본 데이터/real_estate_agent_act.pdf",
+          "bytes": 176966,
+          "format": "pdf",
+          "headers": []
+        }
+      ],
+      "approval_mode": "registry",
+      "source_url": null,
+      "license": "pending_document_review",
+      "registry_id": "rental_documents",
+      "scope": "fixed_editions_historical"
+    },
+    {
+      "id": "rental_guidelines",
+      "domain": "legal",
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/rental_contract_leaflet.pdf",
+          "bytes": 1214458,
+          "format": "pdf",
+          "headers": []
+        },
+        {
+          "path": "6. 최종 원본 데이터/rental_checklist_20250828.pdf",
+          "bytes": 188754,
+          "format": "pdf",
+          "headers": []
+        },
+        {
+          "path": "6. 최종 원본 데이터/rental_safety_333_20250828.pdf",
+          "bytes": 701171,
+          "format": "pdf",
+          "headers": []
+        },
+        {
+          "path": "6. 최종 원본 데이터/rental_risk_20260310.pdf",
+          "bytes": 214547,
+          "format": "pdf",
+          "headers": []
+        }
+      ],
+      "approval_mode": "registry",
+      "source_url": null,
+      "license": "pending_document_review",
+      "registry_id": "rental_guidelines",
+      "scope": "fixed_editions_historical"
+    },
+    {
+      "id": "standard_contracts",
+      "domain": "legal",
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/standard_contract_20221121.pdf",
+          "bytes": 199088,
+          "format": "pdf",
+          "headers": []
+        },
+        {
+          "path": "6. 최종 원본 데이터/standard_contract_20230418.pdf",
+          "bytes": 198683,
+          "format": "pdf",
+          "headers": []
+        },
+        {
+          "path": "6. 최종 원본 데이터/standard_contract_20231006.pdf",
+          "bytes": 206939,
+          "format": "pdf",
+          "headers": []
+        }
+      ],
+      "approval_mode": "registry",
+      "source_url": null,
+      "license": "pending_document_review",
+      "registry_id": "standard_contracts",
+      "scope": "fixed_editions_historical"
+    }
+  ],
+  "held": [
+    {
+      "id": "sgis_boundaries",
+      "path": "1. 김재훈/전국_법정동_행정동/SGIS_서울_행정동경계_20250630.zip",
+      "bytes": 1748348,
+      "reason": "Exact release and local-use terms pending"
+    },
+    {
+      "id": "navigation_db",
+      "path": "1. 김재훈/내비게이션DB/match_build_seoul.txt",
+      "bytes": 150735555,
+      "reason": "Provider terms and complete Seoul file set pending"
+    },
+    {
+      "id": "subway_stations",
+      "path": "4. 장선아/raw/D06_transport/subway_stations/전국 도시광역철도 역사 역사정보_20260701.xlsx",
+      "bytes": 688046,
+      "reason": "Exact source/terms pending"
+    },
+    {
+      "id": "gtfs",
+      "path": "3. 장반석/통근시간/대중교통GTFS(2025년 기준)_261027.zip",
+      "bytes": 181543020,
+      "reason": "Source terms and GTFS archive validation pending"
+    },
+    {
+      "id": "police_facilities",
+      "path": "4. 장선아/raw/D08_safety/police/20261215_104054/police_facilities.json",
+      "bytes": 1803966,
+      "reason": "Collection manifest and API-specific terms pending"
+    },
+    {
+      "id": "security_lights",
+      "path": "4. 장선아/raw/D08_safety/security_lights/seoul/resumed/security_lights_seoul.json",
+      "bytes": 98339574,
+      "reason": "Resumed run completeness and terms pending"
+    },
+    {
+      "id": "prevention_official_pdfs",
+      "path": "5. 주민혁/FHI_피해예방사례_20261214.zip",
+      "bytes": 23174960,
+      "reason": "Mixed ZIP: document-by-document provenance and terms pending"
+    },
+    {
+      "id": "parks_cinema",
+      "path": "4. 장선아/공원,산책시설,영화관.zip",
+      "bytes": 1713158,
+      "reason": "Mixed ZIP: inspect individual sources"
+    },
+    {
+      "id": "sports_facilities",
+      "path": "4. 장선아/raw/sports_facilities.zip",
+      "bytes": 63044521,
+      "reason": "Mixed ZIP: inspect individual sources"
+    },
+    {
+      "id": "administrative_classification",
+      "path": "1. 김재훈/전국_법정동_행정동/한국행정구역분류_2026.10.1.기준_20261006102744.xlsx",
+      "bytes": 4061591,
+      "reason": "Not same as administrative_code_bundle"
+    }
+  ],
+  "missing": [
+    "administrative_code_bundle",
+    "police_station_addresses"
+  ],
+  "excluded": [
+    "cctv",
+    "emergency_bells",
+    "youth_life_survey",
+    "household_income_expenditure_survey",
+    "building_curated",
+    "commute_points",
+    "policy_seed",
+    "rent_enriched"
+  ]
+}

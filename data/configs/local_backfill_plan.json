@@ -1,0 +1,479 @@
+{
+  "version": 1,
+  "inventory_date": "2026-12-22",
+  "local_file_count": 762,
+  "local_bytes": 4935379956,
+  "datasets": [
+    {
+      "id": "bok_base_rate",
+      "domain": "finance",
+      "approval_sources": [
+        "bok_base_rate"
+      ],
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/bok_base_rate.csv",
+          "bytes": 1220326
+        }
+      ],
+      "scope": "historical_source_snapshot",
+      "validator": "metadata"
+    },
+    {
+      "id": "brokerage_laws",
+      "domain": "legal",
+      "approval_sources": [
+        "brokerage_laws"
+      ],
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/brokerage_laws.json",
+          "bytes": 27474
+        }
+      ],
+      "scope": "historical_source_snapshot",
+      "validator": "metadata"
+    },
+    {
+      "id": "rental_laws",
+      "domain": "legal",
+      "approval_sources": [
+        "rental_laws"
+      ],
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/rental_laws.json",
+          "bytes": 7228408
+        }
+      ],
+      "scope": "historical_source_snapshot",
+      "validator": "metadata"
+    },
+    {
+      "id": "crime_stats",
+      "domain": "safety",
+      "approval_sources": [
+        "crime_stats"
+      ],
+      "files": [
+        {
+          "path": "4. 장선아/raw/D08_safety/crime_stats/경찰청_범죄 발생 지역별 통계_20251231.csv",
+          "bytes": 29018
+        }
+      ],
+      "scope": "historical_source_snapshot",
+      "validator": "file_sample"
+    },
+    {
+      "id": "bus_stops",
+      "domain": "transport",
+      "approval_sources": [
+        "bus_stops"
+      ],
+      "files": [
+        {
+          "path": "4. 장선아/raw/D06_transport/bus_stops/국토교통부_전국 버스정류장 위치정보_20261109.csv",
+          "bytes": 22328212
+        }
+      ],
+      "scope": "historical_source_snapshot",
+      "validator": "file_sample"
+    },
+    {
+      "id": "legal_conversion_articles",
+      "domain": "legal",
+      "approval_sources": [
+        "legal_conversion_articles"
+      ],
+      "files": [
+        {
+          "path": "2. 안효원/02_전월세 전환률/02_법정_전월세전환율/법정_전월세전환율_근거조문_20261213_v01/legal_conversion_articles.json",
+          "bytes": 3302
+        }
+      ],
+      "scope": "historical_source_snapshot",
+      "validator": "metadata"
+    },
+    {
+      "id": "legal_dong_codes",
+      "domain": "region",
+      "approval_sources": [
+        "legal_dong_codes"
+      ],
+      "files": [
+        {
+          "path": "1. 김재훈/전국_법정동_행정동/국토교통부_전국_법정동_20260630.csv",
+          "bytes": 1450210
+        }
+      ],
+      "scope": "national_20260630",
+      "validator": "file_sample"
+    },
+    {
+      "id": "public_rental_notices",
+      "domain": "policy",
+      "approval_sources": [
+        "public_rental_notices"
+      ],
+      "files": [
+        {
+          "path": "6. 최종 원본 데이터/policy/public_rental_notices/runs/20261221T110222_b901/public_rental_notices.json",
+          "bytes": 284608
+        }
+      ],
+      "scope": "historical_source_snapshot",
+      "validator": "notice",
+      "evidence": {
+        "path": "6. 최종 원본 데이터/policy/public_rental_notices/runs/20261221T110222_b901/manifest.json",
+        "bytes": 777
+      }
+    },
+    {
+      "id": "culture_performingplace",
+      "domain": "amenities",
+      "approval_sources": [
+        "culture_performingplace"
+      ],
+      "files": [
+        {
+          "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/performingplace.json",
+          "bytes": 863129
+        }
+      ],
+      "scope": "national_historical_snapshot",
+      "validator": "culture",
+      "evidence": {
+        "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/collection_summary.json",
+        "bytes": 5480
+      }
+    },
+    {
+      "id": "culture_artgallery",
+      "domain": "amenities",
+      "approval_sources": [
+        "culture_artgallery"
+      ],
+      "files": [
+        {
+          "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/artgallery.json",
+          "bytes": 155672
+        }
+      ],
+      "scope": "national_historical_snapshot",
+      "validator": "culture",
+      "evidence": {
+        "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/collection_summary.json",
+        "bytes": 5480
+      }
+    },
+    {
+      "id": "culture_museum",
+      "domain": "amenities",
+      "approval_sources": [
+        "culture_museum"
+      ],
+      "files": [
+        {
+          "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/museum.json",
+          "bytes": 183701
+        }
+      ],
+      "scope": "national_historical_snapshot",
+      "validator": "culture",
+      "evidence": {
+        "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/collection_summary.json",
+        "bytes": 5480
+      }
+    },
+    {
+      "id": "culture_hall",
+      "domain": "amenities",
+      "approval_sources": [
+        "culture_hall"
+      ],
+      "files": [
+        {
+          "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/hall.json",
+          "bytes": 119100
+        }
+      ],
+      "scope": "national_historical_snapshot",
+      "validator": "culture",
+      "evidence": {
+        "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/collection_summary.json",
+        "bytes": 5480
+      }
+    },
+    {
+      "id": "culture_library",
+      "domain": "amenities",
+      "approval_sources": [
+        "culture_library"
+      ],
+      "files": [
+        {
+          "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/library.json",
+          "bytes": 424261
+        }
+      ],
+      "scope": "national_historical_snapshot",
+      "validator": "culture",
+      "evidence": {
+        "path": "4. 장선아/raw/D07_infrastructure/culture/20261215_102549/collection_summary.json",
+        "bytes": 5480
+      }
+    },
+    {
+      "id": "stores",
+      "domain": "amenities",
+      "approval_sources": [
+        "stores_package"
+      ],
+      "files": [
+        {
+          "path": "4. 장선아/raw/D07_infrastructure/stores/소상공인시장진흥공단_상가(상권)정보_서울_202609.csv",
+          "bytes": 301042198
+        }
+      ],
+      "scope": "seoul_202609_extracted_source_csv",
+      "validator": "stores",
+      "source_format": "extracted_csv_not_original_zip"
+    },
+    {
+      "id": "molit_rent",
+      "domain": "price",
+      "approval_sources": [
+        "rtms_Apt",
+        "rtms_RH",
+        "rtms_SH",
+        "rtms_Offi"
+      ],
+      "files": [
+        {
+          "path": "1. 김재훈/전월세_실거래가/수도권_전월세_실거래가_202512.csv",
+          "bytes": 32832850
+        },
+        {
+          "path": "1. 김재훈/전월세_실거래가/수도권_전월세_실거래가_202605.csv",
+          "bytes": 26996020
+        },
+        {
+          "path": "1. 김재훈/전월세_실거래가/수도권_전월세_실거래가_202607.csv",
+          "bytes": 26354108
+        },
+        {
+          "path": "1. 김재훈/전월세_실거래가/수도권_전월세_실거래가_202610.csv",
+          "bytes": 26654024
+        }
+      ],
+      "scope": "capital_region_historical_partial",
+      "validator": "rent",
+      "expected_months": [
+        "202511",
+        "202512",
+        "202601",
+        "202602",
+        "202603",
+        "202604",
+        "202605",
+        "202606",
+        "202607",
+        "202608",
+        "202609",
+        "202610"
+      ],
+      "available_months": [
+        "202512",
+        "202605",
+        "202607",
+        "202610"
+      ]
+    }
+  ],
+  "held": [
+    {
+      "id": "brokerage_tables",
+      "found": 1,
+      "registered": 1,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "rental_documents",
+      "found": 2,
+      "registered": 2,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "rental_guidelines",
+      "found": 4,
+      "registered": 4,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "standard_contracts",
+      "found": 3,
+      "registered": 3,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "administrative_codes",
+      "found": 1,
+      "registered": 4,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "sgis_boundaries",
+      "found": 1,
+      "registered": 4,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "navigation_db",
+      "found": 3,
+      "registered": 4,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "hospitals",
+      "found": 1,
+      "registered": 1,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "pharmacies",
+      "found": 1,
+      "registered": 1,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "seoul_bus_stops",
+      "found": 1,
+      "registered": 1,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "seoul_bus_routes",
+      "found": 1,
+      "registered": 1,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "subway_stations",
+      "found": 1,
+      "registered": 1,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "walk_network",
+      "found": 2,
+      "registered": 2,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "osm",
+      "found": 1,
+      "registered": 1,
+      "reason": "separate_source_approval_or_coverage_required"
+    },
+    {
+      "id": "building_curated",
+      "found": 2,
+      "registered": 5,
+      "reason": "existing_exclusion_preserved"
+    },
+    {
+      "id": "region_csv",
+      "found": 2,
+      "registered": 4,
+      "reason": "existing_exclusion_preserved"
+    },
+    {
+      "id": "commute_points",
+      "found": 1,
+      "registered": 1,
+      "reason": "existing_exclusion_preserved"
+    },
+    {
+      "id": "crime_api",
+      "found": 2,
+      "registered": 2,
+      "reason": "existing_exclusion_preserved"
+    },
+    {
+      "id": "police",
+      "found": 2,
+      "registered": 2,
+      "reason": "existing_exclusion_preserved"
+    },
+    {
+      "id": "security_lights",
+      "found": 2,
+      "registered": 2,
+      "reason": "existing_exclusion_preserved"
+    },
+    {
+      "id": "policy_seed",
+      "found": 2,
+      "registered": 2,
+      "reason": "existing_exclusion_preserved"
+    },
+    {
+      "id": "gtfs",
+      "found": 1,
+      "registered": 1,
+      "reason": "archive_contents_and_source_approval_required",
+      "files": [
+        {
+          "path": "3. 장반석/통근시간/대중교통GTFS(2025년 기준)_261027.zip",
+          "bytes": 181543020
+        }
+      ]
+    },
+    {
+      "id": "parks_cinema",
+      "found": 1,
+      "registered": 1,
+      "reason": "archive_contents_and_source_approval_required",
+      "files": [
+        {
+          "path": "4. 장선아/공원,산책시설,영화관.zip",
+          "bytes": 1713158
+        }
+      ]
+    },
+    {
+      "id": "sports_facilities",
+      "found": 1,
+      "registered": 1,
+      "reason": "archive_contents_and_source_approval_required",
+      "files": [
+        {
+          "path": "4. 장선아/raw/sports_facilities.zip",
+          "bytes": 63044521
+        }
+      ]
+    },
+    {
+      "id": "prevention_archive",
+      "found": 1,
+      "registered": 1,
+      "reason": "archive_contents_and_source_approval_required",
+      "files": [
+        {
+          "path": "5. 주민혁/FHI_피해예방사례_20261214.zip",
+          "bytes": 23174960
+        }
+      ]
+    }
+  ],
+  "missing_exact_source": [
+    "medical_package",
+    "police_station_addresses"
+  ],
+  "excluded": [
+    "cctv",
+    "emergency_bells",
+    "youth_life_survey",
+    "household_income_expenditure_survey"
+  ]
+}

@@ -1,4 +1,5 @@
-﻿import hashlib
+﻿import os
+import hashlib
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -13,7 +14,10 @@ import pyarrow.parquet as pq
 # 경로 및 환경 설정
 # ==================================================
 
-STORAGE = Path(__file__).resolve().parents[2] / "storage"
+STORAGE = Path(
+    os.getenv("ESCAPEHOME_DATA_STORAGE")
+    or Path(__file__).resolve().parents[2] / "storage"
+).expanduser().resolve()
 
 INTERIM_DIR = STORAGE / "interim" / "finance"
 PROCESSED_DIR = STORAGE / "processed" / "finance"
