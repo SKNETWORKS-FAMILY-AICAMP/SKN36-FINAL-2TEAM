@@ -4,7 +4,6 @@ import csv
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal
 
@@ -26,9 +25,6 @@ MIN_SHARE_PERCENT = 95
 CSV_FIELDS = {
     "NO", "시군구", "도로명", "계약구분", "계약면적(㎡)", "계약년월", "계약일",
     "보증금(만원)", "월세금(만원)", "건축년도", "계약기간",
-CSV_FIELDS = {
-    "NO", "시군구", "도로명", "계약구분", "계약면적(㎡)", "계약년월", "계약일",
-    "보증금(만원)", "월세금(만원)", "건축년도",
 }
 TRADE_FIELDS = [
     "sigungu_code", "legal_dong_name", "contract_date", "gross_floor_area",
@@ -90,13 +86,6 @@ def read_road_export(path, districts):
 def road_admin_index(navigation, building_admins, districts, jurisdictions):
     result, by_legal, road_names = defaultdict(set), defaultdict(set), defaultdict(set)
     incomplete = set()
-            result[key].append((road if road != "-" else "", line))
-        require(result, "No new contracts in the road export")
-        return result
-
-
-def road_admin_index(navigation, building_admins, districts):
-    result = defaultdict(set)
     for row in navigation:
         district = districts.get(row["sigungu_name"])
         road = normalize_name(row["road_name"])
@@ -113,8 +102,6 @@ def road_admin_index(navigation, building_admins, districts):
         else:
             incomplete.add((district, road))
     return result, by_legal, incomplete, road_names
-        result[district, road].add(admin if admin and admin[:5] == district else None)
-    return result
 
 
 def choose_road(key, trade_counts, source, road_admins, jurisdiction, baseline_admin, baseline_method):
@@ -243,5 +230,3 @@ def admin_quality(admin, method):
     if admin is None:
         return "Unverified"
     return "Estimated" if method in ESTIMATED_METHODS else None
-    return Counter(trade_key(row) for row in trades
-                   if row["housing_type"] == "DETACHED" and row["contract_type"] == "NEW")
