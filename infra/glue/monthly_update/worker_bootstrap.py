@@ -131,7 +131,7 @@ print('RTMS NATIVE HANDLER IMPORT CHECK: PASS', flush=True)
 
 
 def invoke(root, *, check_only, claim_key=None, claim_sha=None, raw_bucket=None, processed_bucket=None, owner=None, profile='pilot'):
-    require(profile in PROFILES and (profile == 'pilot' or check_only), 'RTMS_LIVE_DISPATCH_NOT_CONNECTED')
+    require(profile in PROFILES, 'INVALID_WORKER_PROFILE')
     env = os.environ.copy()
     # The finance processor must use its fresh workspace, not the caller's storage.
     env.pop('ESCAPEHOME_DATA_STORAGE', None)
@@ -151,7 +151,7 @@ def invoke(root, *, check_only, claim_key=None, claim_sha=None, raw_bucket=None,
         env.update(S3_RAW_BUCKET=raw_bucket, S3_PROCESSED_BUCKET=processed_bucket,
                    S3_RAW_BUCKET_OWNER=owner, S3_PROCESSED_BUCKET_OWNER=owner)
         command = [sys.executable, '-m', 'data.pipelines.run_monthly_glue_worker',
-                   '--batch-claim-key', claim_key, '--batch-claim-sha256', claim_sha]
+                   '--batch-claim-key', claim_key, '--batch-claim-sha256', claim_sha, '--execution-profile', profile]
     return subprocess.run(command, cwd=root, env=env, shell=False, check=False).returncode
 
 
@@ -173,7 +173,6 @@ def main(argv=None):
         extract(args.worker_bundle, args.worker_bundle_sha256, root, profile=args.profile)
         print('RTMS WORKSPACE EXTRACTED:', root, flush=True)
         return 0
-    require(args.profile == 'pilot' or args.check_only, 'RTMS_LIVE_DISPATCH_NOT_CONNECTED')
     with tempfile.TemporaryDirectory(prefix='escapehome-worker-code-') as folder:
         root = Path(folder).resolve()
         extract(args.worker_bundle, args.worker_bundle_sha256, root, profile=args.profile)

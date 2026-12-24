@@ -53,8 +53,21 @@ def verify_claim(config, policy, target, audit, registry, key, sha):
 
 def run(config, policy, registry, raw, target, audit, key, sha, folder, *,
         verifier=batch.verify_task, executor=batch.execute, publisher=publication.publish,
-        advancer=advance.advance, save):
-    prefix, context, plan = verify_claim(config, policy, target, audit, registry, key, sha)
+        advancer=advance.advance, save, profile='pilot', reviewed_preflight=guard.reviewed_preflight, rtms_runner=None):
+    require(profile in {'pilot', 'rtms'}, 'INVALID_WORKER_PROFILE')
+    reviewed = profile == 'rtms'
+    claim = None
+    if reviewed:
+        require(CLAIM_KEY.fullmatch(key) and re.fullmatch(r'[0-9a-f]{64}',sha), 'INVALID_WORKER_ARGUMENT')
+        claim = audit.read_manifest(target, key)
+        prefix, context, plan, when = guard.verify_reviewed_context(config, policy, claim, key, sha)
+        decision = reviewed_preflight(config, policy, context['baseline'], context['current'], context['checkpoints'],
+                                      registry, raw, target, audit, claim['review'], now=when)
+        require(decision['plan'] == plan and decision['rtms_action'] == claim['rtms_action']
+                and decision['rtms_selection_sha256'] == claim['rtms_selection_sha256']
+                and decision['pending_downstream'] == claim['pending_downstream'], 'REVIEWED_WORKER_PREFLIGHT_CHANGED')
+    else:
+        prefix, context, plan = verify_claim(config, policy, target, audit, registry, key, sha)
     baseline, current, checkpoints = (context[k] for k in ('baseline', 'current', 'checkpoints'))
     # Recheck the exact committed inputs, not a mutable latest pointer.
     for task in plan['ready_tasks']:
@@ -67,6 +80,11 @@ def run(config, policy, registry, raw, target, audit, key, sha, folder, *,
               'glue_claim_key': key, 'glue_claim_sha256': sha, 'plan_sha256': planner.digest(plan),
               'service_eligible': False, 'rds_written': False, 'additional_glue_invocations': 0,
               'global_checkpoint_advanced': False, 'pending_downstream': [t for t in plan['affected_tasks'] if t not in bind.SPECS]}
+    if reviewed:
+        result['pending_downstream'] = claim['pending_downstream']
+        result['execution_profile'] = 'rtms'
+        result['rtms_action'] = claim['rtms_action']
+        result['rtms_selection_sha256'] = claim['rtms_selection_sha256']
     try:
         execution = executor(plan, current, registry, raw, target, audit, folder,
                              save=lambda d: save('execution', d))
@@ -80,6 +98,28 @@ def run(config, policy, registry, raw, target, audit, key, sha, folder, *,
                     all(v == 'TASK_CHECKPOINT_ADVANCED' for v in report['outcomes'].values()))
         result['status'] = ('DIRECT_TASKS_COMPLETED_DOWNSTREAM_PENDING' if result['pending_downstream']
                             else 'DIRECT_TASKS_COMPLETED') if complete else 'PARTIAL_FAILURE_REVIEW_REQUIRED'
+        if reviewed:
+            if claim['rtms_action'] == 'RUN':
+                from data.pipelines import run_rtms_cloud_compute as rtms
+                review = claim['review']; spec = review['rtms']; prior = spec['prior']
+                prior = prior['replay'] if 'replay' in prior else rtms.load_prior_candidate(
+                    target, audit, prior['candidate_key'], prior['candidate_sha256'])
+                # Run the native chain in the same Glue runtime, not a child Glue job.
+                def save_rtms(doc):
+                    save('rtms_compute', doc)
+                    selection = doc.get('stages', {}).get('source_selection')
+                    if selection is not None:
+                        require(planner.digest(selection) == claim['rtms_selection_sha256'], 'RTMS_CLAIM_SELECTION_CHANGED')
+                rtms_result = (rtms_runner or rtms.run)(planner.DATA, config, baseline, current, checkpoints,
+                    prior, spec['end_month'], registry, raw, target, audit, reference_sha=spec['reference_sha256'],
+                    execute=True, reviewer=review['reviewer'], review_ref=review['review_ref'],
+                    store_candidate=True, storage_review_ref=spec['storage_review_ref'], save=save_rtms)
+                require(rtms_result['status'] == rtms.STORED and rtms_result['service_eligible'] is False
+                        and planner.digest(rtms_result['stages']['source_selection']) == claim['rtms_selection_sha256'],
+                        'RTMS_PUBLICATION_NOT_VERIFIED')
+                result['rtms_publication'] = rtms_result['publication']
+            # Keep all native and unsupported downstream tasks pending for independent review.
+            result['status'] = 'REVIEWED_CANDIDATES_COMPLETED_PENDING_REVIEW' if complete else 'PARTIAL_FAILURE_REVIEW_REQUIRED'
     except Exception as exc:
         result.update(status='WORKER_FAILED_REVIEW_REQUIRED', reason=audit.safe_error(exc))
     # Write once, then verify by rereading the checksummed object. No global pointer update.
@@ -96,6 +136,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--batch-claim-key', required=True)
     parser.add_argument('--batch-claim-sha256', required=True)
+    parser.add_argument('--execution-profile', choices=('pilot','rtms'), default='pilot')
     # Glue injects its own arguments. Only the fixed claim arguments affect this worker.
     args, _ = parser.parse_known_args(argv)
     require(CLAIM_KEY.fullmatch(args.batch_claim_key) is not None and
@@ -109,11 +150,12 @@ def main(argv=None):
         folder = Path(directory)
         result = run(config, policy, local.registry(), raw, target, audit,
                      args.batch_claim_key, args.batch_claim_sha256, folder,
-                     save=lambda name, doc: write_json_atomic(folder / (name + '.json'), doc))
+                     save=lambda name, doc: write_json_atomic(folder / (name + '.json'), doc),
+                     profile=args.execution_profile)
         print('WORKER STATUS:', result['status'], flush=True)
         print('PENDING DOWNSTREAM:', result['pending_downstream'], flush=True)
         print('ADDITIONAL GLUE INVOCATIONS: 0\nRDS WRITES: 0', flush=True)
-        return int(result['status'] not in {'DIRECT_TASKS_COMPLETED', 'DIRECT_TASKS_COMPLETED_DOWNSTREAM_PENDING'})
+        return int(result['status'] not in {'DIRECT_TASKS_COMPLETED', 'DIRECT_TASKS_COMPLETED_DOWNSTREAM_PENDING', 'REVIEWED_CANDIDATES_COMPLETED_PENDING_REVIEW'})
 
 
 if __name__ == '__main__':

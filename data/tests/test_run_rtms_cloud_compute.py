@@ -127,7 +127,7 @@ def test_expanded_bundle_is_separate(tmp_path):
     assert set(manifest['files'])==boot.RTMS_FILES
     with pytest.raises(ValueError,match='BUNDLE_FILE_SET_MISMATCH'):
         boot.extract(out,sha,tmp_path/'bad')
-    with pytest.raises(ValueError,match='RTMS_LIVE_DISPATCH_NOT_CONNECTED'):
+    with pytest.raises(ValueError,match='CLAIM_REQUIRED'):
         boot.invoke(tmp_path,check_only=False,profile='rtms')
 
 

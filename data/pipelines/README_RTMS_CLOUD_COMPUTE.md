@@ -7,9 +7,10 @@ It no longer needs the old local rental or assembly output directories to proces
 new RTMS input. The previous successful source-selection receipt is still needed
 as an explicit trusted comparison input, not as a global applied checkpoint.
 
-It is not yet a dispatched Glue job: output and review evidence must survive the
-workspace. The `rtms` packaging profile is intentionally rejected by the existing
-pilot live dispatcher. Do not use a disposable workspace for new processing.
+The standalone compute path does not dispatch Glue. The combined monthly
+RTMS profile now supports a separate reviewed claim; the legacy pilot
+dispatcher remains isolated. Do not use a disposable workspace without the
+explicit aggregate publication and retention review.
 By default there are no collectors, S3 writes, RDS writes, service promotions,
 checkpoint advances, or Glue starts in this entrypoint. An explicit storage
 mode can commit only the verified derived aggregate and metadata to S3.
@@ -110,3 +111,14 @@ adoption, the single monthly dispatcher and scheduler/alerts. No service approva
 or paid job is enabled by this patch. Keep the current 202611 candidate unchanged.
 The validated Docker dependency set can be reused; rebuild the code ZIP from the
 final integration commit before deployment, not for every intermediate change.
+
+## Monthly integration
+
+The RTMS profile now accepts the separately reviewed combined monthly claim via
+`run_monthly_glue_worker` and uses the same shared Glue claim as the direct
+pilot. See `README_MONTHLY_UPDATE.md` for the exact contract and restrictions.
+The old local persistent workspace path still exists. Managed Glue uses a
+disposable workspace and persists only the explicitly reviewed aggregate and
+bounded evidence; complete lineage retention is unresolved. No job is deployed
+by this change. Rebuild the final bundle only once the remaining deployment
+and runtime scope is settled.
