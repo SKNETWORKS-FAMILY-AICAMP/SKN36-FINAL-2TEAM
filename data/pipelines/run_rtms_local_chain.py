@@ -66,7 +66,31 @@ def check_scope(config, baseline, current, plan):
     require(choice['status'] != 'BLOCKED', 'RTMS_RAW_BLOCKED')
     if choice['status'] == 'NO_OBSERVED_CHANGE':
         return False
-    require(set(plan['affected_tasks']) == set(TASKS), 'OTHER_CHANGED_DEPENDENCIES_REQUIRE_SEPARATE_REVIEW')
+    # An unrelated finance/policy change must not block the rental chain.
+    # But every non-RTMS ancestor of the assembly is pinned to the reviewed
+    # reference; a changed ancestor must be handled before assembling rent.
+    graph = config['tasks']
+    chain = set(TASKS)
+    affected = set(plan['affected_tasks'])
+    require(chain <= affected, 'RTMS_AFFECTED_CHAIN_INCOMPLETE')
+    ancestors = set()
+    pending = list(chain)
+    while pending:
+        task = pending.pop()
+        for dep in graph[task]:
+            if not dep.startswith('raw:') and dep not in ancestors:
+                ancestors.add(dep)
+                pending.append(dep)
+    require(not ((ancestors - chain) & affected),
+            'OTHER_CHANGED_DEPENDENCIES_REQUIRE_SEPARATE_REVIEW')
+    # The road export is a pinned direct input of admin_dong_rent_stats,
+    # not a separate task. Reject its change even if the affected task set
+    # is otherwise identical to the RTMS chain.
+    impact = planner.plan(config, baseline, current)
+    other_raw = {dep[4:] for task in chain | ancestors for dep in graph[task]
+                 if dep.startswith('raw:')} - set(replay.SOURCES)
+    require(not (other_raw & set(impact['changed_sources'])),
+            'OTHER_CHANGED_DEPENDENCIES_REQUIRE_SEPARATE_REVIEW')
     return True
 
 

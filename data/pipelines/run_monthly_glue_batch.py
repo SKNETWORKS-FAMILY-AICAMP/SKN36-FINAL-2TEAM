@@ -5,6 +5,7 @@ No automatic Glue retry, RDS write, or service promotion.
 from __future__ import annotations
 
 import argparse
+import re
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -64,11 +65,69 @@ def verify_receipts(target, audit, prefix, config, policy, baseline, current, ch
     return claim, result
 
 
+def validate_deployment(job, expected):
+    """Reject job drift before taking the monthly claim. No AWS mutations.
+
+    `expected` is the independently reviewed deployment contract, not a
+    projection of get_job(). Artifact contents and IAM need separate review.
+    """
+    fields = {'script_uri', 'bundle_uri', 'bundle_sha256', 'wheels_uri',
+              'role', 'raw_bucket', 'processed_bucket', 'owner', 'connections'}
+    require(isinstance(expected, dict) and set(expected) == fields,
+            'TRUSTED_DEPLOYMENT_CONTRACT_REQUIRED')
+    bucket = r'[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]'
+    uri = r's3://' + bucket + r'/[A-Za-z0-9_./-]+'
+    owner = expected['owner']
+    require(isinstance(owner, str) and re.fullmatch(r'\d{12}', owner) and
+            all(isinstance(expected[k], str) and re.fullmatch(bucket, expected[k])
+                for k in ('raw_bucket', 'processed_bucket')) and
+            expected['raw_bucket'] != expected['processed_bucket'], 'DEPLOYMENT_BUCKETS_INVALID')
+    require(isinstance(expected['role'], str) and
+            re.fullmatch(r'arn:aws:iam::' + owner + r':role/[A-Za-z0-9_+=,.@/-]+', expected['role']),
+            'DEPLOYMENT_ROLE_INVALID')
+    for key, extension in (('script_uri', '.py'), ('bundle_uri', '.zip'), ('wheels_uri', '.gluewheels.zip')):
+        value = expected[key]
+        require(isinstance(value, str) and re.fullmatch(uri, value) and value.endswith(extension)
+                and all(part not in ('', '.', '..') for part in value[5:].split('/')),
+                'DEPLOYMENT_ARTIFACT_URI_INVALID')
+    require(isinstance(expected['bundle_sha256'], str) and planner.SHA.fullmatch(expected['bundle_sha256']),
+            'DEPLOYMENT_BUNDLE_SHA_REQUIRED')
+    connections = expected['connections']
+    require(isinstance(connections, list) and bool(connections) and
+            all(isinstance(c, str) and re.fullmatch(r'[A-Za-z0-9_.-]{1,255}', c) for c in connections)
+            and len(set(connections)) == len(connections), 'DEPLOYMENT_CONNECTION_REVIEW_REQUIRED')
+    pinned = {
+        '--job-language': 'python',
+        '--extra-files': expected['bundle_uri'],
+        '--worker-bundle': expected['bundle_uri'].rsplit('/', 1)[-1],
+        '--worker-bundle-sha256': expected['bundle_sha256'],
+        '--additional-python-modules': expected['wheels_uri'],
+        '--python-modules-installer-option': '--no-index',
+        '--raw-bucket': expected['raw_bucket'],
+        '--processed-bucket': expected['processed_bucket'],
+        '--bucket-owner': owner,
+    }
+    # A short pilot cost envelope, with one runtime and no hidden retries.
+    require(job.get('Name') == JOB_NAME and job.get('Command', {}).get('Name') == 'glueetl'
+            and job.get('Command', {}).get('ScriptLocation') == expected['script_uri']
+            and job.get('Command', {}).get('PythonVersion') == '3'
+            and job.get('Role') == expected['role'] and job.get('GlueVersion') == '5.0'
+            and job.get('WorkerType') == 'G.1X' and job.get('NumberOfWorkers') == 2
+            and job.get('Timeout') == 10 and job.get('MaxRetries') == 0
+            and job.get('ExecutionProperty', {}).get('MaxConcurrentRuns') == 1
+            and job.get('JobRunQueuingEnabled', False) is False
+            and job.get('ExecutionClass', 'STANDARD') == 'STANDARD'
+            and sorted(job.get('Connections', {}).get('Connections', [])) == sorted(connections)
+            and job.get('NonOverridableArguments') == pinned
+            and not job.get('DefaultArguments'), 'GLUE_JOB_CONFIGURATION_MISMATCH')
+    return pinned
+
+
 def dispatch(config, policy, baseline, current, checkpoints, registry, raw, target, audit, glue,
-             *, expected_script, now, clock, observer=planner.observe, verifier=batch.verify_task):
+             *, expected_deployment, now, clock, observer=planner.observe, verifier=batch.verify_task):
     """Integration entrypoint for a deployed, reviewed worker; not wired to CLI yet.
 
-    expected_script must come from trusted deployment configuration. IAM must
+    expected_deployment must come from trusted deployment configuration. IAM must
     restrict starts and deletion of claims. A failure never releases a claim.
     """
     decision = build(config, policy, baseline, current, checkpoints, now=now)
@@ -84,11 +143,7 @@ def dispatch(config, policy, baseline, current, checkpoints, registry, raw, targ
     require(live['sources'] == current['sources'], 'LIVE_RAW_OBSERVATION_CHANGED')
     for task in decision['ready_tasks']:
         verifier(task, plan['tasks'][task], live, registry, raw, target, audit)
-    require(isinstance(expected_script, str) and expected_script.startswith('s3://'), 'WORKER_SCRIPT_REQUIRED')
-    job = glue.get_job(JobName=JOB_NAME)['Job']
-    require(job.get('Name') == JOB_NAME and job.get('Command', {}).get('ScriptLocation') == expected_script
-            and job.get('MaxRetries') == 0 and job.get('ExecutionProperty', {}).get('MaxConcurrentRuns') == 1
-            and job.get('JobRunQueuingEnabled', False) is False, 'GLUE_JOB_CONFIGURATION_MISMATCH')
+    validate_deployment(glue.get_job(JobName=JOB_NAME)['Job'], expected_deployment)
     actual = clock()
     require(collection.slot_prefix(actual) == prefix and
             build(config, policy, baseline, current, checkpoints, now=actual)['status'] == decision['status'],

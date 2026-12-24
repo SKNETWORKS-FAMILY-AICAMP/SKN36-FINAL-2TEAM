@@ -57,11 +57,25 @@ def test_invalid_window(mutation):
 
 
 def test_scope(monkeypatch):
+    cfg=json.loads((Path(__file__).resolve().parents[1]/'configs/update_dependencies.json').read_text(encoding='utf-8'))
     monkeypatch.setattr(c.replay,'select',lambda *a:{'status':'READY_FOR_REMOTE_PARTITION_VERIFICATION'})
-    assert c.check_scope({}, {}, {}, {'affected_tasks':list(c.TASKS)})
-    with pytest.raises(ValueError,match='OTHER_CHANGED'): c.check_scope({}, {}, {}, {'affected_tasks':[*c.TASKS,'admin_region_master']})
+    monkeypatch.setattr(c.planner,'plan',lambda *a:{'changed_sources':{}})
+    assert c.check_scope(cfg, {}, {}, {'affected_tasks':list(c.TASKS)})
+    assert c.check_scope(cfg, {}, {}, {'affected_tasks':[*c.TASKS,'base_rate_history','legal_conversion_rules','public_rental_notices','rental_law_snapshot','law_review_corpus']})
+    for task in ('admin_region_master','amenity_dong_feature_quality','transit_facility_features','safety_aggregate_features','crime_district_reference'):
+        with pytest.raises(ValueError,match='OTHER_CHANGED'): c.check_scope(cfg, {}, {}, {'affected_tasks':[*c.TASKS,task]})
+    with pytest.raises(ValueError,match='RTMS_AFFECTED_CHAIN_INCOMPLETE'):
+        c.check_scope(cfg, {}, {}, {'affected_tasks':list(c.TASKS[:-1])})
     monkeypatch.setattr(c.replay,'select',lambda *a:{'status':'NO_OBSERVED_CHANGE'})
-    assert not c.check_scope({}, {}, {}, {})
+    assert not c.check_scope(cfg, {}, {}, {})
+
+
+def test_scope_rejects_changed_direct_reference(monkeypatch):
+    cfg=json.loads((Path(__file__).resolve().parents[1]/'configs/update_dependencies.json').read_text(encoding='utf-8'))
+    monkeypatch.setattr(c.replay,'select',lambda *a:{'status':'READY_FOR_REMOTE_PARTITION_VERIFICATION'})
+    monkeypatch.setattr(c.planner,'plan',lambda *a:{'changed_sources':{'rtms_Apt':{},'detached_road_csv':{}}})
+    with pytest.raises(ValueError,match='OTHER_CHANGED'):
+        c.check_scope(cfg, {}, {}, {'affected_tasks':list(c.TASKS)})
 
 
 @pytest.fixture

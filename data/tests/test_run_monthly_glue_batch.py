@@ -12,14 +12,26 @@ from test_run_monthly_update_collection import Storage
 
 NOW = datetime.fromisoformat('2027-01-01T10:00:00+09:00')
 SCRIPT = 's3://test-assets/worker.py'
+DEPLOYMENT = {'script_uri': SCRIPT, 'bundle_uri': 's3://test-assets/source.zip',
+              'bundle_sha256': 'a'*64, 'wheels_uri': 's3://test-assets/runtime.gluewheels.zip',
+              'role': 'arn:aws:iam::123456789012:role/worker', 'owner': '123456789012',
+              'raw_bucket': 'test-raw', 'processed_bucket': 'test-processed',
+              'connections': ['reviewed-private-connection']}
+PINNED = {'--job-language':'python','--extra-files': DEPLOYMENT['bundle_uri'],
+          '--worker-bundle':'source.zip','--worker-bundle-sha256':DEPLOYMENT['bundle_sha256'],
+          '--additional-python-modules':DEPLOYMENT['wheels_uri'],'--python-modules-installer-option':'--no-index',
+          '--raw-bucket':DEPLOYMENT['raw_bucket'],'--processed-bucket':DEPLOYMENT['processed_bucket'],
+          '--bucket-owner':DEPLOYMENT['owner']}
 
 
 class Glue:
     def __init__(self):
         self.calls = []
         self.meta = SimpleNamespace(config=SimpleNamespace(retries={'total_max_attempts': 1}))
-        self.job = {'Name': g.JOB_NAME, 'Command': {'ScriptLocation': SCRIPT}, 'MaxRetries': 0,
-                    'ExecutionProperty': {'MaxConcurrentRuns': 1}, 'JobRunQueuingEnabled': False}
+        self.job = {'Name': g.JOB_NAME, 'Command': {'ScriptLocation': SCRIPT,'Name':'glueetl','PythonVersion':'3'},
+                    'MaxRetries': 0, 'ExecutionProperty': {'MaxConcurrentRuns': 1}, 'JobRunQueuingEnabled': False,
+                    'Role':DEPLOYMENT['role'],'GlueVersion':'5.0','WorkerType':'G.1X','NumberOfWorkers':2,'Timeout':10,
+                    'Connections':{'Connections':DEPLOYMENT['connections'][:]}, 'NonOverridableArguments':deepcopy(PINNED)}
 
     def get_job(self, **kwargs):
         return {'Job': self.job}
@@ -58,7 +70,7 @@ def setup_case(changed=None):
 
 
 def submit(case, **kwargs):
-    defaults = dict(expected_script=SCRIPT, now=NOW, clock=lambda: NOW,
+    defaults = dict(expected_deployment=deepcopy(DEPLOYMENT), now=NOW, clock=lambda: NOW,
                     observer=lambda *a, **k: case[3], verifier=lambda *a: None)
     defaults.update(kwargs)
     return g.dispatch(*case, **defaults)
@@ -146,3 +158,24 @@ def test_uncertain_start_consumes_slot():
     with pytest.raises(ValueError, match='MONTHLY_SLOT_ALREADY_CLAIMED'):
         submit(case)
     assert len(case[9].calls) == 1
+
+
+@pytest.mark.parametrize('field,value', [('GlueVersion','4.0'),('NumberOfWorkers',10),('Timeout',60),
+    ('WorkerType','G.2X'),('Role','another-role'),('Connections',{}),('DefaultArguments',{'--extra-py-files':'s3://bad/code.zip'})])
+def test_deployment_drift_blocks(field,value):
+    case=setup_case(); case[9].job[field]=value
+    with pytest.raises(ValueError,match='GLUE_JOB_CONFIGURATION_MISMATCH'): submit(case)
+    assert len(case[7].objects)==2 and not case[9].calls
+
+
+@pytest.mark.parametrize('arg', list(PINNED))
+def test_immutable_arg_missing_blocks(arg):
+    case=setup_case(); case[9].job['NonOverridableArguments'].pop(arg)
+    with pytest.raises(ValueError,match='GLUE_JOB_CONFIGURATION_MISMATCH'): submit(case)
+    assert not case[9].calls and len(case[7].objects)==2
+
+
+def test_no_trusted_contract_blocks():
+    case=setup_case()
+    with pytest.raises(ValueError,match='TRUSTED_DEPLOYMENT_CONTRACT_REQUIRED'): submit(case,expected_deployment={})
+    assert not case[9].calls
