@@ -1,0 +1,13 @@
+# #124 — Collection schedule policy and offline planning
+
+Python 3.12+. `update_schedule.json` covers all 40 raw source groups in the current impact graph. All 40 source groups are reviewed on a single monthly batch; the review cadence is an internal interval, not verified upstream publication dates, and do not enable any automatic collectors. Only `bok_base_rate` and `public_rental_notices` are pilot schedule candidates because their direct preparation and candidate checkpoint adapters exist. All other sources remain manual review regardless of their suggested cadence, including RTMS until its regional downstream adapters are bound. Restricted lighting/GTFS/raw safety inputs are not introduced.
+
+The configurable monthly pilot window defaults to day 1 at 06:00 KST (`monthly_day`, `monthly_time`). Only that calendar day after the cutoff is eligible; no automatic catch-up. A deterministic source/month slot identifies a potential collection attempt, not a completed attempt. Outside the monthly window, neither source is proposed. During the window, a source is proposed only if the existing direct-task plan says its input is unchanged. Pending new inputs, blocked checkpoints and missing current observations prevent further collection proposals. A stale saved observation is not a live authorization; the runner must recapture and revalidate source status, approval, and exact input/checkpoint identities before dispatch.
+
+```powershell
+python -m data.pipelines.plan_collection_schedule --baseline $obs --current $obs --checkpoints $cp
+```
+
+`--as-of 2026-12-01T10:00:00+09:00` simulates a specified timestamp. A plan is written under `data/storage/.runs/collection_schedule/<run>/schedule_plan.json`. No AWS connection, collectors, Glue, RDS, S3 writes or service approval. No scheduler is deployed. Two proposed sources form one prospective collection batch, not two Glue jobs. The next monthly window is strictly after the current instant. No past months are replayed. A future deployed scheduler should use one monthly dispatch only, with a durable shared batch receipt and a cap of one Glue invocation per monthly batch; no Glue invocation when unchanged.
+
+Before actual scheduling: add a durable per-slot attempt/receipt and distributed concurrency guard; run approved existing collectors outside Glue, recapture the verified raw observation, compare exact content, and group any executable changes into one Glue job. An unchanged snapshot must result in zero Glue calls. Do not silently advance checkpoints for unsupported descendants (including legal conversion after base-rate updates). The plan itself must never act as an execution receipt.

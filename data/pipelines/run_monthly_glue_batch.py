@@ -1,0 +1,145 @@
+"""Monthly Glue dispatch guard. CLI is offline only until the worker is deployed.
+One shared S3 claim per KST month. An ambiguous submission consumes the slot.
+No automatic Glue retry, RDS write, or service promotion.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
+
+from data.pipelines import (
+    plan_update_batch as planner, run_update_batch as batch,
+    plan_collection_schedule as schedule, run_monthly_update_collection as collection,
+)
+
+require = planner.require
+JOB_NAME = 'escapehome-monthly-update'
+
+
+def build(config, policy, baseline, current, checkpoints, *, now):
+    day, cutoff = schedule.validate(config, policy)
+    require(now.utcoffset() is not None, 'TIMEZONE_REQUIRED')
+    now = now.astimezone(schedule.KST)
+    plan = batch.build(config, baseline, current, checkpoints)
+    ready = plan['ready_tasks']
+    blocked = [t for t in schedule.PILOT.values() if plan['tasks'][t]['status'] == 'BLOCKED']
+    pending = [t for t in plan['affected_tasks'] if t not in ready]
+    window = now.day == day and now.time() >= cutoff
+    status = ('PILOT_INPUT_REVIEW_REQUIRED' if blocked else
+              'NO_READY_TASKS' if not ready else
+              'OUTSIDE_MONTHLY_WINDOW' if not window else 'PILOT_DISPATCH_REVIEW_REQUIRED')
+    return {'status': status, 'month': now.strftime('%Y-%m'), 'ready_tasks': ready,
+            'pending_downstream': pending, 'blocked_pilot_tasks': blocked,
+            'proposed_glue_invocations': int(status == 'PILOT_DISPATCH_REVIEW_REQUIRED'),
+            'glue_invocations': 0, 's3_written': False, 'rds_written': False,
+            'service_eligible': False, 'plan': plan}
+
+
+def verify_receipts(target, audit, prefix, config, policy, baseline, current, checkpoints, plan, registry):
+    claim_key = prefix + '/collection_claim.json'
+    claim = audit.read_manifest(target, claim_key)
+    result = audit.read_manifest(target, prefix + '/collection_result.json')
+    require(claim.get('version') == 1 and claim.get('scope') == 'MONTHLY_PILOT_COLLECTION_CLAIM'
+            and claim.get('month') == prefix.split('/')[-1]
+            and claim.get('schedule_sha256') == planner.digest(policy)
+            and claim.get('baseline_sha256') == planner.digest(baseline)
+            and claim.get('checkpoint_sha256') == planner.digest(checkpoints)
+            and claim.get('sources') == sorted(schedule.PILOT)
+            and claim.get('service_eligible') is False, 'COLLECTION_CLAIM_MISMATCH')
+    require(result.get('version') == 1 and result.get('scope') == 'MONTHLY_PILOT_COLLECTION_RESULT'
+            and result.get('claim_key') == claim_key and result.get('claim_sha256') == planner.digest(claim)
+            and result.get('status') == 'COLLECTION_VERIFIED' and result.get('verification_error') is None
+            and result.get('observation_sha256') == planner.digest(current)
+            and result.get('glue_invocations') == 0 and result.get('rds_written') is False
+            and result.get('service_eligible') is False
+            and set(result.get('results', {})) == set(schedule.PILOT), 'COLLECTION_RESULT_MISMATCH')
+    for source, task in schedule.PILOT.items():
+        row = result['results'][source]
+        fp, key = batch.select_latest(current['sources'][source], registry[source]['domain'], source)
+        expected = 'RAW_VERIFIED_CHANGED' if task in plan['ready_tasks'] else 'RAW_VERIFIED_UNCHANGED'
+        require(row.get('status') == expected and row.get('raw_manifest_key') == key
+                and row.get('fingerprint') == fp, 'COLLECTION_SOURCE_MISMATCH')
+    return claim, result
+
+
+def dispatch(config, policy, baseline, current, checkpoints, registry, raw, target, audit, glue,
+             *, expected_script, now, clock, observer=planner.observe, verifier=batch.verify_task):
+    """Integration entrypoint for a deployed, reviewed worker; not wired to CLI yet.
+
+    expected_script must come from trusted deployment configuration. IAM must
+    restrict starts and deletion of claims. A failure never releases a claim.
+    """
+    decision = build(config, policy, baseline, current, checkpoints, now=now)
+    if decision['status'] != 'PILOT_DISPATCH_REVIEW_REQUIRED':
+        return decision
+    prefix = collection.slot_prefix(now)
+    plan = decision['plan']
+    claim, receipt = verify_receipts(target, audit, prefix, config, policy, baseline, current,
+                                     checkpoints, plan, registry)
+    # Fresh observation timestamps differ; compare the source identities, not time.
+    live = observer(config, registry, raw, audit, now=clock().isoformat())
+    planner.validate_observation(config, live)
+    require(live['sources'] == current['sources'], 'LIVE_RAW_OBSERVATION_CHANGED')
+    for task in decision['ready_tasks']:
+        verifier(task, plan['tasks'][task], live, registry, raw, target, audit)
+    require(isinstance(expected_script, str) and expected_script.startswith('s3://'), 'WORKER_SCRIPT_REQUIRED')
+    job = glue.get_job(JobName=JOB_NAME)['Job']
+    require(job.get('Name') == JOB_NAME and job.get('Command', {}).get('ScriptLocation') == expected_script
+            and job.get('MaxRetries') == 0 and job.get('ExecutionProperty', {}).get('MaxConcurrentRuns') == 1
+            and job.get('JobRunQueuingEnabled', False) is False, 'GLUE_JOB_CONFIGURATION_MISMATCH')
+    actual = clock()
+    require(collection.slot_prefix(actual) == prefix and
+            build(config, policy, baseline, current, checkpoints, now=actual)['status'] == decision['status'],
+            'MONTHLY_WINDOW_CHANGED')
+    key = prefix + '/glue_claim.json'
+    doc = {'version': 1, 'scope': 'MONTHLY_PILOT_GLUE_CLAIM', 'claim_id': uuid4().hex,
+           'month': decision['month'], 'created_at': actual.isoformat(), 'job_name': JOB_NAME,
+           'collection_claim_sha256': planner.digest(claim), 'collection_result_sha256': planner.digest(receipt),
+           'plan_sha256': planner.digest(plan), 'tasks': [plan['tasks'][t] for t in decision['ready_tasks']],
+           'pending_downstream': decision['pending_downstream'], 'service_eligible': False,
+           'rds_written': False,
+           'context': {'baseline': baseline, 'current': current, 'checkpoints': checkpoints}}
+    # Exactly one API attempt; no retry here. Caller must configure botocore
+    # total_max_attempts=1 on the Glue client (also for ambiguous network failures).
+    retry = getattr(getattr(glue, 'meta', None), 'config', None)
+    require(retry is not None and retry.retries.get('total_max_attempts') == 1,
+            'GLUE_CLIENT_RETRIES_MUST_BE_DISABLED')
+    collection.put_once(target, key, doc)
+    result = {'version': 1, 'scope': 'MONTHLY_PILOT_GLUE_SUBMISSION', 'claim_key': key,
+              'claim_sha256': planner.digest(doc), 'job_name': JOB_NAME, 'service_eligible': False,
+              'rds_written': False, 'submission_attempts': 1}
+    try:
+        response = glue.start_job_run(JobName=JOB_NAME, JobRunQueuingEnabled=False,
+                                     Arguments={'--batch-claim-key': key, '--batch-claim-sha256': planner.digest(doc)})
+        run_id = response.get('JobRunId')
+        require(isinstance(run_id, str) and bool(run_id), 'GLUE_RUN_ID_MISSING')
+        result.update(status='GLUE_SUBMITTED_NOT_COMPLETED', job_run_id=run_id, glue_invocations=1)
+    except Exception:
+        result.update(status='SUBMISSION_UNCONFIRMED_REVIEW_REQUIRED', glue_invocations=None)
+    # A failed receipt write also leaves the claim intact. No automatic re-submit.
+    collection.put_once(target, prefix + '/glue_result.json', result)
+    return result
+
+
+def main(argv=None):
+    from data.common.manifest import read_json
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--data-root', type=Path, default=planner.DATA)
+    for name in ('baseline', 'current', 'checkpoints'):
+        p.add_argument('--' + name, type=Path, required=True)
+    a = p.parse_args(argv)
+    config = read_json(a.data_root / 'configs/update_dependencies.json')
+    policy = read_json(a.data_root / 'configs/update_schedule.json')
+    result = build(config, policy, *map(read_json, (a.baseline, a.current, a.checkpoints)), now=datetime.now(schedule.KST))
+    print('GLUE GUARD:', result['status'])
+    print('READY TASKS:', len(result['ready_tasks']))
+    print('PENDING DOWNSTREAM:', result['pending_downstream'])
+    print('PROPOSED GLUE INVOCATIONS:', result['proposed_glue_invocations'])
+    print('LIVE DISPATCH ENABLED: False\nGLUE INVOCATIONS: 0\nS3 WRITES: 0\nRDS WRITES: 0')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

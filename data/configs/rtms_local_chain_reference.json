@@ -1,0 +1,20 @@
+{
+  "enrichment_run": "20261224T131522_4555",
+  "parcel_run": "20261224T133256_9e5a",
+  "regional_run": "20261224T135150_db23",
+  "admin_run": "20261224T141002_bd98",
+  "assembly_run": "20261224T141518_8600",
+  "parcel_parameters": {
+    "annex_run": "building_annex_202610",
+    "building_run": "nav82_20261220_201336_repeat",
+    "region_run": "region79_20261219_211606_first_repeat",
+    "sgis_run": null,
+    "spatial_run": null
+  },
+  "admin_parameters": {
+    "region_run": "region79_20261219_211606_first_repeat",
+    "sgis_run": "sgis81_20261222_103039_release_repeat",
+    "building_run": "nav82_20261220_201336_repeat",
+    "road_csv": "storage/raw/전월세_실거래가/서울_단독다가구(전월세)_실거래가_202511_202610.csv"
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "scope": "PROPOSED_COLLECTION_REVIEW_SCHEDULE_NOT_PROVIDER_PUBLICATION_OR_DEPLOYMENT",
+  "timezone": "Asia/Seoul",
+  "sources": {
+    "administrative_code_bundle": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "amenity_other_local": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "bok_base_rate": {
+      "mode": "pilot_plan_only",
+      "review_cadence": "monthly"
+    },
+    "brokerage_laws": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "brokerage_tables": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "building_basic": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "building_private_common_area": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "building_title": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "bus_stops": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "crime_city_local": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "crime_stats": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "culture_artgallery": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "culture_hall": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "culture_library": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "culture_museum": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "culture_performingplace": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "detached_road_csv": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "legal_conversion_articles": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "legal_dong_codes": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "medical_package": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "navigation_db": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "police_reference_local": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "prevention_official_pdfs": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "public_rental_notices": {
+      "mode": "pilot_plan_only",
+      "review_cadence": "monthly"
+    },
+    "region_csv": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "rental_documents": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "rental_guidelines": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "rental_laws": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "rtms_Apt": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "rtms_Offi": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "rtms_RH": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "rtms_SH": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "safety_aggregate_local": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "seoul_bus_routes": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "seoul_subway_coordinates": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "sgis_boundaries": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "standard_contracts": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "stores_package": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "subway_stations": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    },
+    "transit_reference_local": {
+      "mode": "manual_review",
+      "review_cadence": "monthly"
+    }
+  },
+  "monthly_day": 1,
+  "monthly_time": "06:00"
+}
