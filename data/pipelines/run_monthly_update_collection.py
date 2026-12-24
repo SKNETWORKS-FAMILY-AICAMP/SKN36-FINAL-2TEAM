@@ -12,7 +12,8 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime
+import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -43,7 +44,7 @@ def slot_prefix(now):
 
 def put_once(storage, key, document):
     """A 412 or ambiguous network error must NEVER authorize collection."""
-    require(re.fullmatch(r'control/update_batches/monthly/\d{4}-(0[1-9]|1[0-2])/(collection_claim|collection_result|glue_claim|glue_result|worker_claim|worker_result)\.json', key),
+    require(re.fullmatch(r'control/update_batches/monthly/\d{4}-(0[1-9]|1[0-2])/(collection_claim|collection_result|review_collection_claim|review_collection_result|glue_claim|glue_result|worker_claim|worker_result)\.json', key),
             'INVALID_CONTROL_KEY')
     payload = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
     require(0 < len(payload) <= 8 * 1024 * 1024, 'CONTROL_DOCUMENT_TOO_LARGE')
@@ -139,6 +140,154 @@ def execute(config, policy, baseline, current, checkpoints, registry, raw, targe
               'glue_invocations': 0, 'rds_written': False, 'service_eligible': False}
     put_once(target, result_key, result)
     return result, latest
+
+
+# The reviewed-source batch is separate from the existing two-source pilot.
+# No provider collection or ETL is implied by the inventory alone.
+REVIEWED_COLLECTORS = {
+    **{n: ('data.pipelines.run_raw_pipeline', 'collect') for n in
+       ('brokerage_laws', 'legal_conversion_articles')},
+    **{n: ('data.pipelines.run_snapshot_collectors', 'collect') for n in
+       ('rental_laws', 'culture_artgallery', 'culture_hall', 'culture_library',
+        'culture_museum', 'culture_performingplace', 'rtms_Apt', 'rtms_RH',
+        'rtms_SH', 'rtms_Offi')},
+    **{n: ('data.pipelines.run_file_downloads', 'file_download') for n in
+       ('crime_stats', 'bus_stops', 'stores_package', 'medical_package', 'legal_dong_codes')},
+}
+
+
+def reviewed_plan(config, policy, current, registry, now, *, selected=None, allow_large=False):
+    day, cutoff = schedule.validate(config, policy)
+    planner.validate_observation(config, current)
+    require(now.utcoffset() is not None, 'TIMEZONE_REQUIRED')
+    when = now.astimezone(schedule.KST)
+    window = when.day == day and when.time() >= cutoff
+    names = sorted(REVIEWED_COLLECTORS if selected is None else selected)
+    require(bool(names) and len(names) == len(set(names)) and set(names) <= set(REVIEWED_COLLECTORS)
+            and set(names) <= set(policy['sources']), 'UNSUPPORTED_REVIEWED_SOURCE')
+    rows = {}
+    for name in names:
+        src = registry.get(name, {})
+        obs = current['sources'][name]
+        status = 'READY_FOR_REVIEWED_COLLECTION'
+        if src.get('storage_policy') != 'allowed' or not isinstance(src.get('approval_ref'), str) or not src['approval_ref'].strip():
+            status = 'SOURCE_STORAGE_REVIEW_REQUIRED'
+        elif obs['status'] not in {'OBSERVED', 'RAW_MISSING'}:
+            status = 'RAW_OBSERVATION_REVIEW_REQUIRED'
+        elif src.get('large') and not allow_large:
+            status = 'LARGE_DOWNLOAD_REVIEW_REQUIRED'
+        elif obs['status'] == 'OBSERVED':
+            try:
+                stamps = [datetime.strptime(batch.raw_stamp(k, src['domain'], name), '%Y%m%dT%H%M%SZ')
+                          .replace(tzinfo=timezone.utc).astimezone(schedule.KST)
+                          for keys in obs['snapshots'].values() for k in keys]
+                if any(t > when for t in stamps):
+                    status = 'RAW_OBSERVATION_REVIEW_REQUIRED'
+                elif any(t.strftime('%Y-%m') == when.strftime('%Y-%m') for t in stamps):
+                    status = 'MONTHLY_SNAPSHOT_ALREADY_OBSERVED'
+            except (ValueError, KeyError, TypeError):
+                status = 'RAW_OBSERVATION_REVIEW_REQUIRED'
+        if status == 'READY_FOR_REVIEWED_COLLECTION' and not window:
+            status = 'OUTSIDE_MONTHLY_WINDOW'
+        rows[name] = {'status': status, 'observation_status': obs['status'],
+                      'collector': REVIEWED_COLLECTORS[name][0], 'large': bool(src.get('large'))}
+    return {'scope': 'REVIEWED_SOURCE_COLLECTION_NOT_ETL_OR_SERVICE_RELEASE',
+            'month': when.strftime('%Y-%m'), 'sources': rows,
+            'ready_sources': [n for n,r in rows.items() if r['status'] == 'READY_FOR_REVIEWED_COLLECTION'],
+            'manual_only_sources': sorted(set(policy['sources']) - set(REVIEWED_COLLECTORS) - set(PILOT)),
+            'glue_invocations': 0, 'rds_written': False, 's3_written': False, 'service_eligible': False}
+
+
+def collect_reviewed_source(source, repo, *, allow_large=False):
+    require(source in REVIEWED_COLLECTORS, 'UNSUPPORTED_REVIEWED_SOURCE')
+    module, mode = REVIEWED_COLLECTORS[source]
+    with tempfile.TemporaryDirectory(prefix='eh-reviewed-collect-') as folder:
+        command = [sys.executable, '-m', module, 'collect', '--dataset', source]
+        if mode == 'file_download':
+            command += ['--report', str(Path(folder) / 'report.json')]
+            if allow_large:
+                command.append('--allow-large')
+        # A timed-out subprocess may have written raw data; do not retry automatically.
+        outcome = subprocess.run(command, cwd=repo, check=False, shell=False, timeout=3700,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        require(outcome.returncode == 0, 'COLLECTOR_EXIT_FAILED')
+
+
+def execute_reviewed(config, policy, registry, raw, target, audit, *, repo, clock,
+                     reviewer, review_ref, selected=None, allow_large=False,
+                     observer=planner.observe, collector=collect_reviewed_source):
+    require(isinstance(reviewer, str) and 0 < len(reviewer.strip()) <= 100 and
+            isinstance(review_ref, str) and 0 < len(review_ref.strip()) <= 500,
+            'EXPLICIT_MONTHLY_SOURCE_REVIEW_REQUIRED')
+    now = clock()
+    day, cutoff = schedule.validate(config, policy)
+    require(now.utcoffset() is not None, 'TIMEZONE_REQUIRED')
+    when = now.astimezone(schedule.KST)
+    require(when.day == day and when.time() >= cutoff, 'OUTSIDE_MONTHLY_WINDOW')
+    before = observer(config, registry, raw, audit, now=now.isoformat())
+    actual = clock()
+    require(slot_prefix(actual) == slot_prefix(now), 'MONTHLY_WINDOW_CHANGED')
+    plan = reviewed_plan(config, policy, before, registry, actual, selected=selected, allow_large=allow_large)
+    ready = plan['ready_sources']
+    if not ready:
+        return dict(plan, status='NO_REVIEWED_SOURCES_READY'), before
+    prefix = slot_prefix(actual)
+    claim_key = prefix + '/review_collection_claim.json'
+    claim = {'version': 1, 'scope': 'MONTHLY_REVIEWED_SOURCE_CLAIM', 'month': plan['month'],
+             'created_at': actual.isoformat(), 'schedule_sha256': planner.digest(policy),
+             'observation_sha256': planner.digest(before), 'sources': ready,
+             'reviewer': reviewer.strip(), 'review_ref': review_ref.strip(),
+             'allow_large': allow_large, 'service_eligible': False}
+    put_once(target, claim_key, claim)
+    outcomes = {}
+    for name in ready:
+        try:
+            require(slot_prefix(clock()) == prefix, 'MONTHLY_WINDOW_CHANGED')
+            collector(name, repo, allow_large=allow_large)
+            outcomes[name] = {'status': 'COLLECTOR_EXIT_SUCCESS_NOT_YET_VERIFIED'}
+        except Exception as exc:
+            outcomes[name] = {'status': 'FAILED_REVIEW_REQUIRED', 'reason': audit.safe_error(exc)}
+    after = None
+    error = None
+    try:
+        after = observer(config, registry, raw, audit, now=clock().isoformat())
+        planner.validate_observation(config, after)
+        for name in ready:
+            if outcomes[name]['status'] != 'COLLECTOR_EXIT_SUCCESS_NOT_YET_VERIFIED':
+                continue
+            try:
+                old, new = before['sources'][name]['snapshots'], after['sources'][name]['snapshots']
+                require(after['sources'][name]['status'] == 'OBSERVED' and
+                        all(set(keys) <= set(new.get(fp, [])) for fp, keys in old.items()),
+                        'RAW_HISTORY_CHANGED')
+                old_keys = {k for keys in old.values() for k in keys}
+                new_keys = {k for keys in new.values() for k in keys} - old_keys
+                require(len(new_keys) == 1, 'NEW_RAW_MANIFEST_NOT_VERIFIED')
+                fp, key = batch.select_latest(after['sources'][name], registry[name]['domain'], name)
+                require(key in new_keys, 'NEW_RAW_NOT_LATEST')
+                stamp = datetime.strptime(batch.raw_stamp(key, registry[name]['domain'], name), '%Y%m%dT%H%M%SZ').replace(tzinfo=timezone.utc)
+                require(slot_prefix(stamp) == prefix and actual.replace(microsecond=0) <= stamp <= clock(), 'NEW_RAW_OUTSIDE_COLLECTION_SLOT')
+                manifest = audit.read_manifest(raw, key)
+                require(manifest.get('dataset_id') == name and manifest.get('run_id') == key.split('/')[-2]
+                        and manifest.get('status') == 'RAW_STORED' and manifest.get('service_eligible') is False
+                        and manifest.get('mode') == REVIEWED_COLLECTORS[name][1]
+                        and manifest.get('storage_approval_ref') == registry[name]['approval_ref']
+                        and planner.fingerprint(manifest['files']) == fp, 'COLLECTED_RAW_IDENTITY_MISMATCH')
+                previous_fp = batch.select_latest(before['sources'][name], registry[name]['domain'], name)[0] if old else None
+                status = ('RAW_INITIAL_SNAPSHOT_VERIFIED_REVIEW_REQUIRED' if previous_fp is None else
+                          'RAW_VERIFIED_UNCHANGED' if previous_fp == fp else 'RAW_VERIFIED_CHANGED')
+                outcomes[name] = {'status': status, 'raw_manifest_key': key, 'fingerprint': fp}
+            except Exception as exc:
+                outcomes[name] = {'status': 'FAILED_REVIEW_REQUIRED', 'reason': audit.safe_error(exc)}
+    except Exception as exc:
+        error = audit.safe_error(exc)
+    success = error is None and all(r['status'].startswith(('RAW_INITIAL_', 'RAW_VERIFIED_')) for r in outcomes.values())
+    result = dict(plan, status='REVIEWED_COLLECTION_VERIFIED_PENDING_ETL' if success else 'REVIEWED_COLLECTION_REVIEW_REQUIRED',
+                  claim_key=claim_key, claim_sha256=planner.digest(claim), results=outcomes,
+                  observation_sha256=planner.digest(after) if after else None, verification_error=error,
+                  s3_written=True)
+    put_once(target, prefix + '/review_collection_result.json', result)
+    return result, after
 
 
 def main(argv=None):

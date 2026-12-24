@@ -137,8 +137,16 @@ def main(argv=None):
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--execute-pilot', action='store_true')
     mode.add_argument('--adopt-month')
+    mode.add_argument('--review-sources', action='store_true', help='Offline reviewed-source collection plan')
+    mode.add_argument('--collect-reviewed', action='store_true', help='Explicit monthly reviewed-source collection, no Glue')
+    p.add_argument('--source', action='append', help='Select reviewed source; repeat for a group')
+    p.add_argument('--allow-large', action='store_true')
+    p.add_argument('--reviewed-by', default='')
+    p.add_argument('--review-ref', default='')
     p.add_argument('--deployment', type=Path, help='Reviewed existing deployment contract, required for explicit pilot')
     a = p.parse_args(argv)
+    if (a.source or a.allow_large or a.reviewed_by or a.review_ref) and not (a.review_sources or a.collect_reviewed):
+        p.error('Reviewed source options require --review-sources or --collect-reviewed')
     if a.execute_pilot and not a.deployment:
         p.error('--execute-pilot requires --deployment')
     root = planner.DATA
@@ -151,7 +159,36 @@ def main(argv=None):
         write_json_atomic(folder / (name + '.json'), doc)
     plan = overview(config, policy, baseline, current, checkpoints, now=clock())
     save('overview', plan)
-    if not a.execute_pilot and not a.adopt_month:
+    if a.review_sources or a.collect_reviewed:
+        from data.pipelines import run_local_backfill as local
+        registry = local.registry()
+        result = collection.reviewed_plan(config, policy, current, registry, clock(),
+                                          selected=a.source, allow_large=a.allow_large)
+        if a.collect_reviewed:
+            from dotenv import load_dotenv
+            from data.pipelines import run_processed_etl as etl, audit_raw_backfill as audit
+            try:
+                now = clock().astimezone(schedule.KST)
+                day, cutoff = schedule.validate(config, policy)
+                require(now.day == day and now.time() >= cutoff, 'OUTSIDE_MONTHLY_WINDOW')
+                load_dotenv(root.parent / '.env', override=False)
+                raw = local.storage_client()
+                target = etl.processed_client(raw)
+                result, post = collection.execute_reviewed(
+                    config, policy, registry, raw, target, audit, repo=root.parent, clock=clock,
+                    reviewer=a.reviewed_by, review_ref=a.review_ref, selected=a.source, allow_large=a.allow_large)
+                if post is not None:
+                    save('post_collection_observation', post)
+            except Exception as exc:
+                result = dict(result, status='BLOCKED_OR_UNCONFIRMED_REVIEW_REQUIRED',
+                              reason=audit.safe_error(exc), s3_written=None)
+        else:
+            result['status'] = 'REVIEWED_SOURCE_COLLECTION_PLAN_ONLY'
+        for name, row in result['sources'].items():
+            print(f"{name} | {row['status']}")
+        print('REVIEWED COLLECTOR ADAPTERS:', len(collection.REVIEWED_COLLECTORS))
+        print('OTHER MANUAL-ONLY SOURCES:', len(result['manual_only_sources']))
+    elif not a.execute_pilot and not a.adopt_month:
         result = plan
     else:
         from dotenv import load_dotenv
@@ -186,6 +223,8 @@ def main(argv=None):
     print('GLUE INVOCATIONS:', result.get('glue_invocations'))
     print('RDS WRITES: 0\nSERVICE ELIGIBLE: False')
     print('REPORT:', folder / 'report.json')
+    if a.collect_reviewed:
+        return int(result['status'] not in {'REVIEWED_COLLECTION_VERIFIED_PENDING_ETL', 'NO_REVIEWED_SOURCES_READY'})
     if a.execute_pilot:
         return int(result['status'] not in {'GLUE_SUBMITTED_NOT_COMPLETED', 'NO_READY_TASKS'})
     return int(result['status'] == 'BLOCKED_OR_UNCONFIRMED_REVIEW_REQUIRED')
