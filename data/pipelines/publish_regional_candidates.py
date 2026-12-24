@@ -120,6 +120,62 @@ def publish_one(target, row, assembly, assembly_sha, review, *, path, verify_rem
             'processed_manifest_key': key, 'service_eligible': False}
 
 
+STORED = 'PROCESSED_CANDIDATE_STORED'
+REUSED = 'PROCESSED_CANDIDATE_REUSED'
+
+
+def table_identity(row):
+    return (row['dataset_id'], row['domain'], Path(row['path']).name,
+            row['sha256'], row['bytes'], row['rows'], row.get('columns'), tuple(row['key']))
+
+
+def reuse_plan(rows, previous, load_assembly):
+    """Compare exact table bytes and reconstruct prior immutable remote references.
+
+    A reused table keeps its original manifest and source binding. It does not
+    acquire new provenance, storage approval, or service eligibility.
+    """
+    require(previous.get('service_eligible') is False and previous.get('rds_written') is False
+            and previous.get('glue_invocations') == 0, 'INVALID_PREVIOUS_STORAGE_REPORT')
+    old, old_sha = load_assembly(previous['assembly_run_id'])
+    require(old_sha == previous['assembly_sha256'], 'PREVIOUS_ASSEMBLY_HASH_MISMATCH')
+    old_rows = {r['dataset_id']: r for r in snapshot_plan(old, old['run_id'], include_safety_aggregates=True)}
+    results = previous['results']
+    require(isinstance(results, list) and len(results) == len(TABLES)
+            and {r['dataset_id'] for r in results} == set(TABLES)
+            and all(r.get('storage_status') in {STORED, REUSED} and r.get('service_eligible') is False
+                    for r in results), 'PREVIOUS_STORAGE_INCOMPLETE')
+    by_name = {r['dataset_id']: r for r in results}
+    reused = {}
+    for row in rows:
+        name = row['dataset_id']
+        if table_identity(row) != table_identity(old_rows[name]):
+            continue
+        prior = by_name[name]
+        if prior['storage_status'] == STORED:
+            origin, origin_sha, review = old, old_sha, previous['storage_review']
+        else:
+            origin, origin_sha = load_assembly(prior['origin_assembly_run_id'])
+            require(origin_sha == prior['origin_assembly_sha256'], 'REUSE_ORIGIN_HASH_MISMATCH')
+            review = prior['origin_storage_review']
+        require(isinstance(review, dict) and review == review_attestation(
+            review.get('reviewed_by'), review.get('review_ref'),
+            review.get('underlying_source_and_derivative_storage_review_attested')),
+            'INVALID_PREVIOUS_STORAGE_REVIEW')
+        origin_rows = {r['dataset_id']: r for r in snapshot_plan(origin, origin['run_id'], include_safety_aggregates=True)}
+        origin_row = origin_rows[name]
+        require(table_identity(origin_row) == table_identity(row), 'REUSE_TABLE_IDENTITY_MISMATCH')
+        key, document = candidate_document(origin_row, origin, origin_sha, review)
+        require(prior['processed_manifest_key'] == key, 'REUSE_MANIFEST_KEY_MISMATCH')
+        reused[name] = (key, document, {
+            'dataset_id': name, 'storage_status': REUSED, 'processed_manifest_key': key,
+            'origin_assembly_run_id': origin['run_id'], 'origin_assembly_sha256': origin_sha,
+            'origin_storage_review': review, 'reuse_scope': 'EXACT_TABLE_BYTES_NOT_NEW_SOURCE_BINDING',
+            'service_eligible': False,
+        })
+    return reused
+
+
 def main(argv=None):
     from data.common.manifest import file_entry, new_run_id, now_kst, read_json, write_json_atomic
     from data.common.promotion import safe, verify
@@ -128,6 +184,7 @@ def main(argv=None):
     parser.add_argument('--assembly-run', required=True)
     parser.add_argument('--data-root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--store-candidates', action='store_true')
+    parser.add_argument('--previous-storage-report', type=Path, help='Reuse exact unchanged tables from a complete prior regional storage receipt')
     parser.add_argument('--confirm-private-s3', action='store_true', help='Attest actual review of underlying sources and exact derived snapshots for private S3')
     parser.add_argument('--include-safety-aggregates', action='store_true', help='Also attest that CCTV/bell aggregate features may be stored (never raw)')
     parser.add_argument('--reviewed-by')
@@ -143,12 +200,38 @@ def main(argv=None):
     # Validate all direct assembly evidence before any network write. This does not re-run handling.
     entries = {e['path']: e for e in assembly['inputs'] + assembly['outputs'] + [snapshot]}
     verify(root, list(entries.values()))
+    reused, prior_entry = {}, None
+    if args.previous_storage_report:
+        prior_path = args.previous_storage_report.resolve()
+        require(prior_path.is_relative_to(root), 'PREVIOUS_STORAGE_REPORT_OUTSIDE_ROOT')
+        rel = prior_path.relative_to(root).as_posix()
+        require(re.fullmatch(r'storage/\.runs/regional_storage/' + RUN_PATTERN + r'/report\.json', rel),
+                'INVALID_PREVIOUS_STORAGE_REPORT_PATH')
+        prior_entry = file_entry(safe(root, rel), root)
+        previous = read_json(prior_path)
+        def load_assembly(run):
+            require(isinstance(run, str) and re.fullmatch(RUN_PATTERN, run), 'INVALID_ORIGIN_RUN')
+            path = safe(root, f'storage/.runs/handling_integration/{run}/manifest.json')
+            entry = file_entry(path, root)
+            doc = read_json(path)
+            require(doc.get('run_id') == run, 'ORIGIN_RUN_MISMATCH')
+            verify(root, [entry])
+            return doc, entry['sha256']
+        reused = reuse_plan(rows, previous, load_assembly)
+        verify(root, [prior_entry])
+    changed = [r for r in rows if r['dataset_id'] not in reused]
     print('REGIONAL STORAGE PREFLIGHT: PASS')
     for row in rows:
-        print(f"{row['dataset_id']} | {row['rows']:,} rows | {row['storage_status']}")
+        status = 'REUSE_PENDING_REMOTE_VERIFICATION' if row['dataset_id'] in reused else row['storage_status']
+        print(f"{row['dataset_id']} | {row['rows']:,} rows | {status}")
+    print('UNCHANGED TABLES:', len(reused))
+    print('CHANGED OR NEW TABLES:', len(changed))
     if not args.store_candidates:
         print('DRY RUN: NO AWS CONNECTION OR WRITE')
         return 0
+
+    if prior_entry is not None:
+        require(all(r['storage_status'] == 'REVIEW_REQUIRED' for r in changed), 'CHANGED_TABLE_STORAGE_REVIEW_REQUIRED')
 
     from dotenv import load_dotenv
     from data.pipelines import run_local_backfill as local, run_processed_etl as etl, audit_raw_backfill as audit
@@ -161,8 +244,18 @@ def main(argv=None):
         for entry in expected['files']:
             audit.check_ref(storage, entry, prefix, expected['run_id'])
 
+    # Verify every reused object and original manifest before publishing any change.
+    for key, document, _ in reused.values():
+        verify_remote(target, key, document)
+    if prior_entry is not None:
+        verify(root, [prior_entry, snapshot])
     results = []
     for row in rows:
+        if row['dataset_id'] in reused:
+            result = reused[row['dataset_id']][2]
+            results.append(result)
+            print(f"{row['dataset_id']} | {REUSED} | {result['processed_manifest_key']}")
+            continue
         if row['storage_status'] != 'REVIEW_REQUIRED':
             results.append({'dataset_id': row['dataset_id'], 'storage_status': row['storage_status'], 'service_eligible': False})
             continue
@@ -179,9 +272,11 @@ def main(argv=None):
     report = root / 'storage/.runs/regional_storage' / new_run_id() / 'report.json'
     write_json_atomic(report, {'assembly_run_id': args.assembly_run, 'assembly_sha256': snapshot['sha256'],
                               'created_at': now_kst(), 'results': results, 'storage_review': review,
+                              'previous_storage_report': prior_entry,
+                              'reused_tables': len(reused), 'changed_tables': len(changed),
                               'service_eligible': False, 'rds_written': False, 'glue_invocations': 0})
     print('REPORT:', report)
-    return int(any(r['storage_status'] != 'PROCESSED_CANDIDATE_STORED' for r in results))
+    return int(any(r['storage_status'] not in {STORED, REUSED} for r in results))
 
 
 if __name__ == '__main__':
