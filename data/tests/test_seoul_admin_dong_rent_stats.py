@@ -1,4 +1,14 @@
 from datetime import date
+from decimal import Decimal
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from data.handling.price.aggregate_seoul_rent_benchmarks import price_stats
+from data.handling.price.run_seoul_admin_dong_rent_stats import enriched_ledger, validate
+from data.integration import assign_rent_current_admin_dongs as current
+from data.integration import enrich_detached_rent_roads as roads
 
 import pytest
 
@@ -68,6 +78,59 @@ def test_detached_approval_year_uses_current_admin_and_buildings_approved_by_con
 
     assert current.assign_trade(dict(trade, jibun="7"), names, jurisdictions, {PARCEL: {SECOND}}, cohorts)[2:] == (
         SECOND, "UNIQUE_CURRENT_NAVIGATION")
+
+
+def test_road_export_parses_only_new_contracts_and_keeps_source_line(tmp_path):
+    path = tmp_path / "roads.csv"
+    path.write_text(
+        '검색조건\n'
+        'NO,시군구,도로명,계약구분,계약면적(㎡),계약년월,계약일,보증금(만원),월세금(만원),건축년도\n'
+        '1,서울특별시 종로구 청운동,자하문로,신규,34.00,202601,10,"1,000",60,1992\n'
+        '2,서울특별시 종로구 청운동,자하문로,갱신,34.00,202601,10,"1,000",60,1992\n',
+        encoding="cp949",
+    )
+    key = roads.trade_key(dict(sigungu_code="11110", legal_dong_name="청운동", contract_date=date(2026, 1, 10),
+                               gross_floor_area=Decimal("34"), deposit_won=10_000_000, monthly_rent_won=600_000,
+                               build_year=1992))
+    assert roads.read_road_export(path, {"종로구": "11110"}) == {key: [("자하문로", 3)]}
+
+
+def test_road_match_rejects_ambiguity_and_retains_direct_assignment():
+    key = ("11110",)
+    source = {key: [("자하문로", 12)]}
+    address = {("11110", "자하문로"): {SECOND}}
+    admins = {FIRST, SECOND}
+    assert roads.choose_road(key, {key: 1}, source, address, admins, None, "NO_VALID_PARCEL") == (
+        "자하문로", 12, SECOND, "ROAD_ASSIGNED")
+    assert roads.choose_road(key, {key: 1}, source, address, admins, FIRST, current.APPROVAL_YEAR_METHOD)[-1] == (
+        "APPROVAL_YEAR_CONFLICT_ROAD_USED")
+    assert roads.choose_road(key, {key: 1}, source, address, admins, FIRST, "UNIQUE_CURRENT_NAVIGATION")[-1] == (
+        "EXISTING_ASSIGNMENT_CONFLICT")
+    assert roads.choose_road(key, {key: 1}, source, address, admins, None, "LEGAL_DONG_CODE_CONFLICT")[-1] == (
+        "EXISTING_EVIDENCE_CONFLICT")
+    assert roads.choose_road(key, {key: 2}, source, address, admins, None, "")[-1] == "AMBIGUOUS_CONTRACT"
+    assert roads.choose_road(key, {key: 1}, {key: [*source[key], *source[key]]}, address, admins, None, "")[-1] == (
+        "AMBIGUOUS_CONTRACT")
+    assert roads.choose_road(key, {key: 1}, source, {("11110", "자하문로"): admins}, admins, None, "")[-1] == (
+        "MULTIPLE_ROAD_ADMINS")
+    assert roads.choose_road(key, {key: 1}, source, address, {FIRST}, None, "")[-1] == "OUTSIDE_LEGAL_JURISDICTION"
+
+
+def test_enriched_ledger_preserves_historical_admin_and_unmatched_detached_rows(tmp_path):
+    path = tmp_path / "rent.parquet"
+    source = pa.Table.from_pylist([
+        dict(record_id="a", handled_record_id="83-a", housing_type="DETACHED", admin_dong_id=FIRST),
+        dict(record_id="b", handled_record_id="83-b", housing_type="DETACHED", admin_dong_id=None),
+        dict(record_id="c", handled_record_id="83-c", housing_type="APARTMENT", admin_dong_id=FIRST),
+    ])
+    pq.write_table(source, path)
+    table, validation = enriched_ledger(path, REFERENCE, "v",
+                                        {"a": dict(current_admin_dong_id=SECOND, road_match_status="ROAD_ASSIGNED")})
+    assert validation["status"] == "PASS"
+    assert table["record_id"].to_pylist() == ["a", "b"]
+    assert table["admin_dong_id"].to_pylist() == [FIRST, None]
+    assert table["current_admin_dong_id"].to_pylist() == [SECOND, None]
+    assert table["road_match_status"].to_pylist() == ["ROAD_ASSIGNED", "NOT_IN_PRICE_SAMPLE"]
 
 
 def prices(number, admin=FIRST, rent_type="MONTHLY_RENT", **values):
