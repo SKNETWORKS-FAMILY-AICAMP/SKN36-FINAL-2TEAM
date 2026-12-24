@@ -1,11 +1,20 @@
 {
   "version": 1,
   "manifest_keys": [
+    "processed/candidates/amenities/amenity_dong_feature_quality/runs/20261224T005711Z_0f468a2885ff5fe435d08834e7f40b49/manifest.json",
     "processed/candidates/finance/base_rate_history/runs/20261223T034310Z_9e196157a5b944668f9e256d7d4b5c85/manifest.json",
     "processed/candidates/finance/brokerage_fee_rules/runs/20261222T133247Z_0f50649cf7384a93817db9d81b700f67/manifest.json",
     "processed/candidates/finance/legal_conversion_rules/runs/20261222T102143Z_d2652fe9adad44d1aad82fb89394f848/manifest.json",
+    "processed/candidates/housing/building_composition_age/runs/20261224T005711Z_694b54deb9055cf680b9d82b064d9bbb/manifest.json",
     "processed/candidates/legal/law_review_corpus/runs/20261222T135100Z_e8137676ddff4c41b99543326e152cf5/manifest.json",
     "processed/candidates/legal/rental_law_snapshot/runs/20261222T134446Z_5eed9838ab0e42b2b4e8f32ec6a7d664/manifest.json",
-    "processed/candidates/policy/public_rental_notices/runs/20261223T050718Z_0800c5275ce14e83a5ea8eb7435e5389/manifest.json"
+    "processed/candidates/living/admin_dong_features/runs/20261224T005711Z_d7277cfb26cd1c5df7446eb6f0045a24/manifest.json",
+    "processed/candidates/policy/public_rental_notices/runs/20261223T050718Z_0800c5275ce14e83a5ea8eb7435e5389/manifest.json",
+    "processed/candidates/price/admin_dong_rent_stats/runs/20261224T005711Z_a01d9ef83e44eb2e475593f5b17f6226/manifest.json",
+    "processed/candidates/region/admin_region_boundary/runs/20261224T005711Z_9999668cfcb2d3626f383c2baf13e492/manifest.json",
+    "processed/candidates/region/admin_region_master/runs/20261224T005711Z_a331829b1453d8a61b27e34c2a9c5f36/manifest.json",
+    "processed/candidates/safety/crime_city_reference/runs/20261224T005711Z_52f54a15167693d0c7167bef0d1df97e/manifest.json",
+    "processed/candidates/safety/crime_district_reference/runs/20261224T005711Z_712202e4807d6b03104a68486c285244/manifest.json",
+    "processed/candidates/safety/police_district_reference/runs/20261224T005711Z_a89526e8d1a4644e5805f1d6a7c2e518/manifest.json"
   ]
 }
