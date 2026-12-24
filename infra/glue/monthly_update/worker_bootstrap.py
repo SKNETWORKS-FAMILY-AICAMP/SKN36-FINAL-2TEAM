@@ -40,6 +40,24 @@ FILES = frozenset().union(
         snapshot_sources handling_integration_candidates local_backfill_plan
         local_backfill_phase15 drive_backfill_inventory''', '.json'),
 )
+# Separate reviewed compute profile; legacy direct pilot remains unchanged.
+RTMS_FILES = FILES | frozenset().union(
+    _paths('pipelines', '''rtms_cloud_references run_rtms_cloud_compute run_rtms_source_replay
+        prepare_rtms_enriched_interim run_rtms_local_chain native_update_adapters
+        finance_legal_local_adapters finance_legal_candidate_references
+        safety_snapshot_adapters regional_assembly_adapters'''),
+    _paths('preprocessing', '''preprocess_seoul_rent prepare_seoul_building_annex_parcels
+        subset_building_data extract_official_admin_codes preprocess_seoul_sgis_boundary'''),
+    _paths('integration', '''enrich_rent assign_rent_current_admin_dongs map_legal_admin_dongs
+        link_navigation_buildings link_rent_parcels enrich_detached_rent_roads map_sgis_admin_dongs'''),
+    _paths('handling/price', '''run_rent_parcel_link run_seoul_rent_benchmarks
+        run_seoul_admin_dong_rent_stats aggregate_seoul_rent_benchmarks'''),
+    _paths('handling/housing', 'run_navigation_building_link'),
+    _paths('handling/region', 'run_sgis_admin_mapping'),
+    _paths('tests', 'test_rent_parcel_link test_seoul_rent_benchmarks test_seoul_admin_dong_rent_stats'),
+)
+PROFILES = {'pilot': (FILES, 'MONTHLY_PILOT_CODE_ONLY'),
+            'rtms': (RTMS_FILES, 'RTMS_COMPUTE_CODE_ONLY')}
 MANIFEST = 'bundle_manifest.json'
 MAX_BYTES = 16 * 1024 * 1024
 SHA = re.compile(r'[0-9a-f]{64}')
@@ -54,7 +72,9 @@ def digest(payload):
     return hashlib.sha256(payload).hexdigest()
 
 
-def extract(bundle, expected_sha, destination):
+def extract(bundle, expected_sha, destination, *, profile="pilot"):
+    require(profile in PROFILES, "UNKNOWN_BUNDLE_PROFILE")
+    files, scope = PROFILES[profile]
     require(isinstance(expected_sha, str) and SHA.fullmatch(expected_sha), 'BUNDLE_SHA_REQUIRED')
     require(bundle.is_file() and not bundle.is_symlink() and bundle.stat().st_size <= MAX_BYTES,
             'BUNDLE_FILE_INVALID')
@@ -64,15 +84,15 @@ def extract(bundle, expected_sha, destination):
     require(digest(payload) == expected_sha, 'BUNDLE_CHECKSUM_MISMATCH')
     with zipfile.ZipFile(io.BytesIO(payload)) as z:
         entries = z.infolist()
-        require(len(entries) == len(FILES) + 1 and {e.filename for e in entries} == FILES | {MANIFEST},
+        require(len(entries) == len(files) + 1 and {e.filename for e in entries} == files | {MANIFEST},
                 'BUNDLE_FILE_SET_MISMATCH')
         require(all(not e.is_dir() and not stat.S_ISLNK(e.external_attr >> 16) for e in entries)
                 and sum(e.file_size for e in entries) <= MAX_BYTES, 'BUNDLE_CONTENT_INVALID')
         manifest = json.loads(z.read(MANIFEST))
-        require(manifest.get('version') == 1 and manifest.get('scope') == 'MONTHLY_PILOT_CODE_ONLY'
-                and set(manifest['files']) == FILES, 'BUNDLE_MANIFEST_MISMATCH')
+        require(manifest.get('version') == 1 and manifest.get('scope') == scope
+                and set(manifest['files']) == files, 'BUNDLE_MANIFEST_MISMATCH')
         # No extractall: write only a known file set into a new private directory.
-        for name in sorted(FILES):
+        for name in sorted(files):
             data = z.read(name)
             require(manifest['files'][name] == {'sha256': digest(data), 'bytes': len(data)},
                     'BUNDLE_MEMBER_CHECKSUM_MISMATCH')
@@ -102,7 +122,16 @@ print('ISOLATED IMPORT AND CONFIG CHECK: PASS', flush=True)
 '''
 
 
-def invoke(root, *, check_only, claim_key=None, claim_sha=None, raw_bucket=None, processed_bucket=None, owner=None):
+RTMS_CHECK = CHECK + """
+import pytest, shapely, pyproj, shapefile
+from data.pipelines import run_rtms_cloud_compute, prepare_rtms_enriched_interim, native_update_adapters
+from data.handling.price import run_rent_parcel_link, run_seoul_rent_benchmarks, run_seoul_admin_dong_rent_stats
+print('RTMS NATIVE HANDLER IMPORT CHECK: PASS', flush=True)
+"""
+
+
+def invoke(root, *, check_only, claim_key=None, claim_sha=None, raw_bucket=None, processed_bucket=None, owner=None, profile='pilot'):
+    require(profile in PROFILES and (profile == 'pilot' or check_only), 'RTMS_LIVE_DISPATCH_NOT_CONNECTED')
     env = os.environ.copy()
     # The finance processor must use its fresh workspace, not the caller's storage.
     env.pop('ESCAPEHOME_DATA_STORAGE', None)
@@ -112,7 +141,7 @@ def invoke(root, *, check_only, claim_key=None, claim_sha=None, raw_bucket=None,
     if check_only:
         env['AWS_EC2_METADATA_DISABLED'] = 'true'
         # Imports and registry validation only; no network clients are created.
-        command = [sys.executable, '-c', CHECK]
+        command = [sys.executable, '-c', RTMS_CHECK if profile == 'rtms' else CHECK]
     else:
         require(re.fullmatch(r'control/update_batches/monthly/\d{4}-(?:0[1-9]|1[0-2])/glue_claim\.json', claim_key or '')
                 and SHA.fullmatch(claim_sha or ''), 'CLAIM_REQUIRED')
@@ -131,16 +160,27 @@ def main(argv=None):
     p.add_argument('--worker-bundle', type=Path, required=True)
     p.add_argument('--worker-bundle-sha256', required=True)
     p.add_argument('--check-only', action='store_true')
+    p.add_argument('--profile', choices=sorted(PROFILES), default='pilot')
+    p.add_argument('--workspace', type=Path, help='Extract RTMS code into a new persistent workspace; no AWS')
     for name in ('batch-claim-key', 'batch-claim-sha256', 'raw-bucket', 'processed-bucket', 'bucket-owner'):
         p.add_argument('--' + name)
     args, _ = p.parse_known_args(argv)
+    if args.workspace is not None:
+        require(args.profile == 'rtms' and not args.check_only and not any((args.batch_claim_key, args.batch_claim_sha256)),
+                'RTMS_WORKSPACE_EXTRACTION_ONLY')
+        root = args.workspace.resolve()
+        root.mkdir(parents=True, exist_ok=False)
+        extract(args.worker_bundle, args.worker_bundle_sha256, root, profile=args.profile)
+        print('RTMS WORKSPACE EXTRACTED:', root, flush=True)
+        return 0
+    require(args.profile == 'pilot' or args.check_only, 'RTMS_LIVE_DISPATCH_NOT_CONNECTED')
     with tempfile.TemporaryDirectory(prefix='escapehome-worker-code-') as folder:
         root = Path(folder).resolve()
-        extract(args.worker_bundle, args.worker_bundle_sha256, root)
+        extract(args.worker_bundle, args.worker_bundle_sha256, root, profile=args.profile)
         print('BUNDLE INTEGRITY: PASS', flush=True)
         return invoke(root, check_only=args.check_only, claim_key=args.batch_claim_key,
                       claim_sha=args.batch_claim_sha256, raw_bucket=args.raw_bucket,
-                      processed_bucket=args.processed_bucket, owner=args.bucket_owner)
+                      processed_bucket=args.processed_bucket, owner=args.bucket_owner, profile=args.profile)
 
 
 if __name__ == '__main__':

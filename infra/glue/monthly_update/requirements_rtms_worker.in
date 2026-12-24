@@ -1,0 +1,7 @@
+# Additional native RTMS imports and required native unit tests; resolve and
+# verify on the Glue 5.0 Linux Python 3.11 image before any deployment.
+-r requirements_worker.in
+shapely>=2.0,<3
+pyproj>=3.6,<4
+pyshp>=2.3,<4
+pytest>=8,<10

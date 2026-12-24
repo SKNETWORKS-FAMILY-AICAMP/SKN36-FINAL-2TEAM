@@ -1,0 +1,80 @@
+# RTMS cloud-reference compute profile (#124)
+
+A fresh-workspace compute path composes the existing replay, enrichment, parcel
+link, regional rent and administrative-dong handlers. It restores the approved
+content-addressed reference inventory from S3 and verifies all downloaded bytes.
+It no longer needs the old local rental or assembly output directories to process
+new RTMS input. The previous successful source-selection receipt is still needed
+as an explicit trusted comparison input, not as a global applied checkpoint.
+
+It is not yet a dispatched Glue job: output and review evidence must survive the
+workspace. The `rtms` packaging profile is intentionally rejected by the existing
+pilot live dispatcher. Do not use a disposable workspace for new processing.
+There are no collectors, S3 writes, RDS writes, service promotions, checkpoint
+advances, or Glue starts in this entrypoint.
+
+## Build once, verify source package (PowerShell)
+
+```powershell
+$rtmsBundle = Join-Path $env:TEMP ("escapehome-rtms-" + (Get-Date -Format yyyyMMddHHmmss) + ".zip")
+python -m infra.glue.monthly_update.build_worker_bundle --profile rtms --output $rtmsBundle
+$rtmsSha = (Get-FileHash $rtmsBundle -Algorithm SHA256).Hash.ToLowerInvariant()
+python infra/glue/monthly_update/worker_bootstrap.py --profile rtms --worker-bundle $rtmsBundle --worker-bundle-sha256 $rtmsSha --check-only
+```
+
+The code-only profile has 79 explicit members (excluding its manifest). The old
+48-file pilot profile and its default API remain separate. The extra native
+runtime dependencies are in `infra/glue/monthly_update/requirements_rtms_worker.in`;
+use `build_worker_wheels --requirements <that file> --output-dir <new dir>` to
+resolve the expanded Linux CPython 3.11 wheels, then verify the exact code and
+wheel bundles on the official Glue 5.0 container using
+`check_worker_runtime --profile rtms`. The actual expanded native runtime and
+resource envelope have not been validated by the fixture tests. Do not start
+Glue just for an import smoke check.
+
+## Existing window: do not reprocess
+
+The 2026-12-24 operator-provided compute reference manifest is
+`processed/references/rtms/manifests/2f9c7cc7014384bb11a2db6e642dbb0a988b8e8f94ab5764545062b3077d4307.json`.
+Its canonical digest is the filename stem. The exact previous replay receipt is
+`data/storage/.runs/rtms_source_replay/20261224T125550_d3d8/report.json`. No need
+to restore 1.19 GB or rerun the existing November 2026 window. A read-only plan
+is available, but it will verify live S3 metadata and should not be repeated
+solely to validate already verified input:
+
+```powershell
+python -m data.pipelines.run_rtms_cloud_compute `
+    --baseline $obs --current $current --checkpoints $cp `
+    --prior-replay data/storage/.runs/rtms_source_replay/20261224T125550_d3d8/report.json `
+    --end-month 202611 `
+    --reference-sha256 2f9c7cc7014384bb11a2db6e642dbb0a988b8e8f94ab5764545062b3077d4307
+```
+
+It compares all 48 selected partition identities to the trusted previous
+receipt. The same content is a no-op even if manifest timestamps changed.
+Missing/incomplete partitions, a stale observation, changed reference
+prerequisites or a malformed manifest fail closed.
+
+For future changed windows, extract the reviewed package into a **new**
+persistent directory with `worker_bootstrap --profile rtms --workspace <path>`.
+Use absolute paths to the trusted baseline/current/checkpoint/prior-replay
+files. Use separately established AWS credentials/environment from the caller
+(no credential files in the package), and run the compute module with
+`--execute --reviewed-by <name> --review-ref <actual input review evidence>`.
+Use only a current, complete trailing-12-month selection. Do not assume the
+fixed October building/road references or legal-code date are suitable for
+subsequent months. The runner checks observed changes in non-RTMS ancestors,
+but unobserved reference sources still need manual edition review. Review the
+entire inventory's source and derivative rights independently; storing the
+manifest and a reviewer string is not independent rights verification.
+
+Stage reports are persisted under `storage/.runs/rtms_cloud_compute/`. A changed
+window runs the actual native tests and repeats only admin statistics for the
+existing reproducibility gate. The prior parcel and regional output remains
+pending independent reproducibility review. On failure preserve the workspace
+and inspect the exact stage, rather than blindly restoring and reprocessing.
+
+Remaining integration: verified regional assembly/publication in cloud,
+persistent source/candidate checkpoint and result handling, monthly dispatch,
+expanded Glue container/runtime resource validation, scheduler and alerts.
+Keep the existing candidate index and service approval state unchanged.

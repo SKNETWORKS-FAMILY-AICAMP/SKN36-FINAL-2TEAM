@@ -13,6 +13,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--worker-bundle', type=Path, required=True)
     p.add_argument('--worker-bundle-sha256', required=True)
+    p.add_argument('--profile', choices=('pilot', 'rtms'), default='pilot')
     a = p.parse_args(argv)
     if sys.version_info[:2] != (3, 11) or platform.system() != 'Linux' or platform.machine() != 'x86_64':
         raise RuntimeError('LINUX_X86_64_PYTHON311_REQUIRED')
@@ -40,7 +41,7 @@ def main(argv=None):
             raise RuntimeError('PARQUET_ROUNDTRIP_FAILED')
     subprocess.run([sys.executable, str(Path(__file__).with_name('worker_bootstrap.py')),
                     '--worker-bundle', str(a.worker_bundle), '--worker-bundle-sha256', a.worker_bundle_sha256,
-                    '--check-only'], check=True)
+                    '--profile', a.profile, '--check-only'], check=True)
     print('S3 AND GLUE SDK MODELS: PASS')
     print('NATIVE PARQUET ROUNDTRIP: PASS')
     print('LINUX PYTHON 3.11 RUNTIME SMOKE CHECK: PASS')
