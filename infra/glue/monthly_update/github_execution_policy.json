@@ -1,0 +1,134 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "VerifyExistingBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetEncryptionConfiguration"
+      ],
+      "Resource": [
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an"
+      ]
+    },
+    {
+      "Sid": "ReadApprovedSourceObjects",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/finance/bok_base_rate/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/legal/brokerage_laws/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/legal/legal_conversion_articles/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/legal/rental_laws/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/policy/public_rental_notices/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_artgallery/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_hall/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_library/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_museum/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_performingplace/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/medical_package/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/stores_package/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/price/rtms_Apt/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/price/rtms_Offi/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/price/rtms_RH/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/price/rtms_SH/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/safety/crime_stats/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/transport/bus_stops/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/region/legal_dong_codes/*"
+      ]
+    },
+    {
+      "Sid": "ReadPinnedStateAndReviewAssets",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/coordinator/state/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/coordinator/reviews/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/deployment/monthly_update/objects/*"
+      ]
+    },
+    {
+      "Sid": "WritePrivateReviewOnly",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/coordinator/reviews/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:if-none-match": "*"
+        }
+      }
+    },
+    {
+      "Sid": "VerifyMonthlyJob",
+      "Effect": "Allow",
+      "Action": "glue:GetJob",
+      "Resource": "arn:aws:glue:ap-northeast-2:391891727266:job/escapehome-monthly-update"
+    },
+    {
+      "Sid": "WriteApprovedAPIObjectsOnly",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/finance/bok_base_rate/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/policy/public_rental_notices/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/legal/brokerage_laws/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/legal/legal_conversion_articles/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/legal/rental_laws/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_artgallery/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_hall/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_library/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_museum/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/amenities/culture_performingplace/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/price/rtms_Apt/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/price/rtms_Offi/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/price/rtms_RH/*",
+        "arn:aws:s3:::escapehome-raw-391891727266-ap-northeast-2-an/raw/price/rtms_SH/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:if-none-match": "*"
+        }
+      }
+    },
+    {
+      "Sid": "ReadExecutionInputs",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/coordinator/dispatch/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/update_batches/monthly/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/finance/base_rate_history/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/policy/public_rental_notices/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/price/admin_dong_rent_stats/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/references/rtms/*"
+      ]
+    },
+    {
+      "Sid": "WriteMonthlyClaimsAndReceipts",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/update_batches/monthly/*/collection_claim.json",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/update_batches/monthly/*/review_collection_claim.json",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/update_batches/monthly/*/review_collection_result.json",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/update_batches/monthly/*/glue_claim.json",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/control/update_batches/monthly/*/glue_result.json"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:if-none-match": "*"
+        }
+      }
+    },
+    {
+      "Sid": "StartOneExistingJob",
+      "Effect": "Allow",
+      "Action": "glue:StartJobRun",
+      "Resource": "arn:aws:glue:ap-northeast-2:391891727266:job/escapehome-monthly-update"
+    }
+  ]
+}

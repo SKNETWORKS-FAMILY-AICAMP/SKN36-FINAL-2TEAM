@@ -106,12 +106,11 @@ def test_workflow_and_policy_scope():
     import yaml
     root=Path(__file__).resolve().parents[2]
     workflow=yaml.load((root/'.github/workflows/data-monthly-review.yml').read_text(), Loader=yaml.BaseLoader)
-    assert set(workflow['on']) == {'schedule','workflow_dispatch'}
+    assert set(workflow['on']) == {'workflow_dispatch'}
     job=workflow['jobs']['review']
     assert job['environment']=='data-pipeline' and job['if']=="github.ref == 'refs/heads/dev'"
     assert job['permissions']=={'contents':'read','id-token':'write'}
     assert any('--require-hashes' in step.get('run','') for step in job['steps'])
-    assert workflow['on']['schedule']==[{'cron':'0 6 1 * *','timezone':'Asia/Seoul'}]
     policy=json.loads((root/'infra/glue/monthly_update/github_review_policy.json').read_text())
     statements=policy['Statement']
     assert all(s['Effect']=='Allow' for s in statements)
