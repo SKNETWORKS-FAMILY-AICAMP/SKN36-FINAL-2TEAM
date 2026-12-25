@@ -51,6 +51,32 @@ def plan(config, baseline, current):
             'service_eligible': False, 's3_written': False, 'rds_written': False, 'glue_invocations': 0}
 
 
+def mixed_plan(config, baseline, current):
+    """Reuse both source adapters without running the amenity handler twice."""
+    from data.pipelines import run_file_source_update as files
+    result = plan(config, baseline, current)
+    file_plan = files.plan(config, baseline, current, sources=('stores_package', 'medical_package'))
+    result['file_sources'] = file_plan['sources']
+    result['ready_file_sources'] = file_plan['ready_sources']
+    blocked = any(r['status'] == 'BLOCKED' for r in result['sources'].values())
+    blocked = blocked or 'amenity_other_local' in result['changed_other_sources']
+    # An unchanged absence of a raw snapshot can only reuse a separately reviewed
+    # existing local reference, never be recorded as a verified fresh input.
+    pinned_only = []
+    for name, row in file_plan['sources'].items():
+        if row['status'] == 'BLOCKED':
+            if baseline['sources'][name]['status'] == current['sources'][name]['status'] == 'RAW_MISSING':
+                pinned_only.append(name)
+            else:
+                blocked = True
+    # A new spatial reference must be reviewed by the downstream spatial handler.
+    result['pinned_only_file_sources'] = pinned_only
+    result['status'] = ('BLOCKED_REVIEW_REQUIRED' if blocked else 'READY_REVIEW_REQUIRED'
+                        if result['ready_sources'] or result['ready_file_sources'] else 'NO_CHANGED_AMENITY_SOURCES')
+    result['scope'] = 'MIXED_AMENITY_SOURCE_UPDATE_REFERENCE_ONLY'
+    return result
+
+
 def verify_source(name, selected, current, registry, raw, audit):
     require(name in SOURCES and selected['status'] in ('CHANGED_REVIEW_REQUIRED', 'UNCHANGED'), 'CULTURE_SOURCE_INVALID')
     policy = registry[name]
@@ -128,32 +154,67 @@ def replay(root, run, name, evidence, raw, *, download=None, processor=None):
 
 
 def execute(root, config, baseline, current, registry, raw, audit, *, previous_run, reviewer, review_ref,
-            run, save, replayer=replay, source_verifier=verify_source, loader=None, handler=None):
+            run, save, replayer=replay, source_verifier=verify_source, loader=None, handler=None,
+            file_reviews=None, previous_source_runs=None, file_verifier=None, file_replayer=None):
     from data.common.manifest import file_entry
     from data.common.promotion import safe, token, verify
     token(previous_run); token(run)
     require(run != previous_run and isinstance(reviewer,str) and 0<len(reviewer.strip())<=100
             and isinstance(review_ref,str) and 0<len(review_ref.strip())<=500, 'AMENITY_INPUT_REVIEW_REQUIRED')
-    result=plan(config,baseline,current)
-    if result['status']=='NO_CHANGED_CULTURE_SOURCES':
+    mixed = file_reviews is not None
+    require(mixed or previous_source_runs is None, 'MIXED_SOURCE_RUNS_REQUIRE_FILE_REVIEW_MODE')
+    result=mixed_plan(config,baseline,current) if mixed else plan(config,baseline,current)
+    if mixed:
+        from data.pipelines import run_file_source_update as files
+        require(isinstance(file_reviews, dict) and set(file_reviews)==set(result['ready_file_sources']),
+                'ALL_CHANGED_AMENITY_FILE_SOURCES_REQUIRE_REVIEW')
+        file_verifier = file_verifier or files.verify_source
+        file_replayer = file_replayer or files.replay
+    if result['status'] in ('NO_CHANGED_CULTURE_SOURCES','NO_CHANGED_AMENITY_SOURCES'):
         save(result); return result
     require(result['status']=='READY_REVIEW_REQUIRED', 'CULTURE_PLAN_BLOCKED')
     if loader is None:
         from data.handling.amenities.input_contract import load_inputs as loader
     if handler is None:
         from data.handling.amenities.run_amenity_handling import run as handler
-    _,_,versions,paths,_=loader(root,previous_run)
+    if previous_source_runs is None:
+        _,_,versions,paths,_=loader(root,previous_run)
+    else:
+        require(isinstance(previous_source_runs,dict) and set(previous_source_runs)==set((*OTHER,*SOURCES)),
+                'AMENITY_PREVIOUS_SOURCE_RUN_MAP_INVALID')
+        require(all(token(v) != run for v in previous_source_runs.values()), 'AMENITY_NEW_RUN_ALREADY_REFERENCED')
+        _,_,versions,paths,_=loader(root,previous_run,source_runs=previous_source_runs)
     pinned=[file_entry(p,root) for p in paths]
     evidence={name:source_verifier(name, row, current, registry, raw, audit) for name,row in result['sources'].items()}
     for name in SOURCES:
         if result['sources'][name]['status']=='UNCHANGED':
             require(versions[name]=='sha256:'+evidence[name]['raw_file']['sha256'], 'UNCHANGED_CULTURE_REFERENCE_NOT_BOUND')
-    source_runs={name:previous_run for name in (*OTHER,*SOURCES)}
+    source_runs=dict(previous_source_runs) if previous_source_runs is not None else {name:previous_run for name in (*OTHER,*SOURCES)}
+    file_evidence = {}
+    if mixed:
+        for name in result['ready_file_sources']:
+            row = result['file_sources'][name]
+            bound = file_verifier(name,row,current,registry,raw,audit)
+            review = files.validate_review(file_reviews[name],name,bound,initial=row['status']=='INITIAL_REVIEW_REQUIRED')
+            file_evidence[name] = (bound,review)
     result.update(status='RUNNING',review={'reviewer':reviewer,'review_ref':review_ref},
                   pinned_input_files=pinned, source_evidence=evidence, source_runs=source_runs,
                   preprocessing={}, non_culture_freshness_verified=False, regional_aggregation_completed=False)
+    if mixed:
+        result['file_preprocessing'] = {}
+        result['file_source_evidence'] = {n: {'source': e, 'review': r} for n,(e,r) in file_evidence.items()}
     save(result)
     try:
+        for name,(bound,review) in file_evidence.items():
+            outputs = file_replayer(root,run,name,bound,review,raw)
+            require(set(outputs)==set(files.SOURCES[name][1]), 'AMENITY_FILE_OUTPUT_SET_MISMATCH')
+            require(file_verifier(name,result['file_sources'][name],current,registry,raw,audit)==bound,
+                    'AMENITY_FILE_SOURCE_CHANGED')
+            for output in outputs:
+                require(outputs[output]['run_id']==run, 'AMENITY_FILE_RUN_MISMATCH')
+                source_runs[output]=run
+            result['file_preprocessing'][name] = outputs
+            save(result)
         for name in result['ready_sources']:
             result['preprocessing'][name]=replayer(root,run,name,evidence[name],raw)
             source_runs[name]=run
@@ -161,11 +222,13 @@ def execute(root, config, baseline, current, registry, raw, audit, *, previous_r
         verify(root,pinned)
         loader(root,previous_run,source_runs=source_runs)
         require(all(source_verifier(n,result['sources'][n],current,registry,raw,audit)==evidence[n] for n in SOURCES), 'CULTURE_SOURCE_CHANGED_BEFORE_HANDLING')
+        require(all(file_verifier(n,result['file_sources'][n],current,registry,raw,audit)==e for n,(e,_) in file_evidence.items()), 'AMENITY_FILE_CHANGED_BEFORE_HANDLING')
         args=SimpleNamespace(preprocess_run=previous_run,source_runs=source_runs,run_id=run,previous_run=None,actor=reviewer,run_tests=True)
         handled=handler(args,root=root)
         require(handled['status'] in ('PENDING_VALIDATION','PENDING_REVIEW'), 'AMENITY_REFERENCE_HANDLING_FAILED')
         verify(root,pinned)
         require(all(source_verifier(n,result['sources'][n],current,registry,raw,audit)==evidence[n] for n in SOURCES), 'CULTURE_SOURCE_CHANGED_DURING_HANDLING')
+        require(all(file_verifier(n,result['file_sources'][n],current,registry,raw,audit)==e for n,(e,_) in file_evidence.items()), 'AMENITY_FILE_CHANGED_DURING_HANDLING')
         # Native quality tests must actually have passed; reproduction remains pending.
         from data.common.manifest import read_json
         folder=safe(root,f'validation/amenity_reference/handling/runs/{run}')
@@ -186,10 +249,13 @@ def main(argv=None):
         p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--execute-local',action='store_true')
     p.add_argument('--previous-preprocess-run');p.add_argument('--reviewed-by',default='');p.add_argument('--review-ref',default='')
+    p.add_argument('--file-reviews',type=Path,help='Private exact reviewed medical/store input contracts; enable mixed mode')
+    p.add_argument('--previous-source-runs',type=Path,help='Private map of eight prior native preprocessing run IDs')
     a=p.parse_args(argv);root=planner.DATA
+    if a.previous_source_runs and not a.file_reviews:p.error('--previous-source-runs requires --file-reviews')
     config=read_json(root/'configs/update_dependencies.json');baseline,current=map(read_json,(a.baseline,a.current))
-    result=plan(config,baseline,current)
-    for n,row in result['sources'].items():print(n,'|',row['status'])
+    result=mixed_plan(config,baseline,current) if a.file_reviews else plan(config,baseline,current)
+    for n,row in {**result['sources'], **result.get('file_sources',{})}.items():print(n,'|',row['status'])
     rid=new_run_id();path=root/'storage/.runs/culture_source_update'/rid/'report.json'
     save=lambda doc:write_json_atomic(path,doc)
     save(result)
@@ -199,7 +265,9 @@ def main(argv=None):
         from data.pipelines import run_local_backfill as local,audit_raw_backfill as audit
         load_dotenv(root.parent/'.env',override=False)
         result=execute(root,config,baseline,current,local.registry(),local.storage_client(),audit,previous_run=a.previous_preprocess_run,
-                       reviewer=a.reviewed_by,review_ref=a.review_ref,run=rid,save=save)
+                       reviewer=a.reviewed_by,review_ref=a.review_ref,run=rid,save=save,
+                       file_reviews=read_json(a.file_reviews) if a.file_reviews else None,
+                       previous_source_runs=read_json(a.previous_source_runs) if a.previous_source_runs else None)
     print('CULTURE UPDATE:',result['status']);print('REPORT:',path)
     print('S3 WRITES: 0\nGLUE INVOCATIONS: 0\nRDS WRITES: 0\nSERVICE ELIGIBLE: False')
     return int(result['status']=='BLOCKED_REVIEW_REQUIRED')

@@ -33,10 +33,13 @@ MAX_MEMBER = 4 * 1024**3
 DISTRICTS = frozenset('종로구 중구 용산구 성동구 광진구 동대문구 중랑구 성북구 강북구 도봉구 노원구 은평구 서대문구 마포구 양천구 강서구 구로구 금천구 영등포구 동작구 관악구 서초구 강남구 송파구 강동구'.split())
 
 
-def plan(config, baseline, current):
+def plan(config, baseline, current, *, sources=None):
     impact = planner.plan(config, baseline, current)
     rows = {}
-    for source, (domain, outputs) in SOURCES.items():
+    names = tuple(SOURCES) if sources is None else tuple(sources)
+    require(bool(names) and len(set(names)) == len(names) and set(names) <= set(SOURCES), 'FILE_PLAN_SOURCE_SCOPE_INVALID')
+    for source in names:
+        domain, outputs = SOURCES[source]
         before, after = baseline['sources'][source], current['sources'][source]
         row = {'outputs': list(outputs)}
         if after['status'] != 'OBSERVED':
@@ -233,11 +236,118 @@ def replay(root, run, source, evidence, review, raw, *, download=None, processor
     return results
 
 
+def district_index(rows):
+    """Exact names from a pinned Seoul region master; no dong inference."""
+    names = {}
+    for row in rows:
+        name, code = row.get('sigungu_name'), row.get('sigungu_code')
+        require(name in DISTRICTS and isinstance(code, str) and re.fullmatch(r'11\d{3}', code),
+                'CRIME_DISTRICT_REFERENCE_INVALID')
+        require(name not in names or names[name] == code, 'CRIME_DISTRICT_REFERENCE_CONFLICT')
+        names[name] = code
+    require(set(names) == DISTRICTS and len(set(names.values())) == 25, 'CRIME_DISTRICT_REFERENCE_INCOMPLETE')
+    return names
+
+
+def crime_reference_rows(rows, names, source_sha, reference_period):
+    """Keep source cells (including unknown counts) independent. No safety score."""
+    result, ids, cells, coverage = [], set(), set(), {}
+    require(set(names) == DISTRICTS and len(set(names.values())) == 25, 'CRIME_DISTRICT_REFERENCE_INCOMPLETE')
+    for r in rows:
+        rid = r.get('record_id')
+        require(isinstance(rid, str) and planner.SHA.fullmatch(rid) and rid not in ids
+                and r.get('source_version') == 'sha256:' + source_sha
+                and r.get('source_dataset_id') == 'crime_district'
+                and r.get('region_level') == 'SIGUNGU'
+                and r.get('quality_status') in ('PASS', 'WARNING'), 'CRIME_HANDLING_LINEAGE_INVALID')
+        major, minor, label, locator = (r.get(k) for k in ('crime_major', 'crime_minor', 'region_name', 'source_locator'))
+        require(all(isinstance(x, str) and x.strip() for x in (major, minor, label, locator)), 'CRIME_HANDLING_KEY_INVALID')
+        district = re.sub(r'\s+', '', label).removeprefix('서울')
+        require(label.startswith('서울') and district in names, 'CRIME_HANDLING_DISTRICT_INVALID')
+        cell = (major, minor, district)
+        require(cell not in cells, 'CRIME_HANDLING_DUPLICATE_CELL')
+        ids.add(rid); cells.add(cell)
+        coverage.setdefault((major, minor), set()).add(district)
+        status, count = r.get('crime_count_status'), r.get('crime_count')
+        require(status in ('VALID', 'NOT_PROVIDED', 'INVALID_VALUE', 'PARSE_FAILED'), 'CRIME_HANDLING_COUNT_STATUS_INVALID')
+        require((type(count) is int and count >= 0) if status == 'VALID' else count is None,
+                'CRIME_HANDLING_COUNT_INVALID')
+        require(r.get('reference_period') in (None, reference_period), 'CRIME_HANDLING_REFERENCE_PERIOD_MISMATCH')
+        result.append(dict(record_id=rid, crime_major=major, crime_minor=minor, region_name_raw=label,
+                           sigungu_code_candidate=names[district], mapping_status='SNAPSHOT_NAME_CANDIDATE',
+                           crime_count=count, crime_count_status=status, source_dataset_id='crime_district',
+                           source_version=r['source_version'], source_locator=locator, reference_period=reference_period,
+                           admin_dong_id=None, service_eligible=False, safety_score=None))
+    require(result and all(districts == DISTRICTS for districts in coverage.values()), 'CRIME_HANDLING_COVERAGE_INCOMPLETE')
+    return sorted(result, key=lambda r: r['record_id'])
+
+
+def handle_crime(root, run, evidence, review, output, safety_reference_run):
+    """Use the existing reviewed snapshot's geography and output schema.
+
+    Only the district reference is regenerated. Never copy restricted safety raw
+    files or claim that the other safety references were refreshed.
+    """
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from data.common.manifest import file_entry, read_json, write_json_atomic
+    from data.common.promotion import safe, verify, token
+    from data.pipelines import safety_snapshot_adapters as safety
+    token(run); token(safety_reference_run)
+    prior = safety.inspect_snapshot(root, safety_reference_run)
+    folder = safe(root, f'storage/interim/safety/d06_d07_d08/runs/{run}/crime_district')
+    manifest_path = folder/'manifest.json'
+    entry = output['manifest']
+    require(entry == file_entry(manifest_path, root), 'CRIME_PREPROCESS_MANIFEST_CHANGED')
+    manifest = read_json(manifest_path)
+    require(manifest['source_sha256'] == evidence['raw_file']['sha256']
+            and manifest['source_reference_period'] == review['reference_period']
+            and manifest['run_id'] == run and manifest['limit'] is None, 'CRIME_PREPROCESS_BINDING_MISMATCH')
+    verify(folder, manifest['files'])
+    master = next(e for e in prior['geography'] if Path(e['path']).name == 'admin_region_master.parquet')
+    schema_ref = prior['results']['crime_district_reference']['output']
+    inputs = [entry, master, schema_ref, prior['manifest'], *[e for e in prior['geography'] if e != master]]
+    names = district_index(pq.read_table(safe(root, master['path']), columns=['sigungu_name','sigungu_code']).to_pylist())
+    table = pq.read_table(folder/'crime_district_cleaned.parquet'); table.validate(full=True)
+    require(table.num_rows == output['rows'], 'CRIME_PREPROCESS_COUNT_MISMATCH')
+    rows = crime_reference_rows(table.to_pylist(), names, evidence['raw_file']['sha256'], review['reference_period'])
+    schema = pq.ParquetFile(safe(root, schema_ref['path'])).schema_arrow
+    require(set(schema.names) == set(rows[0]) and len(schema.names) == len(rows[0]), 'CRIME_EXISTING_SCHEMA_REVIEW_REQUIRED')
+    result = pa.Table.from_pylist(rows, schema=schema)
+    require(result.to_pylist() == rows, 'CRIME_OUTPUT_TYPE_MISMATCH')
+    verify(root, inputs); verify(folder, manifest['files'])
+    out = safe(root, f'storage/.runs/crime_district_update/{run}')
+    require(not out.exists(), 'CRIME_HANDLING_OUTPUT_EXISTS')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='crime-', dir=out.parent) as temp:
+        stage = Path(temp)/'result'; stage.mkdir()
+        target = stage/'crime_district_reference.parquet'
+        pq.write_table(result, target, compression='zstd')
+        require(pq.read_table(target).equals(result), 'CRIME_HANDLING_READBACK_MISMATCH')
+        ref = file_entry(target, root); ref['path'] = (out/target.name).relative_to(root).as_posix()
+        report = {'status':'CRIME_DISTRICT_REFERENCE_PENDING_REVIEW','run_id':run,
+                  'dataset_id':'crime_district_reference','source':evidence,'review':review,
+                  'reference_run':safety_reference_run,'inputs':inputs,
+                  'output':ref,'rows':len(rows),'districts':25,
+                  'null_counts':sum(r['crime_count'] is None for r in rows),
+                  'service_eligible':False,'s3_written':False,'rds_written':False,
+                  'glue_invocations':0,'reproducibility':'NOT_RUN',
+                  'excluded_datasets':['security_lights','street_lights']}
+        write_json_atomic(stage/'report.json',report)
+        verify(root, inputs); verify(folder, manifest['files'])
+        stage.rename(out)
+    return report
+
+
 def execute(root, config, baseline, current, registry, raw, audit, *, reviews, run, save,
-            verifier=verify_source, replayer=replay):
+            verifier=verify_source, replayer=replay, safety_reference_run=None, crime_handler=handle_crime):
     result = plan(config, baseline, current)
     require(isinstance(reviews, dict) and set(reviews) <= set(SOURCES), 'FILE_REVIEW_SCOPE_INVALID')
     require(set(reviews) <= set(result['ready_sources']), 'FILE_REVIEW_NOT_READY')
+    if safety_reference_run is not None:
+        require('crime_stats' in reviews, 'CRIME_REVIEW_REQUIRED_FOR_HANDLING')
+        require('admin_region_master' not in planner.plan(config, baseline, current)['affected_tasks'],
+                'CRIME_GEOGRAPHY_CHANGED_REVIEW_REQUIRED')
     result.update(status='RUNNING', completed={}, blocked_sources=[n for n, r in result['sources'].items() if r['status']=='BLOCKED'])
     save(result)
     try:
@@ -249,6 +359,12 @@ def execute(root, config, baseline, current, registry, raw, audit, *, reviews, r
             require(set(outputs) == set(SOURCES[source][1]), 'FILE_OUTPUT_SET_MISMATCH')
             require(verifier(source, selected, current, registry, raw, audit) == evidence, 'FILE_SOURCE_CHANGED_DURING_PROCESSING')
             result['completed'][source] = {'source': evidence, 'review': review, 'outputs': outputs}
+            if source == 'crime_stats' and safety_reference_run is not None:
+                handled = crime_handler(root, run, evidence, review, outputs['crime_district'], safety_reference_run)
+                require(handled['status'] == 'CRIME_DISTRICT_REFERENCE_PENDING_REVIEW'
+                        and handled['service_eligible'] is False, 'CRIME_HANDLING_NOT_VERIFIED')
+                require(verifier(source, selected, current, registry, raw, audit) == evidence, 'CRIME_SOURCE_CHANGED_DURING_HANDLING')
+                result['completed'][source]['handling'] = handled
             save(result)
         result['status'] = 'FILE_PREPROCESSING_PENDING_HANDLING_REVIEW' if result['completed'] else 'NO_REVIEWED_FILE_SOURCE_READY'
     except Exception as exc:
@@ -263,7 +379,9 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--baseline', required=True, type=Path); p.add_argument('--current', required=True, type=Path)
     p.add_argument('--reviews', type=Path, help='Exact private JSON of approved changed/initial files; omit for offline plan')
+    p.add_argument('--safety-reference-run', help='Pinned existing safety run; handle reviewed changed crime only')
     a = p.parse_args(argv); root = planner.DATA
+    if a.safety_reference_run and not a.reviews: p.error('--safety-reference-run requires --reviews')
     config = read_json(root/'configs/update_dependencies.json')
     baseline, current = map(read_json, (a.baseline, a.current))
     run = new_run_id(); path = root/'storage/.runs/file_source_update'/run/'report.json'
@@ -275,7 +393,7 @@ def main(argv=None):
         from data.pipelines import run_local_backfill as local, audit_raw_backfill as audit
         load_dotenv(root.parent/'.env', override=False)
         result = execute(root, config, baseline, current, local.registry(), local.storage_client(), audit,
-                         reviews=read_json(a.reviews), run=run, save=save)
+                         reviews=read_json(a.reviews), run=run, save=save, safety_reference_run=a.safety_reference_run)
     for name, row in result['sources'].items(): print(name, '|', row['status'])
     print('PROCESSED SOURCES:', len(result.get('completed', {})))
     print('REPORT:', path)

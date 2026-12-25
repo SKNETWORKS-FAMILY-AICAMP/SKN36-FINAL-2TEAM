@@ -113,3 +113,64 @@ def test_mixed_run_calls_only_changed_source(monkeypatch,tmp_path):
     assert calls[1][1][u.SOURCES[0]]=='new' and calls[1][1]['stores']=='old'
     assert result['status']=='AMENITY_REFERENCE_UPDATED_PENDING_REVIEW' and not result['non_culture_freshness_verified']
     assert not result['regional_aggregation_completed'] and not result['service_eligible']
+
+
+def medical_change(base,cur):
+    from data.pipelines import run_file_source_update as files
+    n='medical_package'; sha='b'*64
+    key=f'raw/amenities/{n}/runs/20261224T000000Z_'+'b'*32+'/manifest.json'
+    ref={'key':f'raw/amenities/{n}/objects/{sha}/medical.zip','sha256':sha,'bytes':12}
+    cur['sources'][n]['snapshots'][p.fingerprint([ref])]=[key]
+    return key,ref
+
+
+def test_mixed_plan_combines_culture_and_medical():
+    cfg,base,cur,*_=case();medical_change(base,cur)
+    result=u.mixed_plan(cfg,base,cur)
+    assert result['status']=='READY_REVIEW_REQUIRED'
+    assert result['ready_sources']==[u.SOURCES[0]] and result['ready_file_sources']==['medical_package']
+
+
+def test_mixed_plan_missing_is_explicitly_pinned():
+    cfg,base,cur,*_=case()
+    for obs in (base,cur):obs['sources']['stores_package']={'status':'RAW_MISSING','snapshots':{}}
+    result=u.mixed_plan(cfg,base,cur)
+    assert result['pinned_only_file_sources']==['stores_package'] and result['status']=='READY_REVIEW_REQUIRED'
+
+
+def test_mixed_plan_other_change_blocks():
+    cfg,base,cur,*_=case();cur['sources']['amenity_other_local']={'status':'RAW_MISSING','snapshots':{}}
+    assert u.mixed_plan(cfg,base,cur)['status']=='BLOCKED_REVIEW_REQUIRED'
+
+
+def test_mixed_execution_file_and_culture_once(monkeypatch,tmp_path):
+    import sys,json
+    from types import ModuleType
+    cfg,base,cur,reg,audit,*_=case(); key,ref=medical_change(base,cur)
+    pkg=ModuleType('data.common');manifest=ModuleType('data.common.manifest');promotion=ModuleType('data.common.promotion')
+    def entry(path,root):return {'path':path.relative_to(root).as_posix(),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'bytes':path.stat().st_size}
+    manifest.file_entry=entry;manifest.read_json=lambda p:json.loads(p.read_text())
+    promotion.safe=lambda r,p:r/p;promotion.token=lambda s:s
+    promotion.verify=lambda r,entries:None
+    for n,m in [('data.common',pkg),('data.common.manifest',manifest),('data.common.promotion',promotion)]:monkeypatch.setitem(sys.modules,n,m)
+    old=tmp_path/'old';old.write_text('prior');calls=[]
+    def loader(root,run,*,source_runs=None):
+        if source_runs is not None:calls.append(('mixed',dict(source_runs)))
+        return {},{},dict.fromkeys(u.SOURCES,'sha256:'+'a'*64),[old],True
+    def source(name,row,*_):return {'raw_file':{'sha256':('b' if name==u.SOURCES[0] else 'a')*64}}
+    def replay(root,run,name,evidence,raw):calls.append(('culture',name));return {'rows':3}
+    def file_verifier(*args):return {'raw_manifest_key':key,'raw_file':ref}
+    def file_replayer(root,run,name,*args):
+        calls.append(('file',name));return {n:{'run_id':run} for n in ('hospitals','pharmacies')}
+    def handler(args,root):
+        calls.append(('handle',dict(args.source_runs)))
+        folder=root/'validation/amenity_reference/handling/runs'/args.run_id;folder.mkdir(parents=True)
+        (folder/'manifest.json').write_text('{}')
+        (folder/'validation_report.json').write_text(json.dumps(dict(status='WARNING',file_integrity='PASS',lineage_integrity='PASS',pytest_status='PASS',reproducibility='NOT_RUN')))
+        return {'status':'PENDING_VALIDATION'}
+    review={'raw_manifest_key':key,'raw_sha256':ref['sha256'],'reference_period':'2026-12','reviewed_by':'reviewer','review_ref':'evidence','allow_initial':False}
+    result=u.execute(tmp_path,cfg,base,cur,reg,None,audit,previous_run='old',reviewer='reviewer',review_ref='evidence',run='new',save=lambda _:None,
+        replayer=replay,source_verifier=source,loader=loader,handler=handler,file_reviews={'medical_package':review},file_verifier=file_verifier,file_replayer=file_replayer)
+    assert [x[0] for x in calls]==['file','culture','mixed','handle']
+    assert calls[-1][1]['hospitals']==calls[-1][1]['pharmacies']==calls[-1][1][u.SOURCES[0]]=='new'
+    assert calls[-1][1]['stores']=='old' and result['regional_aggregation_completed'] is False

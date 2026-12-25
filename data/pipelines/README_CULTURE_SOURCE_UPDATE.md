@@ -43,3 +43,28 @@ The current native duplicate review scripts and boundary aggregation have
 hard-coded historical input hashes. Do not bypass those checks: parameterize
 and review their new inputs before connecting final admin-dong features or Glue.
 A full fresh D07/Glue E2E execution was not performed by the fixture tests.
+
+## Mixed culture and reviewed file updates
+
+Use `--file-reviews <private JSON>` with the existing command to enable mixed
+planning/execution, using the same exact source-review object format documented
+in README_FILE_SOURCE_UPDATE.md. Supply all and only the changed/initial
+`medical_package` and `stores_package` sources. A JSON object `{}` is valid when
+neither file source changed. With `--execute-local`, only these reviewed files
+and changed culture snapshots are preprocessed, then the existing amenity
+reference handler runs once for all eight native input types. A medical package
+updates both hospitals and pharmacies. A store package updates stores. The
+previous native preprocessing run must be supplied via `--previous-preprocess-run`;
+if the previous result itself used mixed run IDs, additionally pass
+`--previous-source-runs` pointing to the private exact eight-dataset `source_runs`
+map from its report. Do not fabricate a common run ID. Existing inputs are pinned
+and rechecked; absent, unchanged local file sources remain explicitly marked as
+pinned-only, not independently bound to a fresh raw snapshot. A changed other
+local amenity source blocks this path. The review must cover retained references.
+Do not use separate culture-only and file replay commands for the same batch.
+
+No new source acquisition, paid Glue job, S3 write, or service eligibility is
+implied. The spatial deduplication and aggregate routines still depend on
+reviewed historical artifacts and are not automatically refreshed here. Native
+handling, actual data schemas and spatial policy require a legitimate source
+change and independent validation before production deployment.

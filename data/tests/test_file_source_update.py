@@ -145,3 +145,54 @@ def test_execution_receipt_and_recheck(tmp_path):
     r=u.execute(tmp_path,cfg,base,cur,None,None,None,reviews={'crime_stats':review},run='run',save=lambda _:None,verifier=verify,replayer=replay)
     assert calls==['verify','replay','verify'] and r['status']=='FILE_PREPROCESSING_PENDING_HANDLING_REVIEW'
     assert not r['s3_written'] and not r['service_eligible']
+
+
+def crime_case():
+    names = {d: f'11{i:03d}' for i,d in enumerate(sorted(u.DISTRICTS),1)}
+    rows = [dict(record_id=f'{i:064x}', source_version='sha256:'+'a'*64,
+                 source_dataset_id='crime_district', region_level='SIGUNGU',
+                 quality_status='WARNING', crime_major='major', crime_minor='minor',
+                 region_name=('서울 ' if i%2 else '서울')+d, source_locator=f'csv:{i}',
+                 crime_count=i if i else None, crime_count_status='VALID' if i else 'NOT_PROVIDED',
+                 reference_period=None) for i,d in enumerate(sorted(names))]
+    return names, rows
+
+
+def test_crime_handling_keeps_all_cells_and_nulls():
+    names,rows=crime_case()
+    assert u.district_index([{'sigungu_name':d,'sigungu_code':c} for d,c in names.items()])==names
+    result=u.crime_reference_rows(rows,names,'a'*64,'2025-12-31')
+    assert len(result)==25 and sum(r['crime_count'] is None for r in result)==1
+    assert {r['sigungu_code_candidate'] for r in result}==set(names.values())
+    assert all(r['admin_dong_id'] is None and r['safety_score'] is None and r['service_eligible'] is False for r in result)
+    assert {r['reference_period'] for r in result}=={'2025-12-31'}
+
+
+@pytest.mark.parametrize('bad', ['missing','duplicate','hash','negative','unknown_count','date','district'])
+def test_crime_handling_blocks_bad_inputs(bad):
+    names,rows=crime_case()
+    if bad=='missing': rows.pop()
+    elif bad=='duplicate':rows.append(dict(rows[0],record_id='f'*64))
+    elif bad=='hash':rows[0]['source_version']='sha256:'+'b'*64
+    elif bad=='negative':rows[1]['crime_count']=-1
+    elif bad=='unknown_count':rows[0]['crime_count']=3
+    elif bad=='date':rows[0]['reference_period']='2024-12-31'
+    elif bad=='district':rows[0]['region_name']='서울가짜구'
+    with pytest.raises(ValueError,match='CRIME_HANDLING_'):
+        u.crime_reference_rows(rows,names,'a'*64,'2025-12-31')
+
+
+def test_crime_execution_chains_handler(tmp_path):
+    cfg,base,cur,key,ref=case(); evidence={'raw_manifest_key':key,'raw_file':ref}
+    review={'raw_manifest_key':key,'raw_sha256':ref['sha256'],'reference_period':'2025-12-31',
+            'reviewed_by':'reviewer','review_ref':'edition and geography evidence','allow_initial':False}
+    calls=[]
+    def verify(*a):calls.append('verify');return evidence
+    def replay(*a):calls.append('replay');return {'crime_district':{'run_id':'run','rows':950}}
+    def handle(root,run,e,r,output,prior):
+        calls.append('handle');assert prior=='prior' and output['rows']==950
+        return {'status':'CRIME_DISTRICT_REFERENCE_PENDING_REVIEW','service_eligible':False}
+    r=u.execute(tmp_path,cfg,base,cur,None,None,None,reviews={'crime_stats':review},run='run',save=lambda _:None,
+                verifier=verify,replayer=replay,safety_reference_run='prior',crime_handler=handle)
+    assert calls==['verify','replay','verify','handle','verify']
+    assert r['completed']['crime_stats']['handling']['service_eligible'] is False

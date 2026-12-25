@@ -63,3 +63,22 @@ GTFS inputs are not selected by this adapter.
 The unit tests exercise source selection, archive safety, hash checks, district
 headers and simulated replay calls. The native preprocessing engine and new
 provider editions have not been run against live data as part of these tests.
+
+## District crime reference handling
+
+For a changed/initial `crime_stats` source, add `--safety-reference-run <existing
+reviewed safety run ID>` to the existing `--reviews` execution. The exact review
+must cover the source edition, geography compatibility and data rights. The
+adapter verifies the existing safety snapshot's hashes, uses its pinned region
+master and previous district table schema, and regenerates only the district
+crime candidate. Compact and spaced Seoul district labels are mapped to the
+25 exact district names. Unknown counts stay NULL; major/minor categories are
+not summed, and neither a dong assignment nor a safety score is created.
+A schema change, incomplete coverage or changed region-master dependency blocks
+execution. The candidate is stored locally at
+`storage/.runs/crime_district_update/<run>/`, with source and reference evidence.
+No S3 publication, checkpoint advancement, service promotion or Glue execution.
+The other three safety references are not refreshed. Restricted light datasets
+and raw CCTV/bell/GTFS data are not opened by this adapter. The real Parquet
+schema and native runtime must still be checked with a legitimately changed
+source; pure mapping and mocked execution tests do not establish that result.
