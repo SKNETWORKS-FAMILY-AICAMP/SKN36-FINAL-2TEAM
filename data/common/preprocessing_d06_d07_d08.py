@@ -282,8 +282,15 @@ def write_parquet(path,rows,s,fmt):
             if len(batch)>=10000:out.write_table(pa.Table.from_pylist(batch,schema=schema));batch.clear()
         if batch:out.write_table(pa.Table.from_pylist(batch,schema=schema))
 
-def process(src,name,out,fmt='parquet',police_crs=None,limit=None,*,rejected_out=None,run_id=None):
-    s=SPECS[name]
+def process(src,name,out,fmt='parquet',police_crs=None,limit=None,*,rejected_out=None,run_id=None,
+            source_overrides=None,crime_columns=None):
+    s=dict(SPECS[name])
+    if source_overrides is not None:
+        if name not in {'bus_stops','crime_district','stores','hospitals','pharmacies'} or set(source_overrides)-{'reference','encoding'}:
+            raise ValueError('Invalid source metadata override')
+        s.update(source_overrides)
+    if crime_columns is not None and (name!='crime_district' or len(crime_columns)!=25 or len(set(crime_columns))!=25):
+        raise ValueError('Invalid district columns')
     matches=src.match(s['pattern'])
     if len(matches)!=1:raise ValueError(f'{name}: expected exactly one source, found {len(matches)}: {matches}')
     n=matches[0];sha=src.sha(n);api=api_info(src,n,s)
@@ -311,7 +318,9 @@ def process(src,name,out,fmt='parquet',police_crs=None,limit=None,*,rejected_out
             d.update(source_dataset_id=name,source_file_name=n,source_record_id=raw_id,source_row_number=rownum,source_locator=(src.path.name+'!' if src.z else '')+n+'#'+loc,source_version='sha256:'+sha,preprocessing_version=VERSION,record_id=identity,occurrence_no=1)
             disposition='OUT_OF_SCOPE' if d['region_status']=='OUT_OF_SCOPE' else ('REJECTED' if required else 'CANDIDATE')
             if s['scope']=='crime':
-                cols=[k for k in row if k=='서울' or k.startswith('서울 ')]
+                cols=crime_columns if crime_columns is not None else [k for k in row if k=='서울' or k.startswith('서울 ')]
+                if not set(cols)<=set(row):
+                    raise ValueError('Missing reviewed district column')
                 if not cols:raise ValueError('No Seoul public-region columns')
                 # One input row, many output cells; retain unknown cell explicitly (no zero imputation).
                 d['_crime_cells']={k:norm(row[k]) for k in cols}
