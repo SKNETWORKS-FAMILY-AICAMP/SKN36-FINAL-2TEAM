@@ -24,7 +24,7 @@ $rtmsSha = (Get-FileHash $rtmsBundle -Algorithm SHA256).Hash.ToLowerInvariant()
 python infra/glue/monthly_update/worker_bootstrap.py --profile rtms --worker-bundle $rtmsBundle --worker-bundle-sha256 $rtmsSha --check-only
 ```
 
-The code-only profile has 79 explicit members (excluding its manifest). The old
+The code-only profile has 84 explicit members (excluding its manifest). The old
 48-file pilot profile and its default API remain separate. The extra native
 runtime dependencies are in `infra/glue/monthly_update/requirements_rtms_worker.in`;
 use `build_worker_wheels --requirements <that file> --output-dir <new dir>` to

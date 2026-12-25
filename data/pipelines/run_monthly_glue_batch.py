@@ -235,10 +235,14 @@ def reviewed_window(config, policy, now):
 
 
 def validate_review(review, current, now):
-    require(isinstance(review, dict) and set(review) == {'observation_sha256', 'reviewer', 'review_ref', 'rtms'}
+    require(isinstance(review, dict) and set(review) in ({'observation_sha256', 'reviewer', 'review_ref', 'rtms'},
+                            {'observation_sha256', 'reviewer', 'review_ref', 'rtms', 'law'})
             and review['observation_sha256'] == planner.digest(current), 'EXACT_BATCH_REVIEW_REQUIRED')
     require(all(isinstance(review[k], str) and 0 < len(review[k].strip()) <= limit
                 for k, limit in (('reviewer', 100), ('review_ref', 500))), 'EXACT_BATCH_REVIEW_REQUIRED')
+    if 'law' in review:
+        from data.pipelines import law_candidate_update as law
+        law.validate_review(review['law'])
     spec = review['rtms']
     if spec is None:
         return
@@ -275,8 +279,12 @@ def reviewed_preflight(config, policy, baseline, current, checkpoints, registry,
                 and result['processors_executed'] is False and result['s3_written'] is False, 'RTMS_PREFLIGHT_FAILED')
         action = 'RUN' if result['status'] == 'RTMS_CLOUD_COMPUTE_REVIEW_REQUIRED' else 'UNCHANGED'
         selection_sha = planner.digest(result['stages']['source_selection'])
-    return {'plan': plan, 'rtms_action': action, 'rtms_selection_sha256': selection_sha,
-            'pending_downstream': [t for t in plan['affected_tasks'] if t not in plan['ready_tasks']]}
+    result = {'plan': plan, 'rtms_action': action, 'rtms_selection_sha256': selection_sha,
+              'pending_downstream': [t for t in plan['affected_tasks'] if t not in plan['ready_tasks']]}
+    if 'law' in review:
+        from data.pipelines import law_candidate_update as law
+        result['law_decision'] = law.preflight(config, baseline, current, registry, raw, target, audit, review['law'])
+    return result
 
 
 def dispatch_reviewed(config, policy, baseline, current, checkpoints, registry, raw, target, audit, glue,
@@ -296,7 +304,7 @@ def dispatch_reviewed(config, policy, baseline, current, checkpoints, registry, 
     require(live['sources'] == current['sources'], 'LIVE_RAW_OBSERVATION_CHANGED')
     decision = preflight(config, policy, baseline, current, checkpoints, registry, raw, target, audit, review, now=now)
     plan = decision['plan']
-    if not plan['ready_tasks'] and decision['rtms_action'] != 'RUN':
+    if not plan['ready_tasks'] and decision['rtms_action'] != 'RUN' and decision.get('law_decision', {}).get('action') != 'RUN':
         return {'status':'NO_READY_TASKS','glue_invocations':0,'service_eligible':False,'rds_written':False,
                 'pending_downstream':decision['pending_downstream'], 'rtms_action':decision['rtms_action']}
     for task in plan['ready_tasks']:
@@ -307,6 +315,9 @@ def dispatch_reviewed(config, policy, baseline, current, checkpoints, registry, 
             'DEPLOYMENT_STORAGE_MISMATCH')
     if not expected_deployment['connections']:
         verify_deployment_artifacts(target, expected_deployment)
+    if 'law' in review:
+        from data.pipelines import law_candidate_update as law
+        law.verify_deployed_bundle(target, expected_deployment, deployment_artifacts)
     retry = getattr(getattr(glue, 'meta', None), 'config', None)
     require(retry is not None and retry.retries.get('total_max_attempts') == 1, 'GLUE_CLIENT_RETRIES_MUST_BE_DISABLED')
     actual = clock(); prefix = collection.slot_prefix(actual)
@@ -319,6 +330,8 @@ def dispatch_reviewed(config, policy, baseline, current, checkpoints, registry, 
            'rtms_selection_sha256':decision['rtms_selection_sha256'],'review':review,
            'context':{'baseline':baseline,'current':current,'checkpoints':checkpoints},
            'service_eligible':False,'rds_written':False}
+    if 'law' in review:
+        doc['law_decision'] = decision['law_decision']
     sha = planner.digest(doc)
     collection.put_once(target, key, doc)
     result = {'version':1,'scope':REVIEWED_SUBMISSION,'claim_key':key,'claim_sha256':sha,'job_name':JOB_NAME,
@@ -347,13 +360,19 @@ def verify_reviewed_context(config, policy, claim, key, sha):
     require(set(context)=={'baseline','current','checkpoints'},'CLAIM_CONTEXT_MISMATCH')
     validate_review(claim['review'],context['current'],when)
     plan=batch.build(config,context['baseline'],context['current'],context['checkpoints'])
+    require(('law' in claim['review']) == ('law_decision' in claim), 'LAW_CLAIM_SCOPE_MISMATCH')
+    if 'law_decision' in claim:
+        d = claim['law_decision']
+        require(isinstance(d, dict) and set(d) == {'action', 'source'}
+                and ((d['action'] == 'RUN' and isinstance(d['source'], dict))
+                     or (d['action'] == 'UNCHANGED' and d['source'] is None)), 'LAW_CLAIM_INVALID')
     require(claim['plan_sha256']==planner.digest(plan) and claim['tasks']==[plan['tasks'][t] for t in plan['ready_tasks']]
             and claim['pending_downstream']==[t for t in plan['affected_tasks'] if t not in plan['ready_tasks']]
             and claim['rtms_action'] in {'RUN','UNCHANGED','NOT_REVIEWED'}
             and (claim['rtms_action']=='NOT_REVIEWED')==(claim['review']['rtms'] is None)
             and (claim['rtms_selection_sha256'] is None if claim['rtms_action']=='NOT_REVIEWED' else
                  isinstance(claim['rtms_selection_sha256'],str) and planner.SHA.fullmatch(claim['rtms_selection_sha256']))
-            and (bool(plan['ready_tasks']) or claim['rtms_action']=='RUN'),'REVIEWED_CLAIM_PLAN_MISMATCH')
+            and (bool(plan['ready_tasks']) or claim['rtms_action']=='RUN' or claim.get('law_decision', {}).get('action') == 'RUN'),'REVIEWED_CLAIM_PLAN_MISMATCH')
     return prefix, context, plan, when
 
 

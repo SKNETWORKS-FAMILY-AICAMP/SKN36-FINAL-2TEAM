@@ -128,6 +128,7 @@ def adopt(config, policy, baseline, checkpoints, registry, raw, target, audit, m
             and set(report['outcomes']) == set(plan['ready_tasks'])
             and all(s == 'TASK_CHECKPOINT_ADVANCED' for s in report['outcomes'].values()), 'WORKER_CHECKPOINT_RECHECK_FAILED')
     rtms_pin = None
+    law_pin = None
     if reviewed:
         require(result.get('execution_profile') == 'rtms' and result.get('rtms_action') == claim['rtms_action']
                 and result.get('rtms_selection_sha256') == claim['rtms_selection_sha256'], 'RTMS_WORKER_RESULT_MISMATCH')
@@ -146,8 +147,24 @@ def adopt(config, policy, baseline, checkpoints, registry, raw, target, audit, m
             rtms_pin = {'candidate_key': key, 'candidate_sha256': sha}
         else:
             require('rtms_publication' not in result, 'UNPLANNED_RTMS_PUBLICATION')
+    if reviewed and 'law_decision' in claim:
+        from data.pipelines import law_candidate_update as law
+        require(result.get('law_decision') == claim['law_decision'], 'LAW_WORKER_RESULT_MISMATCH')
+        if claim['law_decision']['action'] == 'RUN':
+            pub = result['law_publication']
+            require(pub.get('status') == 'PROCESSED_CANDIDATE_STORED' and pub.get('service_eligible') is False, 'LAW_PUBLICATION_REQUIRED')
+            law_pin = {k: pub[k] for k in ('candidate_key', 'candidate_sha256')}
+            doc = law.load_candidate(target, audit, law_pin)
+            require(doc['source_evidence'] == claim['law_decision']['source']
+                    and doc['storage_review'] == {'reviewer':claim['review']['reviewer'], 'review_ref':claim['review']['review_ref'],
+                    'storage_review_ref':claim['review']['law']['storage_review_ref']}, 'LAW_CANDIDATE_BINDING_MISMATCH')
+        else:
+            require('law_publication' not in result, 'UNPLANNED_LAW_PUBLICATION')
+    else:
+        require('law_publication' not in result, 'UNPLANNED_LAW_PUBLICATION')
     return updated, {'status': 'DIRECT_CHECKPOINTS_VERIFIED_PENDING_DOWNSTREAM' if pending else 'DIRECT_CHECKPOINTS_VERIFIED',
                      **({'rtms_candidate_pin': rtms_pin, 'rtms_checkpoint_advanced': False} if reviewed else {}),
+                     **({'law_candidate_pin': law_pin, 'law_checkpoint_advanced': False} if reviewed and 'law_decision' in claim else {}),
                      'worker_result_sha256': planner.digest(result), 'month': month,
                      'advancement': report, 'pending_downstream': pending,
                      'service_eligible': False, 'global_checkpoint_advanced': False,

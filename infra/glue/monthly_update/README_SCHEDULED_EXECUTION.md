@@ -110,3 +110,28 @@ The existing deployment/code bundle remains pinned: no re-upload needed for
 these coordinator changes, because the combined claim and worker interfaces
 are unchanged. New GitHub roles, secrets, scheduled API calls, managed Glue
 execution and runtime capacity have not been live-tested by these unit tests.
+
+## Reviewed rental-law ETL extension
+
+After deploying a newly reviewed worker bundle that contains the rental-law
+candidate adapter, and reseeding both environments with its actual deployment
+contract, the existing `prepare-dispatch` command accepts an optional
+`--law-storage-review-ref <actual evidence>` argument. For later months also pass
+`--law-prior-candidate-key` and `--law-prior-candidate-sha256` from verified adoption.
+If the option is omitted, law remains pending. `--direct-only` still means no RTMS;
+the law option is independent. The role policy adds read-only access to the exact
+rental-law candidate prefix for prior-pin verification. No new job is created.
+The old deployed bundle is intentionally blocked for law claims. Do not apply a
+new law dispatch until all changes are deployed and permissions reviewed. The
+existing worker's 10-minute runtime envelope is still unqualified. Full legal RAG,
+conversion/brokerage rules, geography, housing, amenities, transport, safety and
+regional assembly remain separate uncompleted ETL connections. Existing local
+preprocessor modifications are not included in this patch.
+
+The integrated routing, explicit local reviewed batch and operator-only
+`rotate`/`adopt` state transitions are documented in
+[README_MONTHLY_INTEGRATION.md](README_MONTHLY_INTEGRATION.md). The new worker
+must be deployed before requesting the law candidate path. The monthly
+execution workflow still collects first and submits only a separately reviewed
+claim; local review tasks are not silently promoted or submitted as extra Glue
+jobs.

@@ -75,12 +75,15 @@ def run(args,root=DATA):
     pipeline=dict(dataset_id=DATASET,run_id=rid,status="RUNNING",started_at=now_kst(),stages=[])
     write_json_atomic(reportfile,pipeline)
     try:
-        sources,counts,versions,evidence,has_summary=load_inputs(root,args.preprocess_run)
+        source_runs=getattr(args,"source_runs",None)
+        sources,counts,versions,evidence,has_summary=load_inputs(root,args.preprocess_run,source_runs=source_runs)
         mapping_path=safe(root,"configs/amenity_category_mapping.csv")
         evidence.append(mapping_path); mapping=load_mapping(mapping_path)
         entries=[file_entry(p,root) for p in evidence]
         context=dict(version=VERSION,preprocess_run=args.preprocess_run,python=platform.python_version(),pyarrow=pa.__version__,
             inputs=entries,implementation={p.name:file_entry(p,p.parent)["sha256"] for p in sorted(Path(__file__).parent.glob("*.py"))})
+        if source_runs is not None:
+            context["source_runs"]=dict(source_runs)
         prev=None
         if args.previous_run:
             prev=token(args.previous_run)
