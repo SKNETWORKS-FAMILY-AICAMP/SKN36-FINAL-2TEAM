@@ -1,0 +1,20 @@
+{
+    "version": 1,
+    "datasets": [
+        {
+            "dataset_id": "base_rate_history",
+            "domain": "finance",
+            "source_format": "parquet",
+            "target_schema": "dev_ingest",
+            "target_table": "base_rate_history",
+            "primary_keys": ["base_date"],
+            "column_mapping": {
+                "base_date": "base_date",
+                "base_rate": "base_rate"
+            },
+            "load_strategy": "upsert",
+            "status": "PILOT_ONLY",
+            "service_enabled": false
+        }
+    ]
+}
