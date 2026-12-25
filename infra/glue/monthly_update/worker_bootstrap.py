@@ -45,13 +45,14 @@ RTMS_FILES = FILES | frozenset().union(
     _paths('pipelines', '''rtms_cloud_references run_rtms_cloud_compute run_rtms_source_replay
         prepare_rtms_enriched_interim run_rtms_local_chain native_update_adapters
         finance_legal_local_adapters finance_legal_candidate_references
-        safety_snapshot_adapters regional_assembly_adapters'''),
+        safety_snapshot_adapters regional_assembly_adapters law_candidate_update run_law_source_replay'''),
     _paths('preprocessing', '''preprocess_seoul_rent prepare_seoul_building_annex_parcels
-        subset_building_data extract_official_admin_codes preprocess_seoul_sgis_boundary'''),
+        subset_building_data extract_official_admin_codes preprocess_seoul_sgis_boundary preprocess_rental_laws'''),
     _paths('integration', '''enrich_rent assign_rent_current_admin_dongs map_legal_admin_dongs
         link_navigation_buildings link_rent_parcels enrich_detached_rent_roads map_sgis_admin_dongs'''),
     _paths('handling/price', '''run_rent_parcel_link run_seoul_rent_benchmarks
         run_seoul_admin_dong_rent_stats aggregate_seoul_rent_benchmarks'''),
+    _paths('handling/legal', 'handle_laws common'),
     _paths('handling/housing', 'run_navigation_building_link'),
     _paths('handling/region', 'run_sgis_admin_mapping'),
     _paths('tests', 'test_rent_parcel_link test_seoul_rent_benchmarks test_seoul_admin_dong_rent_stats'),
@@ -124,7 +125,7 @@ print('ISOLATED IMPORT AND CONFIG CHECK: PASS', flush=True)
 
 RTMS_CHECK = CHECK + """
 import pytest, shapely, pyproj, shapefile
-from data.pipelines import run_rtms_cloud_compute, prepare_rtms_enriched_interim, native_update_adapters
+from data.pipelines import run_rtms_cloud_compute, prepare_rtms_enriched_interim, native_update_adapters, law_candidate_update
 from data.handling.price import run_rent_parcel_link, run_seoul_rent_benchmarks, run_seoul_admin_dong_rent_stats
 print('RTMS NATIVE HANDLER IMPORT CHECK: PASS', flush=True)
 """

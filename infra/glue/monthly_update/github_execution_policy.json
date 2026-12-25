@@ -104,7 +104,8 @@
         "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/finance/base_rate_history/*",
         "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/policy/public_rental_notices/*",
         "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/price/admin_dong_rent_stats/*",
-        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/references/rtms/*"
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/references/rtms/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/legal/rental_law_snapshot/*"
       ]
     },
     {

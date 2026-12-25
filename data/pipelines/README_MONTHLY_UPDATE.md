@@ -133,3 +133,28 @@ Remaining work: other source-specific native handlers and reference provisioning
 regional assembly, operational scheduler, monitoring, full lineage retention,
 actual managed Glue execution and independent approval. The combined route is
 not full DAG automation.
+
+## Additional reviewed rental-law candidate (remaining ETL)
+
+The optional `law` review field connects the existing source-bound rental-law
+replay and immutable candidate publication to the same monthly claim and same
+Glue runtime. The law pipeline verifies the complete 16-edition native collection
+manifest, downloads the pinned bytes, runs the existing law preprocessing and
+handling code, checks source/record lineage, and retains the two JSONL candidate
+files and source evidence in private S3. It does not rebuild the legal RAG corpus,
+update statutory formulas, approve service data, or advance the global baseline.
+
+Review form: `law: {"prior": null, "storage_review_ref": "actual source and derivative storage evidence"}`
+for the first changed source; later use `prior: {"candidate_key": "...", "candidate_sha256": "..."}`
+from the verified adoption report. An exact matching source fingerprint skips law
+compute. With no other ready work this means zero Glue starts. This is byte-level
+change detection, not legal semantic-equivalence detection. The previous historical
+law snapshot is not retroactively bound to a fresh native source.
+
+**Deployment compatibility:** this code requires a new reviewed source bundle.
+The existing job remains usable for the existing direct/RTMS contract only. A law
+claim verifies the deployed bundle hash and actual required source members before
+taking the monthly slot; an old bundle is rejected. Update the existing job and
+repin the coordinator state only after the final combined worker is reviewed.
+Do not build from a dirty working tree, particularly local edits to
+`preprocess_rental_laws.py`. No deployment changes are part of this patch.

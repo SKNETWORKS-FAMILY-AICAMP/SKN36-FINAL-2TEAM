@@ -88,12 +88,14 @@ def verify_report(config, report, state_sha, key, now):
     return report['current']
 
 
-def make_dispatch(config, policy, state, report, key, *, now, reviewer, review_ref, rtms):
+def make_dispatch(config, policy, state, report, key, *, now, reviewer, review_ref, rtms, law=None):
     require(guard.reviewed_window(config, policy, now), 'OUTSIDE_MONTHLY_WINDOW')
     state_sha = planner.digest(state)
     current = verify_report(config, report, state_sha, key, now)
     batch_review = {'observation_sha256': planner.digest(current), 'reviewer': reviewer,
                     'review_ref': review_ref, 'rtms': rtms}
+    if law is not None:
+        batch_review['law'] = law
     guard.validate_review(batch_review, current, now)
     return {'version': 1, 'scope': DISPATCH_SCOPE, 'state_sha256': state_sha,
             'report_key': key, 'report_sha256': planner.digest(report), 'review': batch_review,
@@ -138,6 +140,8 @@ def main(argv=None):
     p.add_argument('--direct-only', action='store_true')
     p.add_argument('--reference-sha256'); p.add_argument('--storage-review-ref')
     p.add_argument('--prior-replay', type=Path); p.add_argument('--prior-candidate-key'); p.add_argument('--prior-candidate-sha256')
+    p.add_argument('--law-storage-review-ref')
+    p.add_argument('--law-prior-candidate-key'); p.add_argument('--law-prior-candidate-sha256')
     a = p.parse_args(argv)
     try:
         if a.mode == 'prepare-dispatch':
@@ -169,7 +173,14 @@ def main(argv=None):
                     prior = {'candidate_key': a.prior_candidate_key,'candidate_sha256': a.prior_candidate_sha256}
                 rtms = {'end_month': (clock().date().replace(day=1)-timedelta(days=1)).strftime('%Y%m'),
                         'reference_sha256':a.reference_sha256,'storage_review_ref':a.storage_review_ref,'prior':prior}
-            doc = make_dispatch(config, policy, state, report, a.report_key, now=clock(), reviewer=a.reviewed_by, review_ref=a.review_ref, rtms=rtms)
+            law = None
+            if a.law_storage_review_ref:
+                require(bool(a.law_prior_candidate_key) == bool(a.law_prior_candidate_sha256), 'LAW_PRIOR_PIN_INCOMPLETE')
+                law = {'storage_review_ref': a.law_storage_review_ref, 'prior':
+                       {'candidate_key': a.law_prior_candidate_key, 'candidate_sha256': a.law_prior_candidate_sha256} if a.law_prior_candidate_key else None}
+            else:
+                require(not (a.law_prior_candidate_key or a.law_prior_candidate_sha256), 'LAW_STORAGE_REVIEW_REQUIRED')
+            doc = make_dispatch(config, policy, state, report, a.report_key, now=clock(), reviewer=a.reviewed_by, review_ref=a.review_ref, rtms=rtms, law=law)
             sha = planner.digest(doc)
             review.put_immutable(target, dispatch_key(sha), doc)
             print('DATA_PIPELINE_DISPATCH_SHA256:', sha)

@@ -53,7 +53,7 @@ def verify_claim(config, policy, target, audit, registry, key, sha):
 
 def run(config, policy, registry, raw, target, audit, key, sha, folder, *,
         verifier=batch.verify_task, executor=batch.execute, publisher=publication.publish,
-        advancer=advance.advance, save, profile='pilot', reviewed_preflight=guard.reviewed_preflight, rtms_runner=None):
+        advancer=advance.advance, save, profile='pilot', reviewed_preflight=guard.reviewed_preflight, rtms_runner=None, law_runner=None):
     require(profile in {'pilot', 'rtms'}, 'INVALID_WORKER_PROFILE')
     reviewed = profile == 'rtms'
     claim = None
@@ -65,7 +65,8 @@ def run(config, policy, registry, raw, target, audit, key, sha, folder, *,
                                       registry, raw, target, audit, claim['review'], now=when)
         require(decision['plan'] == plan and decision['rtms_action'] == claim['rtms_action']
                 and decision['rtms_selection_sha256'] == claim['rtms_selection_sha256']
-                and decision['pending_downstream'] == claim['pending_downstream'], 'REVIEWED_WORKER_PREFLIGHT_CHANGED')
+                and decision['pending_downstream'] == claim['pending_downstream']
+                and decision.get('law_decision') == claim.get('law_decision'), 'REVIEWED_WORKER_PREFLIGHT_CHANGED')
     else:
         prefix, context, plan = verify_claim(config, policy, target, audit, registry, key, sha)
     baseline, current, checkpoints = (context[k] for k in ('baseline', 'current', 'checkpoints'))
@@ -85,6 +86,8 @@ def run(config, policy, registry, raw, target, audit, key, sha, folder, *,
         result['execution_profile'] = 'rtms'
         result['rtms_action'] = claim['rtms_action']
         result['rtms_selection_sha256'] = claim['rtms_selection_sha256']
+        if 'law_decision' in claim:
+            result['law_decision'] = claim['law_decision']
     try:
         execution = executor(plan, current, registry, raw, target, audit, folder,
                              save=lambda d: save('execution', d))
@@ -118,6 +121,12 @@ def run(config, policy, registry, raw, target, audit, key, sha, folder, *,
                         and planner.digest(rtms_result['stages']['source_selection']) == claim['rtms_selection_sha256'],
                         'RTMS_PUBLICATION_NOT_VERIFIED')
                 result['rtms_publication'] = rtms_result['publication']
+            if claim.get('law_decision', {}).get('action') == 'RUN':
+                from data.pipelines import law_candidate_update as law
+                publication = (law_runner or law.run)(planner.DATA, config, baseline, current, registry, raw, target, audit,
+                    review=claim['review'], expected=claim['law_decision'])
+                require(publication['status'] == 'PROCESSED_CANDIDATE_STORED' and publication['service_eligible'] is False, 'LAW_PUBLICATION_NOT_VERIFIED')
+                result['law_publication'] = publication
             # Keep all native and unsupported downstream tasks pending for independent review.
             result['status'] = 'REVIEWED_CANDIDATES_COMPLETED_PENDING_REVIEW' if complete else 'PARTIAL_FAILURE_REVIEW_REQUIRED'
     except Exception as exc:
