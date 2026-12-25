@@ -43,9 +43,7 @@ its exact `current` object for existing reviewed collection/dispatch workflow
 (subject to live verification and existing monthly window). The report is not
 an approval and cannot authorize a Glue start by itself.
 
-The schedule is the first day at 06:00 Asia/Seoul. GitHub may delay scheduled
-runs or disable inactive public-repo schedules. Required environment review
-means the job waits for approval. Existing EventBridge SNS monthly reminder
+The schedule moved to `data-monthly-execution.yml` (see README_SCHEDULED_EXECUTION.md); this read-only workflow remains available on demand. Required environment review means the job waits for approval. Existing EventBridge SNS monthly reminder
 remains the separate notification. The runner does not start a paid Glue job
 or use new compute resources. S3 requests and small review objects incur
 normal usage. The automatic observation path does not collect data: actual

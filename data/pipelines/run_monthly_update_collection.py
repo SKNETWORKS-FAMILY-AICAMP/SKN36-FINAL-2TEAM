@@ -156,14 +156,18 @@ REVIEWED_COLLECTORS = {
 }
 
 
-def reviewed_plan(config, policy, current, registry, now, *, selected=None, allow_large=False):
+SCHEDULED_COLLECTORS = {**REVIEWED_COLLECTORS, **{n: (module, 'collect') for n, module in PILOT.items()}}
+
+
+def reviewed_plan(config, policy, current, registry, now, *, selected=None, allow_large=False, include_direct=False):
     day, cutoff = schedule.validate(config, policy)
     planner.validate_observation(config, current)
     require(now.utcoffset() is not None, 'TIMEZONE_REQUIRED')
     when = now.astimezone(schedule.KST)
     window = when.day == day and when.time() >= cutoff
-    names = sorted(REVIEWED_COLLECTORS if selected is None else selected)
-    require(bool(names) and len(names) == len(set(names)) and set(names) <= set(REVIEWED_COLLECTORS)
+    adapters = SCHEDULED_COLLECTORS if include_direct else REVIEWED_COLLECTORS
+    names = sorted(adapters if selected is None else selected)
+    require(bool(names) and len(names) == len(set(names)) and set(names) <= set(adapters)
             and set(names) <= set(policy['sources']), 'UNSUPPORTED_REVIEWED_SOURCE')
     rows = {}
     for name in names:
@@ -190,7 +194,7 @@ def reviewed_plan(config, policy, current, registry, now, *, selected=None, allo
         if status == 'READY_FOR_REVIEWED_COLLECTION' and not window:
             status = 'OUTSIDE_MONTHLY_WINDOW'
         rows[name] = {'status': status, 'observation_status': obs['status'],
-                      'collector': REVIEWED_COLLECTORS[name][0], 'large': bool(src.get('large'))}
+                      'collector': adapters[name][0], 'large': bool(src.get('large'))}
     return {'scope': 'REVIEWED_SOURCE_COLLECTION_NOT_ETL_OR_SERVICE_RELEASE',
             'month': when.strftime('%Y-%m'), 'sources': rows,
             'ready_sources': [n for n,r in rows.items() if r['status'] == 'READY_FOR_REVIEWED_COLLECTION'],
@@ -199,8 +203,8 @@ def reviewed_plan(config, policy, current, registry, now, *, selected=None, allo
 
 
 def collect_reviewed_source(source, repo, *, allow_large=False):
-    require(source in REVIEWED_COLLECTORS, 'UNSUPPORTED_REVIEWED_SOURCE')
-    module, mode = REVIEWED_COLLECTORS[source]
+    require(source in SCHEDULED_COLLECTORS, 'UNSUPPORTED_REVIEWED_SOURCE')
+    module, mode = SCHEDULED_COLLECTORS[source]
     with tempfile.TemporaryDirectory(prefix='eh-reviewed-collect-') as folder:
         command = [sys.executable, '-m', module, 'collect', '--dataset', source]
         if mode == 'file_download':
@@ -215,7 +219,7 @@ def collect_reviewed_source(source, repo, *, allow_large=False):
 
 def execute_reviewed(config, policy, registry, raw, target, audit, *, repo, clock,
                      reviewer, review_ref, selected=None, allow_large=False,
-                     observer=planner.observe, collector=collect_reviewed_source):
+                     observer=planner.observe, collector=collect_reviewed_source, include_direct=False):
     require(isinstance(reviewer, str) and 0 < len(reviewer.strip()) <= 100 and
             isinstance(review_ref, str) and 0 < len(review_ref.strip()) <= 500,
             'EXPLICIT_MONTHLY_SOURCE_REVIEW_REQUIRED')
@@ -227,7 +231,7 @@ def execute_reviewed(config, policy, registry, raw, target, audit, *, repo, cloc
     before = observer(config, registry, raw, audit, now=now.isoformat())
     actual = clock()
     require(slot_prefix(actual) == slot_prefix(now), 'MONTHLY_WINDOW_CHANGED')
-    plan = reviewed_plan(config, policy, before, registry, actual, selected=selected, allow_large=allow_large)
+    plan = reviewed_plan(config, policy, before, registry, actual, selected=selected, allow_large=allow_large, include_direct=include_direct)
     ready = plan['ready_sources']
     if not ready:
         return dict(plan, status='NO_REVIEWED_SOURCES_READY'), before
@@ -238,6 +242,13 @@ def execute_reviewed(config, policy, registry, raw, target, audit, *, repo, cloc
              'observation_sha256': planner.digest(before), 'sources': ready,
              'reviewer': reviewer.strip(), 'review_ref': review_ref.strip(),
              'allow_large': allow_large, 'service_eligible': False}
+    if include_direct and set(ready) & set(PILOT):
+        # Reserve the legacy pilot slot too: the old CLI cannot race the new direct collection.
+        require(target._head(claim_key) is None, 'MONTHLY_SLOT_ALREADY_CLAIMED_OR_CONFLICT')
+        put_once(target, prefix + '/collection_claim.json', {
+            'version': 1, 'scope': 'DIRECT_COLLECTION_RESERVED_BY_REVIEWED_BATCH',
+            'month': plan['month'], 'review_claim_sha256': planner.digest(claim),
+            'service_eligible': False})
     put_once(target, claim_key, claim)
     outcomes = {}
     for name in ready:
@@ -270,7 +281,7 @@ def execute_reviewed(config, policy, registry, raw, target, audit, *, repo, cloc
                 manifest = audit.read_manifest(raw, key)
                 require(manifest.get('dataset_id') == name and manifest.get('run_id') == key.split('/')[-2]
                         and manifest.get('status') == 'RAW_STORED' and manifest.get('service_eligible') is False
-                        and manifest.get('mode') == REVIEWED_COLLECTORS[name][1]
+                        and manifest.get('mode') == SCHEDULED_COLLECTORS[name][1]
                         and manifest.get('storage_approval_ref') == registry[name]['approval_ref']
                         and planner.fingerprint(manifest['files']) == fp, 'COLLECTED_RAW_IDENTITY_MISMATCH')
                 previous_fp = batch.select_latest(before['sources'][name], registry[name]['domain'], name)[0] if old else None

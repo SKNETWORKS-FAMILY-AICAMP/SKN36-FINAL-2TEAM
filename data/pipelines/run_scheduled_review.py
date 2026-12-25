@@ -66,12 +66,12 @@ def report_key(now, run_id, attempt):
 
 
 def put_immutable(target, key, doc):
-    require(re.fullmatch(PREFIX + r'/(state/[0-9a-f]{64}\.json|reviews/\d{4}-(?:0[1-9]|1[0-2])/[1-9][0-9]{0,19}-[1-9][0-9]{0,9}\.json)', key), 'INVALID_REVIEW_OBJECT_KEY')
+    require(re.fullmatch(PREFIX + r'/((?:state|dispatch)/[0-9a-f]{64}\.json|reviews/\d{4}-(?:0[1-9]|1[0-2])/[1-9][0-9]{0,19}-[1-9][0-9]{0,9}\.json)', key), 'INVALID_REVIEW_OBJECT_KEY')
     payload = canonical(doc)
     require(0 < len(payload) <= MAX_BYTES, 'REVIEW_DOCUMENT_TOO_LARGE')
     sha = hashlib.sha256(payload).hexdigest()
-    if '/state/' in key:
-        require(key == state_key(sha), 'STATE_KEY_MISMATCH')
+    if '/state/' in key or '/dispatch/' in key:
+        require(key.rsplit('/', 1)[-1] == sha + '.json', 'STATE_KEY_MISMATCH')
     checksum = base64.b64encode(bytes.fromhex(sha)).decode('ascii')
     def verified(head):
         require(head and head.get('ContentLength') == len(payload) and head.get('ChecksumSHA256') == checksum,

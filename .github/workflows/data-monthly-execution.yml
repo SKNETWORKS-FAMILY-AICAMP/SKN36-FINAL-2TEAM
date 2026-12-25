@@ -1,0 +1,74 @@
+name: Data monthly execution
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+      timezone: 'Asia/Seoul'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'collect (approved APIs) or dispatch (reviewed private input)'
+        type: choice
+        options: [collect, dispatch]
+        default: collect
+      dispatch_sha256:
+        description: 'Required for dispatch only: private reviewed input SHA256'
+        type: string
+        required: false
+
+permissions: {}
+concurrency:
+  group: escapehome-data-monthly-review
+  cancel-in-progress: false
+
+jobs:
+  execute:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: data-pipeline-execute
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-northeast-2
+      AWS_DEFAULT_REGION: ap-northeast-2
+      AWS_EC2_METADATA_DISABLED: 'true'
+      S3_RAW_BUCKET: escapehome-raw-391891727266-ap-northeast-2-an
+      S3_RAW_BUCKET_OWNER: '391891727266'
+      S3_PROCESSED_BUCKET: escapehome-processed-391891727266-ap-northeast-2-an
+      S3_PROCESSED_BUCKET_OWNER: '391891727266'
+      DATA_PIPELINE_STATE_SHA256: ${{ vars.DATA_PIPELINE_STATE_SHA256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Install locked dependencies
+        run: >-
+          python -m pip install --disable-pip-version-check --no-cache-dir
+          --only-binary=:all: --require-hashes -r infra/glue/monthly_update/requirements_coordinator.lock
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
+        with:
+          role-to-assume: arn:aws:iam::391891727266:role/EscapeHomeGitHubDataExecutionRole
+          aws-region: ap-northeast-2
+          allowed-account-ids: '391891727266'
+          role-duration-seconds: 14400
+          role-session-name: escapehome-execute-${{ github.run_id }}
+          mask-aws-account-id: true
+      - name: Collect approved API sources
+        if: github.event_name == 'schedule' || inputs.mode == 'collect'
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          PUBLIC_DATA_API_KEY: ${{ secrets.PUBLIC_DATA_API_KEY }}
+          LAW_API_OC: ${{ secrets.LAW_API_OC }}
+          CULTURE_API_KEY: ${{ secrets.CULTURE_API_KEY }}
+          CULTURE_API_URL: ${{ secrets.CULTURE_API_URL }}
+          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
+        run: python -m data.pipelines.run_scheduled_execution collect
+      - name: Submit reviewed monthly Glue batch
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dispatch'
+        env:
+          DATA_PIPELINE_DISPATCH_SHA256: ${{ inputs.dispatch_sha256 }}
+        run: python -m data.pipelines.run_scheduled_execution dispatch

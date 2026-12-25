@@ -3,7 +3,6 @@ import os
 import json
 import time
 import requests
-import pandas as pd
 import xml.etree.ElementTree as ET
 
 from pathlib import Path
@@ -425,6 +424,7 @@ def collect_facilities(
 # ==================================================
 
 def inspect_quality(records):
+    import pandas as pd
 
     if not records:
         return {}
