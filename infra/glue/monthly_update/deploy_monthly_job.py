@@ -2,12 +2,14 @@
 
 The default is offline. --deploy writes three content-addressed code/runtime
 artifacts to the existing processed bucket and creates a single job if absent.
+An explicit previous deployment permits a reviewed in-place definition update.
 No IAM/VPC/bucket/scheduler creation, Glue execution, or service promotion.
 """
 from __future__ import annotations
 
 import argparse
 import base64
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -115,10 +117,37 @@ def put_asset(target, key, path, sha):
     return 'VERIFIED'
 
 
-def deploy(contract, spec, paths, *, target, glue):
+def require_idle(glue):
+    # Unknown/new AWS states fail closed. Page all returned history; do not
+    # assume the most recent run is the only one that could be active.
+    terminal = {'STOPPED','SUCCEEDED','FAILED','TIMEOUT','ERROR','EXPIRED'}
+    token = None; seen = set()
+    while True:
+        args = {'JobName':guard.JOB_NAME, 'MaxResults':200}
+        if token is not None: args['NextToken'] = token
+        result = glue.get_job_runs(**args)
+        require(all(r.get('JobRunState') in terminal for r in result['JobRuns']), 'GLUE_JOB_NOT_IDLE')
+        token = result.get('NextToken')
+        if not token: return
+        require(token not in seen, 'GLUE_RUN_HISTORY_PAGINATION_INVALID')
+        seen.add(token)
+
+
+def validate_replacement(previous, contract):
+    job_spec(previous); job_spec(contract)
+    require(all(previous[k] == contract[k] for k in ('owner','raw_bucket','processed_bucket','role','connections','wheels_uri')), 'DEPLOYMENT_REPLACEMENT_SCOPE_CHANGED')
+
+
+def maintenance_window(now):
+    require(now.utcoffset() is not None and now.astimezone(timezone(timedelta(hours=9))).day != 1, 'DEPLOYMENT_OUTSIDE_MONTHLY_EXECUTION_DAY_REQUIRED')
+
+
+def deploy(contract, spec, paths, *, target, glue, previous=None, clock=lambda: datetime.now(timezone.utc)):
     require(spec == job_spec(contract), 'JOB_SPEC_MISMATCH')
     require(target.common == {'Bucket':contract['processed_bucket'],'ExpectedBucketOwner':contract['owner']}, 'DEPLOYMENT_STORAGE_MISMATCH')
-    # No job updates: an existing differently configured definition requires review.
+    if previous is not None:
+        validate_replacement(previous,contract)
+        maintenance_window(clock())
     try:
         existing = glue.get_job(JobName=guard.JOB_NAME)['Job']
     except Exception as exc:
@@ -126,16 +155,46 @@ def deploy(contract, spec, paths, *, target, glue):
             raise
         existing = None
     if existing is not None:
-        guard.validate_deployment(existing, contract, profile='rtms')
-        guard.verify_deployment_artifacts(target, contract)
-        return 'EXISTING_JOB_VERIFIED'
+        try:
+            guard.validate_deployment(existing, contract, profile='rtms')
+        except ValueError:
+            require(previous is not None, 'GLUE_JOB_CONFIGURATION_MISMATCH')
+            guard.validate_deployment(existing, previous, profile='rtms')
+            guard.verify_deployment_artifacts(target, previous)
+            # No change of the compute envelope, role, buckets or wheel archive.
+            require_idle(glue)
+        else:
+            guard.verify_deployment_artifacts(target, contract)
+            return 'EXISTING_JOB_VERIFIED'
+    else:
+        require(previous is None, 'PREVIOUS_DEPLOYMENT_JOB_MISSING')
     for field, (key, sha) in guard.deployment_artifacts(contract).items():
         print('ASSET:', field, put_asset(target,key,paths[field],sha), flush=True)
     guard.verify_deployment_artifacts(target, contract)
-    result = glue.create_job(**spec)
-    require(result.get('Name') == guard.JOB_NAME, 'JOB_CREATION_UNCONFIRMED')
+    if existing is not None:
+        maintenance_window(clock())
+        require_idle(glue)
+        latest = glue.get_job(JobName=guard.JOB_NAME)['Job']
+        require(latest == existing, 'GLUE_JOB_CHANGED_DURING_DEPLOYMENT')
+        guard.validate_deployment(latest, previous, profile='rtms')
+        # Glue UpdateJob is replacement, not patch. Preserve all reviewed settings
+        # from the complete job spec, changing only the pinned script/bundle.
+        # Reject configurations not owned by this script rather than erase them.
+        for k,v in latest.items():
+            if k in spec or k in {'CreatedOn','LastModifiedOn','AllocatedCapacity','MaxCapacity','JobMode','Connections','DefaultArguments'}:
+                continue
+            require(v in (None, '', {}, [], False, 0), 'UNREVIEWED_GLUE_CONFIGURATION')
+        require(latest.get('Description',spec['Description']) == spec['Description'] and latest.get('JobMode','SCRIPT')=='SCRIPT','UNREVIEWED_GLUE_CONFIGURATION')
+        result = glue.update_job(JobName=guard.JOB_NAME, JobUpdate={k:v for k,v in spec.items() if k!='Name'})
+        require(result.get('JobName') == guard.JOB_NAME, 'JOB_UPDATE_UNCONFIRMED')
+        status = 'JOB_DEFINITION_UPDATED_AND_VERIFIED'
+    else:
+        result = glue.create_job(**spec)
+        require(result.get('Name') == guard.JOB_NAME, 'JOB_CREATION_UNCONFIRMED')
+        status = 'JOB_DEFINITION_CREATED_AND_VERIFIED'
     guard.validate_deployment(glue.get_job(JobName=guard.JOB_NAME)['Job'], contract, profile='rtms')
-    return 'JOB_DEFINITION_CREATED_AND_VERIFIED'
+    guard.verify_deployment_artifacts(target, contract)
+    return status
 
 
 def main(argv=None):
@@ -146,11 +205,16 @@ def main(argv=None):
     p.add_argument('--wheel-dir', type=Path, required=True)
     p.add_argument('--output-dir', type=Path, required=True)
     p.add_argument('--deploy', action='store_true', help='Explicitly upload code/runtime assets and create job definition only')
+    p.add_argument('--replace-from', type=Path, help='Explicit previous deployment.json; update existing job only')
     a = p.parse_args(argv)
     root = Path(__file__).resolve().parents[3]
     out = a.output_dir.resolve()
     require(not out.is_relative_to(root), 'DEPLOYMENT_OUTPUT_OUTSIDE_REPO_REQUIRED')
     contract, spec, paths = prepare(root,a.wheel_dir.resolve(),out,a.owner,a.raw_bucket,a.processed_bucket)
+    previous = read(a.replace_from) if a.replace_from else None
+    if previous is not None:
+        validate_replacement(previous,contract)
+        save(out/'previous_deployment.json',previous)
     print('DEPLOYMENT CONTRACT:',out/'deployment.json',flush=True)
     print('WORKER BUNDLE SHA256:',contract['bundle_sha256'],flush=True)
     if not a.deploy:
@@ -168,7 +232,7 @@ def main(argv=None):
         for bucket in (a.raw_bucket,a.processed_bucket):
             verify_bucket(s3,bucket,a.owner)
         target = RawStorage(s3,a.processed_bucket,a.owner)
-        status = deploy(contract,spec,paths,target=target,glue=session.client('glue',config=cfg))
+        status = deploy(contract,spec,paths,target=target,glue=session.client('glue',config=cfg),previous=previous)
         save(out/'deployment_receipt.json',{'status':status,'job_name':guard.JOB_NAME,'contract':contract,
              'glue_invocations':0,'rds_written':False,'service_eligible':False,'runtime_e2e_verified':False})
         print('DEPLOYMENT:',status)

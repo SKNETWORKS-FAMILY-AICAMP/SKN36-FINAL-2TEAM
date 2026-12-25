@@ -127,3 +127,11 @@ existing worker's 10-minute runtime envelope is still unqualified. Full legal RA
 conversion/brokerage rules, geography, housing, amenities, transport, safety and
 regional assembly remain separate uncompleted ETL connections. Existing local
 preprocessor modifications are not included in this patch.
+
+The integrated routing, explicit local reviewed batch and operator-only
+`rotate`/`adopt` state transitions are documented in
+[README_MONTHLY_INTEGRATION.md](README_MONTHLY_INTEGRATION.md). The new worker
+must be deployed before requesting the law candidate path. The monthly
+execution workflow still collects first and submits only a separately reviewed
+claim; local review tasks are not silently promoted or submitted as extra Glue
+jobs.

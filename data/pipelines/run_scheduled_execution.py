@@ -66,7 +66,8 @@ def collect(config, policy, state, registry, raw, target, audit, glue, *, clock,
             require(claim.get('scope') != 'DIRECT_COLLECTION_RESERVED_BY_REVIEWED_BATCH', 'PREVIOUS_COLLECTION_REVIEW_REQUIRED')
     return {'version': 1, 'scope': COLLECTION_SCOPE, 'created_at': now.isoformat(),
             'state_sha256': planner.digest(state), 'status': result['status'], 'collection': result,
-            'current': current, 'glue_invocations': 0, 'rds_written': False, 'service_eligible': False}
+            'current': current, 'execution_routing': review.local_batch.routing(config,state['baseline'],current,state['checkpoints']),
+            'glue_invocations': 0, 'rds_written': False, 'service_eligible': False}
 
 
 def verify_report(config, report, state_sha, key, now):
@@ -169,15 +170,16 @@ def main(argv=None):
                     prior = read_json(a.prior_replay)
                     prior = {'replay': {k: prior[k] for k in ('status','service_eligible','fresh_source_binding_verified','source_selection')}}
                 else:
-                    require(a.prior_candidate_key and a.prior_candidate_sha256, 'RTMS_PRIOR_REQUIRED')
-                    prior = {'candidate_key': a.prior_candidate_key,'candidate_sha256': a.prior_candidate_sha256}
+                    require(bool(a.prior_candidate_key)==bool(a.prior_candidate_sha256),'RTMS_PRIOR_PIN_INCOMPLETE')
+                    prior = {'candidate_key': a.prior_candidate_key,'candidate_sha256': a.prior_candidate_sha256} if a.prior_candidate_key else state.get('candidate_pins',{}).get('rtms')
+                    require(prior is not None,'RTMS_PRIOR_REQUIRED')
                 rtms = {'end_month': (clock().date().replace(day=1)-timedelta(days=1)).strftime('%Y%m'),
                         'reference_sha256':a.reference_sha256,'storage_review_ref':a.storage_review_ref,'prior':prior}
             law = None
             if a.law_storage_review_ref:
                 require(bool(a.law_prior_candidate_key) == bool(a.law_prior_candidate_sha256), 'LAW_PRIOR_PIN_INCOMPLETE')
                 law = {'storage_review_ref': a.law_storage_review_ref, 'prior':
-                       {'candidate_key': a.law_prior_candidate_key, 'candidate_sha256': a.law_prior_candidate_sha256} if a.law_prior_candidate_key else None}
+                       {'candidate_key': a.law_prior_candidate_key, 'candidate_sha256': a.law_prior_candidate_sha256} if a.law_prior_candidate_key else state.get('candidate_pins',{}).get('law')}
             else:
                 require(not (a.law_prior_candidate_key or a.law_prior_candidate_sha256), 'LAW_STORAGE_REVIEW_REQUIRED')
             doc = make_dispatch(config, policy, state, report, a.report_key, now=clock(), reviewer=a.reviewed_by, review_ref=a.review_ref, rtms=rtms, law=law)

@@ -1,0 +1,21 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadVerifiedLawCandidate",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/legal/rental_law_snapshot/*"
+    },
+    {
+      "Sid": "WriteImmutableLawCandidate",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/legal/rental_law_snapshot/objects/*",
+        "arn:aws:s3:::escapehome-processed-391891727266-ap-northeast-2-an/processed/candidates/legal/rental_law_snapshot/runs/*/manifest.json"
+      ],
+      "Condition": {"StringEquals": {"s3:if-none-match": "*"}}
+    }
+  ]
+}

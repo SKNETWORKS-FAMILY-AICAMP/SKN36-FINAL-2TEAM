@@ -37,8 +37,8 @@ python -m infra.glue.monthly_update.deploy_monthly_job `
 ```
 
 Omit `--deploy` for an offline plan. If the existing job is exactly the same,
-the utility verifies and reuses it. It never overwrites an existing different
-job definition or retries a failed creation. Preserve `deployment.json`,
+the utility verifies and reuses it. Without explicit `--replace-from` it
+never updates a different existing job definition, and never retries a failed creation. Preserve `deployment.json`,
 `job_definition.json`, the local bundle and `deployment_receipt.json`. These
 are local deployment records, not service approval or proof of execution.
 The default 2 G.1X worker/10-minute/no retry/one concurrent run configuration is
@@ -52,3 +52,31 @@ inputs and the independent review gate passes. Managed Glue execution, effective
 IAM permissions, remote asset immutability, scheduler, alerts, other dataset
 handlers, and independently reviewed service releases remain unverified or
 incomplete. No RDS writes are enabled.
+
+## In-place reviewed source revision
+
+The default deployment still refuses a different existing job definition.
+`--replace-from <previous deployment.json>` permits a code-only update to the
+same Glue job, preserving the owner, buckets, role, wheels, worker type/count,
+timeout, retries and concurrency. Use the actual previously verified local
+contract; never reconstruct it from a changed live job. This mode requires no
+active or queued Glue run and is disabled on the first day of the KST month.
+Run under an exclusive operator maintenance window; prevent other operators
+from submitting or modifying the job during the update. Glue does not expose
+an atomic compare-and-swap for the job definition. The old definition and
+assets are verified, the new content-addressed assets are verified, and the
+existing job is read again just before replacement. Old assets are retained.
+A failed or ambiguous update is not retried automatically.
+
+Build from a clean worktree of the reviewed commit, not a dirty working tree
+with local preprocessing changes. Use the existing verified wheel directory.
+For the law candidate path, apply the reviewed execution-role policy and
+`glue_law_candidate_access.json` to the existing respective roles. Check that
+no broader existing permission or bucket policy permits overwrites. Adding a
+scoped allow does not revoke earlier permissions. This still requires a real
+managed Glue run to qualify runtime/capacity and IAM. No new job is created in
+replacement mode and no compute is started.
+
+After successful replacement, use `run_scheduled_review rotate` as documented
+in `README_MONTHLY_INTEGRATION.md`. Until both environment pins are updated,
+old scheduled states fail the deployment drift check rather than start a job.
