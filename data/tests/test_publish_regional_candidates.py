@@ -117,3 +117,64 @@ def test_publish_requires_storage_attestation():
     row = snapshot_plan(m, RUN)[0]
     with pytest.raises(ValueError, match='EXPLICIT_PRIVATE_S3_REVIEW_REQUIRED'):
         publish_one(None, row, m, SHA, {}, path=None, verify_remote=None)
+
+
+def previous_receipt(m, sha=SHA):
+    review = review_attestation('reviewer', 'previous actual review', True)
+    return {'assembly_run_id': m['run_id'], 'assembly_sha256': sha,
+            'storage_review': review, 'service_eligible': False, 'rds_written': False,
+            'glue_invocations': 0, 'results': [
+                {'dataset_id': r['dataset_id'], 'storage_status': 'PROCESSED_CANDIDATE_STORED',
+                 'processed_manifest_key': candidate_document(r, m, sha, review)[0], 'service_eligible': False}
+                for r in snapshot_plan(m, m['run_id'], include_safety_aggregates=True)]}
+
+
+def changed_snapshot():
+    m = assembly()
+    m['run_id'] = '20261224T141518_8600'
+    name = 'admin_dong_rent_stats'
+    row = m['candidate_tables'][name]
+    row['sha256'] = 'b'*64
+    for entry in m['inputs']:
+        if entry['path'] == row['path']:
+            entry['sha256'] = row['sha256']
+    return m
+
+
+def test_incremental_reuse_only_exact_unchanged_tables():
+    from data.pipelines.publish_regional_candidates import reuse_plan
+    old = assembly(); new = changed_snapshot()
+    reused = reuse_plan(snapshot_plan(new, new['run_id']), previous_receipt(old), lambda _: (old, SHA))
+    assert set(reused) == set(TABLES) - {'admin_dong_rent_stats'}
+    assert all(v[1]['assembly_run_id'] == RUN and v[2]['service_eligible'] is False for v in reused.values())
+    # Prior reviewed wide bytes can be reused without publishing new safety data.
+    assert reused['admin_dong_features'][2]['reuse_scope'] == 'EXACT_TABLE_BYTES_NOT_NEW_SOURCE_BINDING'
+
+
+@pytest.mark.parametrize('kind,expected', [('incomplete','PREVIOUS_STORAGE_INCOMPLETE'), ('sha','PREVIOUS_ASSEMBLY_HASH_MISMATCH'), ('key','REUSE_MANIFEST_KEY_MISMATCH')])
+def test_incremental_tampered_receipt_rejected(kind, expected):
+    from data.pipelines.publish_regional_candidates import reuse_plan
+    old = assembly(); receipt = previous_receipt(old)
+    if kind == 'incomplete':
+        receipt['results'].pop()
+    elif kind == 'sha':
+        receipt['assembly_sha256'] = 'b'*64
+    else:
+        receipt['results'][0]['processed_manifest_key'] = 'wrong'
+    with pytest.raises(ValueError, match=expected):
+        reuse_plan(snapshot_plan(old, RUN), receipt, lambda _: (old, SHA))
+
+
+def test_incremental_reused_manifest_keeps_original_provenance():
+    from data.pipelines.publish_regional_candidates import reuse_plan
+    old = assembly(); new = changed_snapshot()
+    old_receipt = previous_receipt(old)
+    first = reuse_plan(snapshot_plan(new, new['run_id']), old_receipt, lambda _: (old, SHA))
+    next_sha = 'c'*64
+    next_receipt = previous_receipt(new, next_sha)
+    next_receipt['results'] = [first[r['dataset_id']][2] if r['dataset_id'] in first else r for r in next_receipt['results']]
+    lookup = {RUN: (old, SHA), new['run_id']: (new, next_sha)}
+    again = reuse_plan(snapshot_plan(new, new['run_id']), next_receipt, lookup.__getitem__)
+    assert len(again) == 9
+    assert again['admin_region_master'][2]['origin_assembly_run_id'] == RUN
+    assert again['admin_dong_rent_stats'][2]['origin_assembly_run_id'] == new['run_id']

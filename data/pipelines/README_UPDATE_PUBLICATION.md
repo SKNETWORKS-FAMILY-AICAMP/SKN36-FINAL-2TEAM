@@ -1,0 +1,12 @@
+# #124 — Direct candidate publication
+
+Python 3.12+. Requires prior planner, candidate checkpoint binder (including the `source_path` metadata fix), and local update execution module. Uses the existing `CandidateStorage` and raw/candidate audit. No Glue start, RDS, service promotion, collection or new AWS resources.
+
+1. Run `run_update_batch` using the original baseline, current observation and checkpoint file. Only `--execute-local` prepares changed direct tasks. Keep the resulting `batch_plan.json`, `execution_report.json` and workspace intact.
+2. Run `python -m data.pipelines.publish_update_batch --baseline <baseline> --current <current> --checkpoints <checkpoints> --plan <batch_plan.json>` to check the exact plan and local artifacts without AWS. If no direct tasks are ready, exits before reading the execution report or creating clients; pending or blocked work is not success.
+3. Add `--store-candidates` only for explicit publication. Reverify original and new raw manifests, current approval, artifact checksums, and remote processed candidate binding. The stable manifest key is derived from the exact prepared evidence and its raw timestamp. Repeating the same command with the same input files reuses existing immutable objects/manifests; never reruns ETL. A failed publication may leave immutable candidate objects or a manifest; a retry verifies/reuses them. No deletes are performed.
+4. Inspect `publication_attempts/<run>/publication_report.json`. Successful direct tasks contain a `PUBLISHED_CHECKPOINT_RECEIPT`. Failed preparation is not retried by this module. Global observation/checkpoint pointers are intentionally NOT advanced; unsupported downstream tasks remain pending, even if direct publication succeeds. Nonzero exit on blocked, pending downstream, or failed publication. Receipt consolidation and safe per-task watermark advancement are future work.
+
+Supported tasks: `base_rate_history`, `public_rental_notices`. The latter's preparation relies on the existing native handling validation; the publisher rechecks artifact SHA256, row counts and Parquet integrity, but does not independently rerun its handling logic. This is a candidate publisher, not a service authorization gate. Local plan/report/workspace are trusted operator-controlled artifacts, not cryptographically signed.
+
+Tests use an in-memory fake S3 publisher, not actual AWS. No test uploads synthetic data. Run `python -m pytest data/tests/test_publish_update_batch.py -q`.

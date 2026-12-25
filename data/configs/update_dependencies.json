@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "scope": "conservative_update_impact_graph_not_verified_execution_adapters",
+  "tasks": {
+    "base_rate_history": ["raw:bok_base_rate"],
+    "legal_conversion_rules": ["base_rate_history", "raw:legal_conversion_articles"],
+    "brokerage_fee_rules": ["raw:brokerage_laws", "raw:brokerage_tables"],
+    "rental_law_snapshot": ["raw:rental_laws"],
+    "law_review_corpus": ["rental_law_snapshot", "raw:prevention_official_pdfs", "raw:rental_documents", "raw:rental_guidelines", "raw:standard_contracts"],
+    "public_rental_notices": ["raw:public_rental_notices"],
+    "admin_region_master": ["raw:legal_dong_codes", "raw:administrative_code_bundle", "raw:region_csv"],
+    "admin_region_boundary": ["admin_region_master", "raw:sgis_boundaries"],
+    "navigation_building_link": ["admin_region_master", "admin_region_boundary", "raw:navigation_db", "raw:building_basic", "raw:building_title", "raw:building_private_common_area"],
+    "building_composition_age": ["navigation_building_link", "admin_region_boundary"],
+    "rent_parcel_link": ["navigation_building_link", "admin_region_master", "admin_region_boundary", "raw:rtms_Apt", "raw:rtms_RH", "raw:rtms_SH", "raw:rtms_Offi"],
+    "regional_rent": ["rent_parcel_link", "admin_region_master"],
+    "admin_dong_rent_stats": ["regional_rent", "rent_parcel_link", "navigation_building_link", "admin_region_boundary", "raw:detached_road_csv"],
+    "amenity_dong_feature_quality": ["admin_region_boundary", "raw:medical_package", "raw:stores_package", "raw:culture_artgallery", "raw:culture_hall", "raw:culture_library", "raw:culture_museum", "raw:culture_performingplace", "raw:amenity_other_local"],
+    "transit_facility_features": ["admin_region_boundary", "raw:bus_stops", "raw:seoul_bus_routes", "raw:seoul_subway_coordinates", "raw:subway_stations", "raw:transit_reference_local"],
+    "crime_district_reference": ["admin_region_master", "raw:crime_stats"],
+    "crime_city_reference": ["raw:crime_city_local"],
+    "police_district_reference": ["admin_region_master", "raw:police_reference_local"],
+    "safety_aggregate_features": ["admin_region_boundary", "raw:safety_aggregate_local"],
+    "admin_dong_features": ["admin_region_master", "admin_region_boundary", "building_composition_age", "amenity_dong_feature_quality", "transit_facility_features", "safety_aggregate_features"],
+    "regional_recommendation_candidates": ["admin_dong_features", "building_composition_age", "admin_dong_rent_stats", "admin_region_master", "admin_region_boundary", "amenity_dong_feature_quality", "crime_district_reference", "crime_city_reference", "police_district_reference"]
+  }
+}

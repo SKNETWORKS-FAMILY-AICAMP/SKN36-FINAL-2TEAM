@@ -1,0 +1,9 @@
+# Resolve for Linux x86_64 CPython 3.11. Archive freezes resolved wheel bytes.
+# Existing application pins are taken from requirements_pipeline.txt.
+boto3>=1.41,<2
+pyarrow==24.0.0
+requests==2.34.2
+python-dotenv==1.2.4
+tzdata==2026.6
+openpyxl>=3.1,<4
+PyYAML>=6,<7
