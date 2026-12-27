@@ -1,0 +1,290 @@
+import 'dart:async';
+
+import 'package:escapehome/app/landing_look.dart';
+import 'package:escapehome/screens/ui_001_home/landing_film.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
+
+import 'helpers.dart';
+
+/// 진짜 영상 대신 5초짜리 영상이 있는 것처럼 움직인다.
+class FakeVideoPlatform extends VideoPlayerPlatform {
+  FakeVideoPlatform({this.isBroken = false});
+
+  final bool isBroken;
+  final opened = <String>[];
+  final playing = <int>{};
+  final muted = <int>{};
+  final _events = <int, StreamController<VideoEvent>>{};
+  Duration position = Duration.zero;
+
+  /// 지금 영상을 끝까지 튼다.
+  void finish() {
+    position = const Duration(seconds: 5);
+    _events[opened.length]!.add(
+      VideoEvent(eventType: VideoEventType.completed),
+    );
+  }
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<int?> createWithOptions(VideoCreationOptions options) async {
+    opened.add(options.dataSource.asset!.split('/').last);
+    position = Duration.zero;
+    final events = _events[opened.length] = StreamController<VideoEvent>(
+      // 정리가 테스트의 시간 안에서 끝나게 한다.
+      onCancel: () async {},
+    );
+    if (isBroken) {
+      events.addError(PlatformException(code: 'x', message: '틀 수 없음'));
+    } else {
+      events.add(
+        VideoEvent(
+          eventType: VideoEventType.initialized,
+          duration: const Duration(seconds: 5),
+          size: const Size(1920, 1080),
+        ),
+      );
+    }
+    return opened.length;
+  }
+
+  @override
+  Stream<VideoEvent> videoEventsFor(int playerId) => _events[playerId]!.stream;
+
+  @override
+  Future<void> play(int playerId) async => playing.add(playerId);
+
+  @override
+  Future<void> pause(int playerId) async => playing.remove(playerId);
+
+  @override
+  Future<void> dispose(int playerId) async => playing.remove(playerId);
+
+  @override
+  Future<void> setVolume(int playerId, double volume) async {
+    if (volume == 0) muted.add(playerId);
+  }
+
+  @override
+  Future<void> setLooping(int playerId, bool looping) async {}
+
+  @override
+  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+
+  @override
+  Future<void> setMixWithOthers(bool mixWithOthers) async {}
+
+  @override
+  Future<void> setPreventsDisplaySleepDuringVideoPlayback(
+    int playerId,
+    bool prevents,
+  ) async {}
+
+  @override
+  Future<void> seekTo(int playerId, Duration to) async => position = to;
+
+  @override
+  Future<Duration> getPosition(int playerId) async => position;
+
+  @override
+  Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();
+}
+
+FakeVideoPlatform useFakeVideo({bool isBroken = false}) =>
+    VideoPlayerPlatform.instance = FakeVideoPlatform(isBroken: isBroken);
+
+/// 랜딩은 계속 움직여서 pumpAndSettle이 끝나지 않는다. 필요한 만큼만 돌린다.
+Future<void> run(WidgetTester tester, [int milliseconds = 300]) async {
+  for (var passed = 0; passed < milliseconds; passed += 100) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> openMovingLanding(WidgetTester tester, Size size) async {
+  await pumpApp(tester, size: size, isStill: false);
+  await run(tester);
+}
+
+void main() {
+  group('랜딩 영상', () {
+    late LandingFilm film;
+
+    /// 끝나기 전에 정리해야 남은 타이머로 테스트가 실패하지 않는다.
+    void filmTest(String name, Future<void> Function(WidgetTester) body) =>
+        testWidgets(name, (tester) async {
+          film = LandingFilm();
+          await body(tester);
+          film.dispose();
+          await tester.pump();
+        });
+
+    filmTest('밤에는 인사와 보름달을 쉬어 가며 번갈아 튼다', (tester) async {
+      final platform = useFakeVideo();
+      film.update(look: LandingLook.night, isRunning: true);
+      await run(tester);
+      expect(platform.opened, ['landing_night.mp4']);
+      expect(platform.playing, {1});
+      expect(platform.muted, {1}, reason: '소리를 꺼야 브라우저가 틀어 준다');
+      expect(film.video, isNull, reason: '첫 장면이 나오기 전에는 정지 그림');
+
+      platform.position = const Duration(seconds: 1);
+      await run(tester);
+      expect(film.video, isNotNull);
+      expect(film.isGreeting, isTrue);
+
+      platform.position = const Duration(seconds: 4);
+      await run(tester);
+      expect(film.isGreeting, isFalse);
+
+      platform.finish();
+      await run(tester, 9000);
+      expect(platform.opened, hasLength(1), reason: '10초를 쉰다');
+      await run(tester, 1500);
+      expect(platform.opened.last, 'landing_night_moon.mp4');
+
+      platform.position = const Duration(seconds: 1);
+      await run(tester);
+      expect(film.isFlying, isTrue);
+      expect(film.isGreeting, isFalse, reason: '날아갈 때는 인사말이 없다');
+
+      platform.finish();
+      await run(tester, 10500);
+      expect(platform.opened.last, 'landing_night.mp4');
+    });
+
+    filmTest('낮에는 같은 영상을 다시 튼다', (tester) async {
+      final platform = useFakeVideo();
+      film.update(look: LandingLook.day, isRunning: true);
+      await run(tester);
+      platform.finish();
+      await run(tester);
+      expect(platform.playing, isEmpty);
+      await run(tester, 10500);
+      expect(platform.opened, ['landing_day.mp4']);
+      expect(platform.playing, {1});
+      expect(platform.position, Duration.zero);
+    });
+
+    filmTest('보이지 않으면 멈추고, 처음부터 안 보이면 받지 않는다', (tester) async {
+      final platform = useFakeVideo();
+      film.update(look: LandingLook.day, isRunning: false);
+      await run(tester);
+      expect(platform.opened, isEmpty);
+
+      film.update(look: LandingLook.day, isRunning: true);
+      await run(tester);
+      film.update(look: LandingLook.day, isRunning: false);
+      await run(tester);
+      expect(platform.playing, isEmpty);
+
+      film.update(look: LandingLook.day, isRunning: true);
+      platform.finish();
+      await run(tester);
+      film.update(look: LandingLook.day, isRunning: false);
+      await run(tester, 11000);
+      expect(platform.playing, isEmpty, reason: '쉬는 중에 가려지면 다시 틀지 않는다');
+    });
+
+    filmTest('밤이 되면 밤 영상으로 바꾼다', (tester) async {
+      final platform = useFakeVideo();
+      film.update(look: LandingLook.day, isRunning: true);
+      await run(tester);
+      film.update(look: LandingLook.night, isRunning: true);
+      await run(tester);
+      expect(platform.opened, ['landing_day.mp4', 'landing_night.mp4']);
+      expect(platform.playing, {2});
+    });
+
+    filmTest('틀 수 없으면 정지 그림을 그대로 둔다', (tester) async {
+      final platform = useFakeVideo(isBroken: true);
+      film.update(look: LandingLook.day, isRunning: true);
+      await run(tester, 12000);
+      expect(film.video, isNull);
+      expect(platform.opened, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  for (final size in [webSize, mobileSize]) {
+    testWidgets('멈춤 버튼으로 움직임을 끄고 켠다 (${size.width.toInt()})', (tester) async {
+      final platform = useFakeVideo();
+      await openMovingLanding(tester, size);
+      expect(platform.playing, hasLength(1));
+
+      await tester.tap(find.byTooltip('움직임 멈추기'));
+      await run(tester, 1500);
+      expect(platform.playing, isEmpty);
+      expect(tester.hasRunningAnimations, isFalse, reason: '눈과 말풍선도 멈춘다');
+
+      await tester.tap(find.byTooltip('움직임 다시 켜기'));
+      await run(tester);
+      expect(platform.playing, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('챗봇 고르기로 내려가면 영상이 멈추고, 올라오면 다시 튼다', (tester) async {
+    final platform = useFakeVideo();
+    await openMovingLanding(tester, webSize);
+    await tester.tap(find.text('시작하기'));
+    await run(tester, 1500);
+    expect(platform.playing, isEmpty);
+
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
+    await run(tester);
+    expect(platform.playing, hasLength(1));
+  });
+
+  testWidgets('동작 줄이기를 켜면 영상을 받지 않고 버튼도 없다', (tester) async {
+    final platform = useFakeVideo();
+    await pumpApp(tester);
+    expect(platform.opened, isEmpty);
+    expect(find.byTooltip('움직임 멈추기'), findsNothing);
+    expect(find.text('새해 복 많이 받으세요'), findsOneWidget);
+  });
+
+  for (final size in const [
+    Size(1440, 900),
+    Size(1920, 1080),
+    Size(2560, 1300),
+    Size(3440, 1300),
+    Size(3840, 2000),
+    Size(5520, 2300),
+  ]) {
+    testWidgets('$size에서 두 챗봇이 대칭이고 글이나 가운데 선에 닿지 않는다', (tester) async {
+      useFakeVideo();
+      await pumpApp(tester, size: size);
+      final width = size.width;
+      final danji = find.bySemanticsLabel('지도를 펼쳐 든 단지');
+      final hanji = find.bySemanticsLabel('체크리스트를 든 한지');
+      final outerLeft = tester.getTopLeft(find.text('추천 챗봇')).dx;
+      final outerRight = width - tester.getTopRight(hanji).dx;
+      // 가장 바깥 여백은 56px 차이로 맞춘다. 초롱 옆 그림 여백이 그만큼 있다.
+      expect(outerLeft - outerRight, closeTo(56, 1));
+      expect(tester.getTopRight(danji).dx, closeTo(width / 2, 1));
+      expect(tester.getSize(danji), tester.getSize(hanji));
+      expect(
+        tester.getTopLeft(find.text('도우미 챗봇')).dx,
+        closeTo(width / 2 + 64, 1),
+      );
+      // 그림 원본(2096px)에서 달의 왼쪽 끝은 1400px, 보따리의 왼쪽 끝은 1365px이다.
+      final scale = tester.getSize(danji).width / 2096;
+      double at(Finder scene, double x) =>
+          tester.getTopLeft(scene).dx + x * scale;
+      expect(
+        at(danji, 1400),
+        greaterThan(tester.getTopRight(find.text('나에게 맞는 동네 찾기')).dx),
+      );
+      expect(at(hanji, 1365), greaterThan(width / 2 + 64));
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
