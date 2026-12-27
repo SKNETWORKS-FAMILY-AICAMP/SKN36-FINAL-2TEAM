@@ -25,6 +25,7 @@ class Settings:
     kakao_redirect_uris: tuple[str, ...] = ()
     openai_api_key: str = field(default="", repr=False)
     lifestyle_ai_model: str = DEFAULT_LIFESTYLE_AI_MODEL
+    kakao_local_api_key: str = field(default="", repr=False)
 
     @property
     def consent_version(self) -> str:
@@ -48,6 +49,7 @@ class Settings:
             terms_version=environ.get("AUTH_TERMS_VERSION", ""),
             privacy_version=environ.get("AUTH_PRIVACY_VERSION", ""),
             kakao_rest_api_key=environ.get("KAKAO_REST_API_KEY", ""),
+            kakao_local_api_key=environ.get("KAKAO_LOCAL_API_KEY", "").strip(),
             kakao_client_secret=environ.get("KAKAO_CLIENT_SECRET", ""),
             kakao_admin_key=environ.get("KAKAO_ADMIN_KEY", ""),
             openai_api_key=environ.get("OPENAI_API_KEY", ""),

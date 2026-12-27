@@ -39,15 +39,22 @@ TEMPLATES = {
 
 def get_questions(db: Session, owner_id: UUID, design_id: UUID, body: QuestionsRequest) -> QuestionsResponse:
     if body.mode == "conditions":
-        design = _owned_design(db, owner_id, design_id)
-        if body.revision_id is not None or body.answers:
-            raise ApiError(422, "INVALID_ANSWERS", "조건 질문은 현재 초안에서 시작해 주세요.")
-        question_set_id = _conditions_question_set(design)
-        return QuestionsResponse(question_set_id=question_set_id, questions=[Question(
-            question_id=uuid5(question_set_id, "conditions"), category="CONDITIONS", options=[],
-            prompt="희망 지역, 보증금, 월세, 통근시간 상한, 원하는 주택 유형을 아는 만큼 알려주세요.",
-        )])
+        return _get_condition_question(db, owner_id, design_id, body)
+    return _issue_lifestyle_questions(db, owner_id, design_id, body)
 
+
+def _get_condition_question(db: Session, owner_id: UUID, design_id: UUID, body: QuestionsRequest) -> QuestionsResponse:
+    design = _owned_design(db, owner_id, design_id)
+    if body.revision_id is not None or body.answers:
+        raise ApiError(422, "INVALID_ANSWERS", "조건 질문은 현재 초안에서 시작해 주세요.")
+    question_set_id = _conditions_question_set(design)
+    return QuestionsResponse(question_set_id=question_set_id, questions=[Question(
+        question_id=uuid5(question_set_id, "conditions"), category="CONDITIONS", options=[],
+        prompt="희망 지역, 보증금, 월세, 통근시간 상한, 원하는 주택 유형을 아는 만큼 알려주세요.",
+    )])
+
+
+def _issue_lifestyle_questions(db: Session, owner_id: UUID, design_id: UUID, body: QuestionsRequest) -> QuestionsResponse:
     _lock_active_owner(db, owner_id)
     design = _owned_design(db, owner_id, design_id, for_update=True)
     revision_id = body.revision_id or design.active_revision_id

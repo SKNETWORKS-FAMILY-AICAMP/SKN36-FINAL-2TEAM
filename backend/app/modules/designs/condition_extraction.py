@@ -53,7 +53,11 @@ def _amount(message: str, label: str) -> int | None:
         multipliers = [UNITS[unit] for _, unit in parts]
         if any(a <= b for a, b in zip(multipliers, multipliers[1:])):
             continue
-        values.add(sum(int(number.replace(",", "")) * UNITS[unit] for number, unit in parts))
+        digits = [(number.replace(",", "").lstrip("0") or "0", unit) for number, unit in parts]
+        if any(len(number) > len(str(MAX_WON)) for number, _ in digits):
+            values.add(MAX_WON + 1)
+            continue
+        values.add(sum(int(number) * UNITS[unit] for number, unit in digits))
     return next(iter(values)) if len(values) == 1 and max(values) <= MAX_WON else None
 
 

@@ -89,11 +89,7 @@ def max_affordable_deposit(cash: int, rent: int, housing_types: tuple[HousingTyp
         return 0
 
     # A lower rate at a tier boundary can lower the total. Search each monotonic interval separately.
-    boundaries = {0, cash + 1, 50_000_000 - rent * 100}
-    for upper, _, _ in HOUSING_LEASE_TIERS:
-        if upper is not None:
-            boundaries.update((upper - rent * 70, upper - rent * 100))
-    points = sorted(point for point in boundaries if 0 <= point <= cash + 1)
+    points = _deposit_search_boundaries(cash, rent)
     for start, end in reversed(list(zip(points, points[1:]))):
         low, high = start, end - 1
         if low + brokerage_fee(low, rent, housing_types) > cash:
@@ -106,3 +102,11 @@ def max_affordable_deposit(cash: int, rent: int, housing_types: tuple[HousingTyp
                 high = mid - 1
         return low
     return 0
+
+
+def _deposit_search_boundaries(cash: int, rent: int) -> list[int]:
+    boundaries = {0, cash + 1, 50_000_000 - rent * 100}
+    for upper, _, _ in HOUSING_LEASE_TIERS:
+        if upper is not None:
+            boundaries.update((upper - rent * 70, upper - rent * 100))
+    return sorted(point for point in boundaries if 0 <= point <= cash + 1)

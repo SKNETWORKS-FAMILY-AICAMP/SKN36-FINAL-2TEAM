@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from logging import getLogger
 from uuid import UUID, uuid4
@@ -48,21 +49,25 @@ def create_recommendation(db: Session, user_id: UUID, body: RecommendationReques
     weight = repository.revision_weights(db, revision.revision_id, body.weight_id)
     if weight is None:
         raise ApiError(422, "INVALID_REVISION", "확정 설계에 연결된 가중치를 먼저 저장해 주세요.")
+    snapshot = _recommendation_snapshot(revision.input, weight.weights, requested_weight)
+    return _enqueue(db, RecommendationJob(user_id=user_id, revision_id=revision.revision_id, weight_id=weight.weight_id,
+                                          idempotency_key=key, snapshot=snapshot))
+
+
+def _recommendation_snapshot(revision_input: dict, weight_values: dict, requested_weight: str | None) -> dict:
     try:
-        housing = Housing.model_validate(revision.input.get("housing"))
-        location = Location.model_validate(revision.input.get("location") or {})
-        weights = normalize_weights(Weights.model_validate(weight.weights))
+        housing = Housing.model_validate(revision_input.get("housing"))
+        location = Location.model_validate(revision_input.get("location") or {})
+        weights = normalize_weights(Weights.model_validate(weight_values))
     except (ValidationError, ApiError):
         raise ApiError(422, "INVALID_REVISION", "추천에 필요한 확정 설계와 가중치를 확인해 주세요.") from None
     if housing.rent_limit_won is None:
         raise ApiError(422, "INVALID_REVISION", "월세 상한이 포함된 설계를 확정해 주세요.")
-    snapshot = {
+    return {
         "housing": housing.model_dump(mode="json"), "location": location.model_dump(mode="json"),
         "weights": weights.model_dump(mode="json"), "requested_weight_id": requested_weight,
         "data_version": DATA_VERSION, "formula_version": FORMULA_VERSION,
     }
-    return _enqueue(db, RecommendationJob(user_id=user_id, revision_id=revision.revision_id, weight_id=weight.weight_id,
-                                          idempotency_key=key, snapshot=snapshot))
 
 
 def get_job(db: Session, user_id: UUID, job_id: UUID) -> Job:
@@ -143,39 +148,54 @@ def _job_data(job: RecommendationJob) -> Job:
                created_at=as_utc(job.created_at), finished_at=as_utc(job.finished_at) if job.finished_at else None)
 
 
+@dataclass(frozen=True)
+class ClaimedRecommendation:
+    job_id: UUID
+    claim_id: UUID
+    snapshot: dict
+
+
 def process_next_recommendation(db: Session, *, fail_once: bool = False) -> bool:
+    claim = _claim_recommendation(db)
+    if claim is None:
+        return False
+    result, error = _calculate_recommendation(claim.job_id, claim.snapshot, fail_once=fail_once)
+    _finish_recommendation(db, claim, result, error)
+    return True
+
+
+def _claim_recommendation(db: Session) -> ClaimedRecommendation | None:
     now = datetime.now(UTC)
     with db.begin():
         job = repository.next_job_for_update(db, now - timedelta(seconds=60))
         if job is None:
-            return False
-        job_id, snapshot = job.job_id, job.snapshot
-        claim_id = uuid4()
-        job.claim_id = claim_id
+            return None
+        job.claim_id = uuid4()
         job.started_at = now
         job.status = "RUNNING"
+        return ClaimedRecommendation(job.job_id, job.claim_id, job.snapshot)
 
-    result = None
-    error = None
+
+def _calculate_recommendation(job_id: UUID, snapshot: dict, *, fail_once: bool) -> tuple[dict | None, str | None]:
     if fail_once:
-        error = "INTERNAL_ERROR"
-    elif not CANDIDATES or (snapshot.get("data_version"), snapshot.get("formula_version")) not in SUPPORTED_VERSIONS:
-        error = "DATA_UNAVAILABLE"
-    else:
-        try:
-            result = build_result(job_id, snapshot)
-        except (ValidationError, KeyError, TypeError):
-            error = "DATA_UNAVAILABLE"
-        except Exception:
-            logger.exception("Could not calculate recommendation job %s", job_id)
-            error = "INTERNAL_ERROR"
+        return None, "INTERNAL_ERROR"
+    if not CANDIDATES or (snapshot.get("data_version"), snapshot.get("formula_version")) not in SUPPORTED_VERSIONS:
+        return None, "DATA_UNAVAILABLE"
+    try:
+        return build_result(job_id, snapshot), None
+    except (ValidationError, KeyError, TypeError):
+        return None, "DATA_UNAVAILABLE"
+    except Exception:
+        logger.exception("Could not calculate recommendation job %s", job_id)
+        return None, "INTERNAL_ERROR"
 
+
+def _finish_recommendation(db: Session, claim: ClaimedRecommendation, result: dict | None, error: str | None) -> None:
     with db.begin():
-        job = db.get(RecommendationJob, job_id, with_for_update=True)
-        if job is not None and job.claim_id == claim_id:
+        job = db.get(RecommendationJob, claim.job_id, with_for_update=True)
+        if job is not None and job.claim_id == claim.claim_id:
             job.result = result
             job.error_code = error
             job.status = "FAILED" if error else "SUCCEEDED"
             job.finished_at = datetime.now(UTC)
             job.claim_id = None
-    return True

@@ -27,6 +27,14 @@ def owned_job(db: Session, user_id: UUID, job_id: UUID) -> RecommendationJob | N
     ))
 
 
+def owned_completed_job_for_item(db: Session, user_id: UUID, item_id: UUID) -> RecommendationJob | None:
+    return db.scalar(select(RecommendationJob).where(
+        RecommendationJob.user_id == user_id,
+        RecommendationJob.status == "SUCCEEDED",
+        RecommendationJob.result["details"][str(item_id)]["item"]["item_id"].as_string() == str(item_id),
+    ))
+
+
 def job_for_key(db: Session, user_id: UUID, key: str) -> RecommendationJob | None:
     return db.scalar(select(RecommendationJob).where(
         RecommendationJob.user_id == user_id, RecommendationJob.idempotency_key == key,
