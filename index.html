@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>본가탈출 | 주간 프로젝트 기록</title>
+<style>
+:root{color-scheme:light;--bg:#f6f8fc;--surface:#fff;--text:#182334;--muted:#64748b;--line:#e0e6ef;--blue:#2359ad;--nav:#edf3ff;--green:#16734c;--amber:#925a12;--red:#aa3b37;--radius:14px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--text);font-size:14px;line-height:1.65}button,select,textarea{font:inherit}button{cursor:pointer}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #8eb7f5;outline-offset:3px}header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:14px 28px;gap:15px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.mark{height:38px;width:38px;background:var(--blue);color:white;display:grid;place-items:center;border-radius:10px;font-size:14px;font-weight:800;letter-spacing:.05em}.brand strong{display:block;font-size:16px;line-height:1.3}.brand small{color:var(--muted);font-size:11px;letter-spacing:.08em}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:650;white-space:nowrap}.btn:hover{background:#f2f5fa}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.primary:hover{background:#184b95}.layout{display:grid;grid-template-columns:245px minmax(0,1fr);max-width:1600px;margin:auto;min-height:calc(100vh - 70px)}aside{padding:26px 17px;border-right:1px solid var(--line);background:#fff;position:sticky;top:69px;align-self:start;min-height:calc(100vh - 69px);max-height:calc(100vh - 69px);overflow:auto}.side-label{font-size:11px;font-weight:750;color:var(--muted);letter-spacing:.09em;margin:0 9px 9px}.week{border:1px solid transparent;background:transparent;text-align:left;border-radius:9px;padding:11px 10px;width:100%;color:var(--text);display:block;margin:3px 0}.week strong{display:block;font-size:13px}.week small{display:block;font-size:11px;color:var(--muted)}.week.active{background:var(--nav);border-color:#d3e1fa;color:var(--blue)}.side-sep{border-top:1px solid var(--line);margin:25px 7px 18px}.nav-link{display:block;color:var(--muted);padding:6px 10px;font-size:13px;border-radius:6px}.nav-link:hover{background:var(--bg);text-decoration:none;color:var(--blue)}.side-note{font-size:11px;color:var(--muted);margin:24px 9px 0;line-height:1.6}main{padding:34px clamp(20px,3.6vw,54px) 56px;min-width:0}.page{max-width:1190px;margin:auto}.eyebrow{font-weight:800;letter-spacing:.10em;font-size:11px;color:var(--blue)}h1{margin:6px 0 4px;font-size:clamp(24px,3vw,34px);line-height:1.35;letter-spacing:-.045em}h2{font-size:19px;letter-spacing:-.03em;margin:0}h3{font-size:15px;margin:0}.date{font-weight:600;color:var(--muted);font-size:13px}.summary{max-width:900px;color:#46566c;font-size:14px;margin:12px 0 24px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:32px}.metric{background:white;border:1px solid var(--line);border-radius:var(--radius);padding:17px;min-width:0}.metric-label{color:var(--muted);font-size:12px;font-weight:650}.metric-value{font-size:clamp(21px,2.45vw,30px);font-weight:800;letter-spacing:-.05em;white-space:nowrap;line-height:1.5;font-variant-numeric:tabular-nums}.unit{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0;margin-left:5px}.metric-note{font-size:11px;color:var(--muted);margin-top:4px}.track{height:5px;background:#e8edf5;border-radius:10px;overflow:hidden;margin:5px 0}.track span{display:block;height:100%;background:var(--blue);border-radius:10px}.section{margin-top:32px;scroll-margin-top:92px}.section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}.section-num{font-size:11px;color:var(--blue);font-weight:800;letter-spacing:.05em}.panel{background:white;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th{background:#f8fafc;font-size:11px;color:var(--muted);font-weight:750}td,th{padding:12px 15px;vertical-align:top;border-bottom:1px solid #edf0f5}tr:last-child td{border-bottom:0}td:first-child{font-weight:650;white-space:nowrap}td:last-child{min-width:94px}.pill{display:inline-block;border-radius:5px;padding:2px 7px;font-size:11px;font-weight:650;white-space:nowrap;background:#edf0f4;color:#526276}.pill.done{background:#e7f4ed;color:var(--green)}.pill.work{background:#eef3fc;color:var(--blue)}.pill.wait{background:#fff3de;color:var(--amber)}.pill.high{background:#faeceb;color:var(--red)}.member-list{display:grid;gap:10px}.member{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.member summary{cursor:pointer;padding:16px 19px;display:flex;align-items:center;gap:12px;list-style:none}.member summary::-webkit-details-marker{display:none}.avatar{width:36px;height:36px;border-radius:9px;background:#edf3ff;color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}.member-title{flex:1}.member-title strong{display:block;font-size:15px}.member-title small{display:block;color:var(--muted);font-size:11px}.chev{color:var(--muted);font-size:15px;transition:transform .15s}.member[open] .chev{transform:rotate(180deg)}.member-body{padding:4px 20px 18px;border-top:1px solid #edf0f5}.group{margin-top:14px}.group h3{font-size:12px;color:var(--blue);font-weight:750}.group ul{padding-left:20px;margin:6px 0;color:#3e4c60;font-size:13px}.group li{margin:3px 0}.issue-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}.issue-links a{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:2px 7px}.decision-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}.decision{background:#fff;padding:13px 15px}.decision strong{display:block;font-size:12px;color:var(--blue);margin-bottom:3px}.decision span{font-size:13px;color:#46566c}.flow-list{padding:10px 20px}.flow-row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;min-height:45px;position:relative}.flow-row:not(:last-child):before{content:'';position:absolute;width:1px;background:#dbe4ef;top:31px;bottom:-15px;left:14px}.flow-dot{width:29px;height:29px;background:#edf3ff;color:var(--blue);border:1px solid #dbe6f7;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;z-index:1}.flow-row strong{font-size:13px}.conclusion{border-left:3px solid var(--blue);background:#fff;border-radius:0 12px 12px 0;padding:18px 22px;line-height:1.8}.notes{font-size:12px;color:var(--muted);padding-left:19px}.sources{display:flex;flex-wrap:wrap;gap:12px;font-size:12px}.footer{margin-top:40px;border-top:1px solid var(--line);padding-top:15px;color:var(--muted);font-size:11px}.small{color:var(--muted);font-size:12px;margin:0 0 12px}.empty{color:var(--muted);padding:18px}.mobile-week{display:none}dialog{width:min(720px,calc(100% - 24px));border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--text);box-shadow:0 16px 70px #152b4b26}dialog::backdrop{background:#14233455}dialog p{font-size:13px;color:var(--muted)}textarea{width:100%;min-height:260px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:ui-monospace,monospace;font-size:12px;line-height:1.5}dialog .actions{justify-content:flex-end;margin-top:12px}.message{font-size:12px;min-height:18px;color:var(--red)}.toast{position:fixed;bottom:20px;right:20px;background:#172b46;color:#fff;padding:12px 16px;border-radius:9px;z-index:20;font-size:13px;max-width:calc(100% - 40px)}.toast:empty{display:none}
+@media(max-width:1100px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){header.top{position:static;padding:12px 15px}.layout{display:block}aside{display:none}main{padding:22px 15px 40px}.mobile-week{display:block;width:100%;border:1px solid var(--line);background:white;padding:10px;border-radius:8px;margin-bottom:20px}.metric{padding:12px}.metric-value{font-size:24px}.decision-grid{grid-template-columns:1fr}.section{scroll-margin-top:12px}td,th{padding:10px 11px}.btn{padding:7px 9px}.actions{gap:6px}.flow-list{padding:9px 12px}.flow-row{gap:7px}}@media print{body{background:#fff;font-size:11px}header.top,aside,.mobile-week,.toast,dialog,.no-print{display:none!important}.layout{display:block}main{padding:0}.page{max-width:none}h1{font-size:25px}.section{margin-top:20px}.metrics{grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}.metric{padding:10px}.metric-value{font-size:20px}.panel,.member,.metric,.decision,.conclusion{break-inside:avoid}.member-body{display:block!important}.member summary{padding:10px}.member-body{padding:0 12px 10px}.group li{font-size:11px}.table-wrap{overflow:visible}td,th{padding:7px 9px;font-size:11px}a{color:inherit}.footer{margin-top:15px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A4;margin:13mm}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><div class="mark" aria-hidden="true">EH</div><div><strong>본가탈출</strong><small>ESCAPE HOME · PROJECT LOG</small></div></div><div class="actions"><button class="btn" id="printBtn">인쇄 / PDF</button><button class="btn" id="jsonBtn">JSON 저장</button><button class="btn" id="htmlBtn">HTML 저장</button><button class="btn primary" id="addBtn">+ 주간 보고서 추가</button></div></header>
+<div class="layout"><aside><div class="side-label">WEEKLY ARCHIVE</div><div id="weeks"></div><div class="side-sep"></div><div class="side-label">REPORT INDEX</div><nav id="nav" aria-label="보고서 목차"></nav><p class="side-note" id="archiveInfo"></p></aside><main><div class="page"><select class="mobile-week" id="mobileWeek" aria-label="주간 보고서 선택"></select><div id="report"></div></div></main></div>
+<dialog id="editor" aria-labelledby="editorTitle"><h2 id="editorTitle">주간 보고서 추가 / 수정</h2><p>JSON 템플릿을 수정하거나 파일을 불러오세요. 같은 시작일(id)이 있으면 해당 주차를 수정합니다. 저장한 내용은 이 브라우저에 보관됩니다. 팀 공유용 파일은 상단의 HTML 저장을 사용하세요.</p><div class="actions" style="justify-content:flex-start;margin:0 0 10px"><button class="btn" id="newTemplate">다음 주 템플릿</button><button class="btn" id="editCurrent">현재 주차 편집</button><button class="btn" id="importBtn">JSON 불러오기</button><input id="importFile" type="file" accept=".json,application/json" hidden></div><label for="jsonInput" class="small">보고서 JSON (한 개 또는 배열)</label><textarea id="jsonInput" spellcheck="false"></textarea><div class="message" id="editorMessage" role="alert"></div><div class="actions"><button class="btn" id="cancelBtn">취소</button><button class="btn primary" id="saveBtn">보고서 저장</button></div></dialog><div class="toast" id="toast" role="status"></div>
+<script id="report-data" type="application/json">[
+  {
+    "id": "2026-12-21",
+    "start": "2026-12-21",
+    "end": "2026-12-27",
+    "updated": "2026-12-27 16:09 KST",
+    "title": "데이터 기반 구축에서 서비스 개발로",
+    "summary": "데이터 수집·전처리·핸들링 단계에서 실제 서비스 개발 단계로 전환했습니다. 데이터 통합 검증, ETL 자동화, 개발 DB 구축, 핵심 백엔드 API 구현을 진행하고 추천 모델·AI 에이전트 개발 기반을 마련했습니다.",
+    "metrics": [
+      {
+        "label": "종료 이슈",
+        "value": "26",
+        "unit": "건",
+        "note": "상위·하위 및 관리용 이슈 포함"
+      },
+      {
+        "label": "백엔드 API 구현",
+        "value": "32 / 115",
+        "unit": "개",
+        "note": "12월 26일 등록 현황 기준 27.83%",
+        "progress": 27.83
+      },
+      {
+        "label": "회귀 테스트",
+        "value": "1,190",
+        "unit": "PASS",
+        "note": "최근 공유된 데이터 테스트 결과"
+      },
+      {
+        "label": "기준금리 적재 테스트",
+        "value": "10,090",
+        "unit": "건",
+        "note": "재적재 멱등성 검증"
+      }
+    ],
+    "areas": [
+      [
+        "서비스 기획",
+        "요구사항 및 서비스 이용 흐름 구체화",
+        "보완 중"
+      ],
+      [
+        "데이터 수집",
+        "주요 서비스 대상 데이터 수집 및 보완",
+        "주요 작업 완료"
+      ],
+      [
+        "데이터 전처리",
+        "데이터셋별 전처리 및 표준화",
+        "주요 작업 완료"
+      ],
+      [
+        "데이터 핸들링",
+        "연계·집계·파생변수 생성",
+        "주요 작업 완료"
+      ],
+      [
+        "데이터 검증",
+        "전체 데이터 통합 및 품질 검증",
+        "완료"
+      ],
+      [
+        "데이터 자동화",
+        "S3·Glue·ETL·월간 실행 체계",
+        "검증 중"
+      ],
+      [
+        "데이터베이스",
+        "ERD V06 검토 및 개발 DB 구축",
+        "진행 중"
+      ],
+      [
+        "백엔드",
+        "FastAPI 및 핵심 서비스 API",
+        "진행 중"
+      ],
+      [
+        "AI 모델",
+        "추천 산식 및 개인화 알고리즘",
+        "진행 중"
+      ],
+      [
+        "AI 에이전트",
+        "Supervisor 기반 아키텍처",
+        "설계 단계"
+      ],
+      [
+        "프론트엔드",
+        "서비스 이용 흐름 및 API 연계 준비",
+        "확인 필요"
+      ],
+      [
+        "인프라",
+        "AWS 아키텍처 및 비용 최적화",
+        "진행 중"
+      ]
+    ],
+    "members": [
+      {
+        "name": "PM",
+        "role": "PM · 데이터 엔지니어링",
+        "groups": [
+          {
+            "title": "데이터 처리 및 검증",
+            "items": [
+              "금융·법률·계약 위험·정책 자격조건 데이터 핸들링",
+              "현행 법령 판본·시행일 검증 및 하위 조문·부칙·별표·참조 관계 검증",
+              "판례 및 전세사기 피해예방 사례 통합 검증",
+              "RAG 검색 대상 데이터 최종 품질 검증",
+              "팀원별 핸들링 산출물 통합 검증"
+            ]
+          },
+          {
+            "title": "데이터 자동화 및 DB",
+            "items": [
+              "데이터셋 레지스트리 및 공통 실행 모듈 구현",
+              "AWS S3 Raw·Processed 저장소, Glue 카탈로그 연동",
+              "수집·전처리·핸들링 자동화 및 월간 GitHub Actions 실행 체계 구축",
+              "PostgreSQL·PostGIS·pgvector 공통 적재 엔진 구현",
+              "기준금리 10,090건 적재 및 멱등성 검증",
+              "PostgreSQL 16 개발 환경 구축"
+            ]
+          },
+          {
+            "title": "PM 및 서비스 기획",
+            "items": [
+              "요구사항·계산식·API 명세 정합성 검토",
+              "DB ERD V05·V06 검수",
+              "멀티 에이전트 아키텍처 설계",
+              "서비스 이용 흐름 및 보고서 기능 기획",
+              "데이터 수집·전처리·저장소 산출물 작성",
+              "AWS 인프라 비용 및 구성 검토"
+            ]
+          }
+        ],
+        "issues": []
+      },
+      {
+        "name": "백엔드",
+        "role": "백엔드 · 데이터베이스",
+        "groups": [
+          {
+            "title": "지역 및 주거 데이터",
+            "items": [
+              "서울 행정동·법정동 지역 마스터 구축",
+              "행안부·SGIS 행정동 코드 및 경계 연계",
+              "대표·관련 지번 통합 및 건축물대장·전월세 실거래 연결",
+              "행정동별 건축물 구성 및 노후도 집계",
+              "서울시·자치구·행정동 시세 및 가격 분포 집계",
+              "단독·다가구 실거래 도로명 보완 및 행정동 배정 개선",
+              "지역·주거 데이터 통합 검증"
+            ]
+          },
+          {
+            "title": "백엔드 개발",
+            "items": [
+              "FastAPI 프로젝트 구조 구축 및 카카오 가입·로그인·인증 구현",
+              "독립생활 설계 입력·계산·확정 API 구현",
+              "사용자 조건 추출 및 가중치 설정 API 구현",
+              "추천 요청·작업 상태·결과 조회 API 구현 (테스트용 데이터 기반)",
+              "PostgreSQL 연동 및 Alembic 마이그레이션 구성",
+              "Swagger 및 자동화 테스트 구성",
+              "지역 탐색 및 추천 이용 흐름 확장 착수"
+            ]
+          }
+        ],
+        "issues": []
+      },
+      {
+        "name": "인프라",
+        "role": "인프라 · 데이터",
+        "groups": [
+          {
+            "title": "데이터 처리",
+            "items": [
+              "전세사기 피해예방 사례 데이터 수집 및 핸들링",
+              "HUG 최신 사례집 및 서울시 예방 안내 PDF 자동 수집",
+              "공식 문서 판본 관리 및 파일 무결성 검증",
+              "청년 생활비 통계 데이터 핸들링"
+            ]
+          },
+          {
+            "title": "인프라 설계·검토",
+            "items": [
+              "AWS 서비스 배포 아키텍처 구성 검토",
+              "RDS 저장 용량 및 인프라 비용 최적화 검토"
+            ]
+          }
+        ],
+        "issues": []
+      },
+      {
+        "name": "AI 모델",
+        "role": "AI 모델 · 추천 시스템",
+        "groups": [
+          {
+            "title": "교통 및 생활 인프라 데이터",
+            "items": [
+              "대중교통·생활 인프라 행정동 공간 조인",
+              "시설물별 표준 행정동 코드 매핑",
+              "좌표 오류 및 미배정 데이터 보정",
+              "버스정류장·지하철역·환승 관계 검증",
+              "GTFS 연동 및 데이터 품질 보완"
+            ]
+          },
+          {
+            "title": "추천 시스템 설계·개발",
+            "items": [
+              "K-means 기반 행정동별 개인화 대표점 산정 방식 설계",
+              "사용자 생활 유형·주택 유형 기반 추천 방식 검토",
+              "복수 주택 유형 선택 기반 맞춤형 추천 검토",
+              "최종 산식 및 표본 결정서 V2.5 기반 계산 Tool 구현 착수",
+              "독립생활 예산·경제 상황·주거비 적합도 계산 모듈 설계",
+              "LLM과 독립적으로 실행되는 고정 산식 Tool 구성 추진"
+            ]
+          }
+        ],
+        "issues": []
+      },
+      {
+        "name": "APM",
+        "role": "APM · 프론트엔드",
+        "groups": [
+          {
+            "title": "정책 데이터",
+            "items": [
+              "청년 주거·금융 정책 데이터 전처리 및 핸들링",
+              "전국·서울 대상 정책 26건 서비스 활용 범위 구성",
+              "청년 주거 관련 대출·이자지원 상품 구조화",
+              "공공임대 모집공고 API 수집 코드 구현",
+              "공공임대 공고 및 공급 정보 분리"
+            ]
+          },
+          {
+            "title": "서비스 기획 및 프론트엔드 연계 준비",
+            "items": [
+              "요구사항정의서 V21 기반 서비스 흐름 정리",
+              "API 목록과 상세설계 간 불일치 검토",
+              "사용자 입력·출력 데이터 정합성 검토",
+              "추천 및 독립생활 설계 화면 API 연계 요구사항 정리"
+            ]
+          }
+        ],
+        "issues": []
+      }
+    ],
+    "decisions": [
+      [
+        "AI 아키텍처",
+        "Supervisor 기반 멀티 에이전트"
+      ],
+      [
+        "질문 처리",
+        "복합 질문 분리, 전문 에이전트 반복 호출, 정보 부족 시 추가 질문"
+      ],
+      [
+        "추천 모델",
+        "K-means 기반 개인화 대표점 산정 방식 검토"
+      ],
+      [
+        "DB 기술",
+        "PostgreSQL + PostGIS + pgvector"
+      ],
+      [
+        "데이터 저장",
+        "S3 Raw·Processed 영역 분리"
+      ],
+      [
+        "데이터 갱신",
+        "월간 자동 실행 및 데이터 검증·승인 체계"
+      ],
+      [
+        "계약서 분석",
+        "OCR → 개인정보 마스킹 → 사용자 확인 → 계약 분석"
+      ]
+    ],
+    "flow": [
+      [
+        "서비스 기획 및 요구사항 정의",
+        "보완 중"
+      ],
+      [
+        "데이터 수집 및 전처리",
+        "주요 작업 완료"
+      ],
+      [
+        "데이터 핸들링 및 품질 검증",
+        "주요 작업 완료"
+      ],
+      [
+        "데이터 자동화 파이프라인",
+        "검증 중"
+      ],
+      [
+        "서비스 DB 구축 및 적재",
+        "진행 중"
+      ],
+      [
+        "백엔드 API 개발",
+        "진행 중"
+      ],
+      [
+        "AI 모델 및 에이전트 구현",
+        "개발 착수"
+      ],
+      [
+        "프론트엔드 개발 및 연동",
+        "확인 필요"
+      ],
+      [
+        "서비스 통합 테스트",
+        "예정"
+      ],
+      [
+        "AWS 실서비스 배포",
+        "예정"
+      ]
+    ],
+    "nextPeriod": "2026.12.28. ~ 2027.01.03.",
+    "next": [
+      [
+        "PM",
+        "DB 스키마 확정 후 서비스 데이터 적재",
+        "최상"
+      ],
+      [
+        "PM",
+        "전체 데이터 자동화 및 승인 체계 검증",
+        "최상"
+      ],
+      [
+        "PM",
+        "금융·법률 RAG 임베딩 및 검색 기반 구축",
+        "상"
+      ],
+      [
+        "백엔드",
+        "DB 마이그레이션 및 실제 데이터 연동",
+        "최상"
+      ],
+      [
+        "백엔드",
+        "지역 탐색·추천·비회원 API 개발",
+        "상"
+      ],
+      [
+        "인프라",
+        "AWS 아키텍처 확정 및 구축 착수",
+        "상"
+      ],
+      [
+        "인프라",
+        "CI/CD 및 서비스 배포 환경 구성",
+        "상"
+      ],
+      [
+        "AI 모델",
+        "고정 산식 Tool 구현 및 단위 테스트",
+        "최상"
+      ],
+      [
+        "AI 모델",
+        "행정동 추천 알고리즘 구현",
+        "최상"
+      ],
+      [
+        "APM",
+        "프론트엔드 핵심 화면 개발 및 API 연동",
+        "상"
+      ],
+      [
+        "공통",
+        "보고서 기능 정책 검토",
+        "중"
+      ],
+      [
+        "공통",
+        "산출물 업데이트 및 코드리뷰 준비",
+        "상"
+      ]
+    ],
+    "risks": [
+      [
+        "DB 적재",
+        "최종 스키마·컬럼 확정 후 실제 서비스 데이터 적재",
+        "매우 높음"
+      ],
+      [
+        "자동화",
+        "전체 데이터셋 통합 실행 검증",
+        "매우 높음"
+      ],
+      [
+        "추천 모델",
+        "테스트 데이터에서 실제 서비스 데이터로 전환",
+        "높음"
+      ],
+      [
+        "AI 에이전트",
+        "Supervisor 및 전문 에이전트 구현",
+        "높음"
+      ],
+      [
+        "API 정합성",
+        "요구사항·API·DB·프론트엔드 간 규격 일치",
+        "높음"
+      ],
+      [
+        "교통 데이터",
+        "실시간 운임 및 버스 요금 유형 연계",
+        "중간"
+      ],
+      [
+        "AWS 비용",
+        "RDS 용량 및 네트워크 비용 최적화",
+        "높음"
+      ]
+    ],
+    "conclusion": "다음 주에는 추가 데이터 수집보다 실제 서비스 데이터 적재, 추천 모델 구현, AI 에이전트 개발, 백엔드와 프론트엔드 연동에 집중하는 것을 제안합니다. 핵심 목표는 각자 개발한 기능을 하나의 서비스로 연결하는 것입니다.",
+    "notes": [
+      "종료 이슈 26건에는 상위·하위 이슈와 빈 관리용 이슈 1건이 포함됩니다.",
+      "API 진행률은 12월 26일 등록 현황 기준이며, 12월 27일 핵심 백엔드 변경 반영 이후의 최신 전체 수치는 별도 재집계가 필요합니다.",
+      "테스트 및 DB 적재 건수는 최근 공유 결과 기준이며 운영 DB 전체 적재 완료를 의미하지 않습니다.",
+      "인프라 및 프론트엔드 실제 구현 진척도는 추가 확인이 필요합니다. 다음 주 계획은 확정 일정이 아닌 제안입니다.",
+      "공개용 보고서로 팀원 실명, 내부 저장소 링크, 세부 운영 설정 및 미확정 사업 정책을 제외했습니다."
+    ],
+    "links": []
+  }
+]</script>
+<script>
+'use strict';
+// 보고서 데이터는 위 report-data JSON에 주차별로 추가할 수 있습니다.
+const REPO='';
+const STORAGE='escapehome.weekly.public.v1';
+const $=id=>document.getElementById(id);
+const sections=[['overview','분야별 진행 현황'],['members','팀원별 작업 내용'],['decisions','기획 및 설계 변경'],['flow','전체 개발 흐름'],['next','다음 주 개발 계획'],['risks','미해결 사항 및 리스크'],['conclusion','주간 총평 및 출처']];
+// Export uses the original clean markup, not the rendered report or dialog state.
+const cleanDocument=document.documentElement.cloneNode(true);
+const bundled=JSON.parse($('report-data').textContent);
+const isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const str=x=>typeof x==='string';
+const validDate=x=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+const arr=(x,fn)=>Array.isArray(x)&&x.every(fn);
+const row=n=>x=>Array.isArray(x)&&x.length===n&&x.every(str);
+function validate(r){return isObject(r)&&validDate(r.id)&&validDate(r.start)&&validDate(r.end)&&r.id===r.start&&r.start<=r.end&&['updated','title','summary','nextPeriod','conclusion'].every(k=>str(r[k]))&&arr(r.metrics,m=>isObject(m)&&['label','value','unit','note'].every(k=>str(m[k]))&&(m.progress===undefined||(Number.isFinite(m.progress)&&m.progress>=0&&m.progress<=100)))&&arr(r.areas,row(3))&&arr(r.members,m=>isObject(m)&&str(m.name)&&str(m.role)&&arr(m.groups,g=>isObject(g)&&str(g.title)&&arr(g.items,str))&&arr(m.issues,n=>Number.isSafeInteger(n)&&n>0))&&arr(r.decisions,row(2))&&arr(r.flow,row(2))&&arr(r.next,row(3))&&arr(r.risks,row(3))&&arr(r.notes,str)&&arr(r.links,l=>isObject(l)&&str(l.label)&&str(l.url)&&safeUrl(l.url));}
+function safeUrl(s){try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}
+function merge(...lists){const m=new Map();for(const l of lists)for(const r of l)if(validate(r))m.set(r.id,r);return [...m.values()].sort((a,b)=>b.start.localeCompare(a.start));}
+let local=[];try{const raw=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(Array.isArray(raw))local=raw.filter(validate);}catch{}
+let reports=merge(bundled,local), selected=reports[0]?.id;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function append(p,...children){p.append(...children);return p;}
+function anchor(label,url){const a=el('a','',label);if(safeUrl(url)){a.href=url;a.target='_blank';a.rel='noopener noreferrer';}return a;}
+function status(s){let c='';if(['완료','주요 작업 완료'].includes(s))c='done';else if(['진행 중','개발 착수','검증 중','보완 중','설계 단계'].includes(s))c='work';else if(['확인 필요','중간','중'].includes(s))c='wait';else if(['최상','매우 높음','높음','상'].includes(s))c='high';return el('span','pill '+c,s);}
+function dateRange(r){return r.start.replaceAll('-','.')+' – '+r.end.replaceAll('-','.');}
+function makeTable(headers,rows,badge=false){const table=el('table'),head=el('thead'),tr=el('tr');headers.forEach(h=>tr.append(el('th','',h)));head.append(tr);table.append(head);const body=el('tbody');for(const row of rows){const tr=el('tr');row.forEach((v,i)=>{const td=el('td');if(badge&&i===row.length-1)td.append(status(v));else td.textContent=v;tr.append(td);});body.append(tr);}table.append(body);return append(el('div','panel table-wrap'),table);}
+function section(id,n,title,content){const s=el('section','section');s.id=id;return append(s,append(el('div','section-title'),el('span','section-num',String(n).padStart(2,'0')),el('h2','',title)),content);}
+function renderNav(){const weeks=$('weeks'),mobile=$('mobileWeek');weeks.replaceChildren();mobile.replaceChildren();for(const r of reports){const b=append(el('button','week'+(r.id===selected?' active':'')),el('strong','',dateRange(r)),el('small','',r.title));b.type='button';if(r.id===selected)b.setAttribute('aria-current','true');b.onclick=()=>select(r.id);weeks.append(b);const opt=el('option','',dateRange(r));opt.value=r.id;mobile.append(opt);}mobile.value=selected||'';$('archiveInfo').textContent='총 '+reports.length+'개 주간 보고서 · 파일 저장 방식의 프로젝트 아카이브';$('nav').replaceChildren(...sections.map(([id,label])=>{const a=el('a','nav-link',label);a.href='#'+id;return a;}));}
+function select(id){if(!reports.some(r=>r.id===id))return;selected=id;render();window.scrollTo({top:0,behavior:'auto'});}
+function render(){renderNav();const r=reports.find(x=>x.id===selected), root=$('report');root.replaceChildren();if(!r){root.append(el('p','empty','등록된 보고서가 없습니다.'));return;}
+root.append(el('div','eyebrow','WEEKLY PROJECT REPORT'),el('h1','',r.title),el('div','date',dateRange(r)+'  |  기준 '+r.updated),el('p','summary',r.summary));
+const metrics=el('div','metrics');for(const m of r.metrics){const val=append(el('div','metric-value',m.value),el('span','unit',m.unit)),card=append(el('div','metric'),el('div','metric-label',m.label),val);if(m.progress!==undefined){const bar=el('span');bar.style.width=m.progress+'%';const track=append(el('div','track'),bar);track.setAttribute('role','progressbar');track.setAttribute('aria-label',m.label);track.setAttribute('aria-valuenow',m.progress);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');card.append(track);}card.append(el('div','metric-note',m.note));metrics.append(card);}root.append(metrics);
+root.append(section('overview',1,sections[0][1],makeTable(['분야','주요 진행 내용','상태'],r.areas,true)));
+const members=el('div','member-list');for(const m of r.members){const d=el('details','member');d.open=true;const title=append(el('div','member-title'),el('strong','',m.name),el('small','',m.role));const summary=append(el('summary'),el('span','avatar',m.name.slice(-2)),title,el('span','chev','⌄'));const body=el('div','member-body');for(const g of m.groups){const ul=el('ul');for(const t of g.items)ul.append(el('li','',t));body.append(append(el('div','group'),el('h3','',g.title),ul));}if(REPO && m.issues.length){const links=el('div','issue-links');for(const n of m.issues)links.append(anchor('#'+n,REPO+'/issues/'+n));body.append(links);}d.append(summary,body);members.append(d);}root.append(section('members',2,sections[1][1],members));
+const decisions=el('div','panel decision-grid');for(const [k,v] of r.decisions)decisions.append(append(el('div','decision'),el('strong','',k),el('span','',v)));root.append(section('decisions',3,sections[2][1],decisions));
+const flow=el('div','panel flow-list');r.flow.forEach(([k,v],i)=>flow.append(append(el('div','flow-row'),el('span','flow-dot',String(i+1).padStart(2,'0')),el('strong','',k),status(v))));root.append(section('flow',4,sections[3][1],flow));
+root.append(section('next',5,sections[4][1],append(el('div'),el('p','small',r.nextPeriod+' · 제안 일정'),makeTable(['담당자','주요 개발 목표','우선순위'],r.next,true))));root.append(section('risks',6,sections[5][1],makeTable(['항목','해결 필요 사항','중요도'],r.risks,true)));
+const notes=el('ul','notes');r.notes.forEach(n=>notes.append(el('li','',n)));const sources=el('div','sources');r.links.forEach(l=>sources.append(anchor(l.label,l.url)));root.append(section('conclusion',7,sections[6][1],append(el('div'),el('div','conclusion',r.conclusion),notes,sources)));root.append(el('footer','footer','ESCAPE HOME / WEEKLY PROJECT ARCHIVE · '+r.updated));}
+let toastTimer;function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',4000);}
+function download(name,contents,type){const url=URL.createObjectURL(new Blob([contents],{type}));const a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function shiftDate(date,days){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function template(){const start=reports.length?shiftDate(reports[0].end,1):new Date().toISOString().slice(0,10),end=shiftDate(start,6);return {id:start,start,end,updated:'YYYY-MM-DD HH:mm KST',title:'주간 핵심 성과',summary:'이번 주 주요 성과를 작성하세요.',metrics:[{label:'종료 이슈',value:'0',unit:'건',note:'집계 기준'}],areas:[['데이터','주요 진행 내용','진행 중']],members:[{name:'PM',role:'PM · 데이터 엔지니어링',groups:[{title:'주요 작업',items:['작업 내용']}],issues:[]}],decisions:[],flow:[],nextPeriod:shiftDate(end,1)+' ~ '+shiftDate(end,7),next:[],risks:[],conclusion:'주간 총평',notes:[],links:[]};}
+function setEditor(obj){$('jsonInput').value=JSON.stringify(obj,null,2);$('editorMessage').textContent='';}
+$('mobileWeek').onchange=e=>select(e.target.value);
+$('addBtn').onclick=()=>{setEditor(template());$('editor').showModal();};
+$('newTemplate').onclick=()=>setEditor(template());$('editCurrent').onclick=()=>{const r=reports.find(x=>x.id===selected);if(r)setEditor(r);};$('cancelBtn').onclick=()=>$('editor').close();
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(f.size>5*1024*1024){$('editorMessage').textContent='5MB 이하의 JSON 파일만 불러올 수 있습니다.';return;}try{const obj=JSON.parse(await f.text());setEditor(obj);}catch{$('editorMessage').textContent='올바른 JSON 파일이 아닙니다.';}};
+$('saveBtn').onclick=()=>{try{const obj=JSON.parse($('jsonInput').value),items=Array.isArray(obj)?obj:[obj];if(!items.length||!items.every(validate))throw new Error('템플릿의 필수 필드, 날짜, 배열 구조, 링크를 확인하세요.');reports=merge(reports,items);selected=items[0].id;let stored=true;try{localStorage.setItem(STORAGE,JSON.stringify(reports));}catch{stored=false;}$('editor').close();render();notify(stored?'보고서를 저장했습니다. 팀 공유 시 HTML 저장을 선택하세요.':'브라우저 저장 실패: 지금 HTML 또는 JSON을 저장하세요.');}catch(e){$('editorMessage').textContent=e.message||'JSON을 확인하세요.';}};
+$('jsonBtn').onclick=()=>download('escapehome_weekly_reports.json',JSON.stringify(reports,null,2),'application/json;charset=utf-8');
+$('htmlBtn').onclick=()=>{const copy=cleanDocument.cloneNode(true);copy.querySelector('#report-data').textContent=JSON.stringify(reports,null,2).replaceAll('<','\\u003c');download('index.html','<!doctype html>\n'+copy.outerHTML,'text/html;charset=utf-8');};
+let printStates=[];window.addEventListener('beforeprint',()=>{printStates=[...document.querySelectorAll('details.member')].map(e=>[e,e.open]);printStates.forEach(([e])=>e.open=true);});window.addEventListener('afterprint',()=>{printStates.forEach(([e,was])=>e.open=was);});$('printBtn').onclick=()=>window.print();render();
+</script>
+</body>
+</html>
