@@ -28,6 +28,14 @@ class RankedCandidate:
     warnings: list[Warning]
 
 
+@dataclass(frozen=True)
+class CandidateEvaluation:
+    ranked: list[RankedCandidate]
+    commute_unknown_count: int
+    commute_excluded_count: int
+    score_unknown_count: int
+
+
 def selected_candidates(location: dict) -> set[str]:
     admin_ids = set(location.get("selected_dong_ids") or ())
     district_ids = set()
@@ -47,14 +55,18 @@ def build_result(job_id: UUID, snapshot: dict) -> dict:
     location = snapshot["location"]
     requested = bool(location.get("selected_dong_ids") or location.get("region_selections"))
     chosen = selected_candidates(location)
-    commute_limit = location.get("max_commute_minutes")
-    has_commute = bool(location.get("destination") and commute_limit)
+    commute_limit = location.get("max_commute_minutes") if location.get("destination") else None
+    evaluation = evaluate_candidates(housing, weights, commute_limit)
+    scopes: tuple[Scope, ...] = ("SELECTED", "SEOUL") if requested else ("SEOUL",)
+    return _build_response(job_id, evaluation, chosen, scopes)
+
+
+def evaluate_candidates(housing: Housing, weights: Weights, commute_limit: int | None) -> CandidateEvaluation:
     ranked = []
-    warnings = [FIXTURE_WARNING]
     unknown = excluded = score_unknown = 0
     for item in CANDIDATES:
-        commute = item.commute_minutes if has_commute else None
-        if commute is None:
+        commute = item.commute_minutes
+        if not commute_limit or commute is None:
             unknown += 1
             continue
         if commute > commute_limit:
@@ -66,6 +78,15 @@ def build_result(job_id: UUID, snapshot: dict) -> dict:
         else:
             ranked.append(scored)
 
+    ranked.sort(key=lambda item: (-item.score, item.candidate.code))
+    return CandidateEvaluation(ranked, unknown, excluded, score_unknown)
+
+
+def _evaluation_warnings(evaluation: CandidateEvaluation) -> list[Warning]:
+    warnings = [FIXTURE_WARNING]
+    excluded = evaluation.commute_excluded_count
+    unknown = evaluation.commute_unknown_count
+    score_unknown = evaluation.score_unknown_count
     if excluded:
         warnings.append(Warning(code="COMMUTE_EXCLUDED", message=f"평균 통근시간 상한 초과로 {excluded}개 후보를 제외했습니다."))
     if unknown:
@@ -74,16 +95,17 @@ def build_result(job_id: UUID, snapshot: dict) -> dict:
     if score_unknown:
         warnings.append(Warning(code="SCORE_UNKNOWN", message=f"자료 부족으로 점수를 산출할 수 없는 후보 {score_unknown}개가 있습니다.",
                                 data_status="INSUFFICIENT_SAMPLE"))
+    return warnings
 
-    ranked.sort(key=lambda item: (-item.score, item.candidate.code))
+
+def _build_response(job_id: UUID, evaluation: CandidateEvaluation, chosen: set[str], scopes: tuple[Scope, ...]) -> dict:
     lists: list[RecommendationList] = []
     details: dict[str, dict] = {}
-    scopes: tuple[Scope, ...] = ("SELECTED", "SEOUL") if requested else ("SEOUL",)
     kinds: tuple[ListType, ...] = ("DEFAULT", "WITHIN_LIMITS")
     for scope in scopes:
         for kind in kinds:
             items = []
-            for rank, row in enumerate(ranked, start=1):
+            for rank, row in enumerate(evaluation.ranked, start=1):
                 if scope == "SELECTED" and row.candidate.code not in chosen:
                     continue
                 if kind == "WITHIN_LIMITS" and not row.within_limits:
@@ -94,26 +116,17 @@ def build_result(job_id: UUID, snapshot: dict) -> dict:
                 if len(items) == 3:
                     break
             lists.append(RecommendationList(region_scope=scope, list_type=kind, items=items))
-    listing = RecommendationListResponse(lists=lists, within_limits_count=sum(row.within_limits for row in ranked),
-                                         commute_unknown_count=unknown, warnings=warnings)
+    listing = RecommendationListResponse(
+        lists=lists, within_limits_count=sum(row.within_limits for row in evaluation.ranked),
+        commute_unknown_count=evaluation.commute_unknown_count, warnings=_evaluation_warnings(evaluation),
+    )
     return {"listing": listing.model_dump(mode="json"), "details": details}
 
 
 def _score_candidate(candidate: Candidate, housing: Housing, weights: Weights,
                      commute_limit: int) -> RankedCandidate | None:
-    local, excluded_area = _filter_trades(candidate.trades, housing)
-    samples = list(local)
-    for pool in candidate.expanded_samples:
-        if sum(trade.count for trade in samples) >= 30:
-            break
-        usable, _ = _filter_trades(pool, housing)
-        samples.extend(usable)
-    counts: Counter[str] = Counter()
-    for trade in samples:
-        counts[trade.housing_type] += trade.count
-    count = sum(counts.values())
-    joint = _joint_matches(samples, housing)
-    housing_score = 100 * joint / count if count >= 30 else None
+    local, samples, excluded_area = _select_housing_samples(candidate, housing)
+    counts, housing_score = _housing_cost_score(samples, housing)
     if housing_score is None and weights.housing_cost_weight > 0:
         return None
     commute_score = max(0.0, 100 - 50 * candidate.commute_minutes / commute_limit)
@@ -124,10 +137,30 @@ def _score_candidate(candidate: Candidate, housing: Housing, weights: Weights,
     score = ((housing_score or 0) * weights.housing_cost_weight + commute_score * weights.commute_weight
              + (infrastructure_score or 0) * weights.facility_weight)
     warnings = []
-    if count >= 30 and joint == 0:
+    if housing_score == 0:
         warnings.append(Warning(code="NO_JOINT_MATCH", message="예산을 동시에 충족한 테스트 거래가 없습니다."))
     return RankedCandidate(candidate, housing_score, commute_score, infrastructure_score, min(100.0, score),
-                           dict(counts), excluded_area, _joint_matches(local, housing) >= 10, warnings)
+                           counts, excluded_area, _joint_matches(local, housing) >= 10, warnings)
+
+
+def _select_housing_samples(candidate: Candidate, housing: Housing) -> tuple[list[Trade], list[Trade], int]:
+    local, excluded_area = _filter_trades(candidate.trades, housing)
+    samples = list(local)
+    for pool in candidate.expanded_samples:
+        if sum(trade.count for trade in samples) >= 30:
+            break
+        usable, _ = _filter_trades(pool, housing)
+        samples.extend(usable)
+    return local, samples, excluded_area
+
+
+def _housing_cost_score(samples: list[Trade], housing: Housing) -> tuple[dict[str, int], float | None]:
+    counts: Counter[str] = Counter()
+    for trade in samples:
+        counts[trade.housing_type] += trade.count
+    count = sum(counts.values())
+    joint = _joint_matches(samples, housing)
+    return dict(counts), 100 * joint / count if count >= 30 else None
 
 
 def _filter_trades(trades: tuple[Trade, ...], housing: Housing) -> tuple[list[Trade], int]:

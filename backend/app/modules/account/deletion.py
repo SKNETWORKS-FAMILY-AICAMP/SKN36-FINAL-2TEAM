@@ -26,15 +26,7 @@ def _lock_active_user(db: Session, user_id: UUID) -> User:
 
 def authorize_deletion(db: Session, user_id: UUID, session_id: UUID, kakao_id: str) -> str:
     _lock_active_user(db, user_id)
-    account = db.get(KakaoAccount, user_id)
-    if account is None or account.kakao_id != kakao_id:
-        raise ApiError(403, "KAKAO_ACCOUNT_MISMATCH", "현재 계정에 연결된 카카오 계정으로 인증해 주세요.")
-    session = db.scalar(select(AuthSession.session_id).where(
-        AuthSession.session_id == session_id, AuthSession.user_id == user_id,
-        AuthSession.revoked_at.is_(None), AuthSession.expires_at > datetime.now(UTC),
-    ))
-    if session is None:
-        raise ApiError(401, "UNAUTHENTICATED", "로그인 세션을 다시 확인해 주세요.")
+    _require_deletion_identity(db, user_id, session_id, kakao_id)
 
     token = new_refresh_token()
     authorization = db.get(DeletionAuthorization, user_id)
@@ -46,6 +38,18 @@ def authorize_deletion(db: Session, user_id: UUID, session_id: UUID, kakao_id: s
     authorization.expires_at = datetime.now(UTC) + timedelta(seconds=REAUTH_TTL_SECONDS)
     db.commit()
     return token
+
+
+def _require_deletion_identity(db: Session, user_id: UUID, session_id: UUID, kakao_id: str) -> None:
+    account = db.get(KakaoAccount, user_id)
+    if account is None or account.kakao_id != kakao_id:
+        raise ApiError(403, "KAKAO_ACCOUNT_MISMATCH", "현재 계정에 연결된 카카오 계정으로 인증해 주세요.")
+    session = db.scalar(select(AuthSession.session_id).where(
+        AuthSession.session_id == session_id, AuthSession.user_id == user_id,
+        AuthSession.revoked_at.is_(None), AuthSession.expires_at > datetime.now(UTC),
+    ))
+    if session is None:
+        raise ApiError(401, "UNAUTHENTICATED", "로그인 세션을 다시 확인해 주세요.")
 
 
 def request_deletion(db: Session, user_id: UUID, session_id: UUID, token: str) -> None:

@@ -612,3 +612,222 @@ Swagger UI에서 로그인 후 **Authorize**에 액세스 토큰을 넣습니다
 3. API-029에서 **`FAILED`**와 `error_code: INTERNAL_ERROR`를 확인합니다. 같은 ID로 API-030을 호출하면 **`409 JOB_NOT_COMPLETED`**가 나옵니다.
 4. **API-032** `POST /api/v1/recommendations/{job_id}/retry`에 실패한 ID를 넣습니다. 본문은 없으며 `Idempotency-Key`에는 재시도용 새 값을 넣습니다. **`202`**와 새 `job_id`가 나옵니다. 같은 키로 다시 호출하면 같은 새 ID가 나옵니다.
 5. 새 ID로 API-029에서 **`SUCCEEDED`**, API-030에서 **`200`**과 결과 목록을 확인합니다. 원래 ID는 `FAILED`를 유지합니다. 성공한 새 ID에 API-032를 호출하면 **`409 JOB_NOT_RETRYABLE`**가 나옵니다.
+
+## 16. 지역·목적지 검색부터 추천까지 · API-101·020·022
+
+기존 DB가 15절의 마이그레이션까지 적용된 상태라면 API 서버를 다시 실행하고 Swagger를 새로고침합니다. 로그인 후 **Authorize**에 액세스 토큰을 넣고 **`regions`** 섹션을 엽니다. 새 DB라면 15절의 마이그레이션을 먼저 적용합니다.
+
+`.env`의 `KAKAO_LOCAL_API_KEY`가 비어 있으면 아래 샘플 절차를 실행할 수 있습니다. 실제 검색을 확인하려면 카카오 로컬을 사용할 수 있는 REST API 키를 이 변수에 설정하고 서버를 다시 시작합니다. 카카오 로그인 설정인 `KAKAO_REST_API_KEY`는 별도입니다.
+
+| 순서 | Swagger에서 실행할 요청 | 기대 결과 |
+|---|---|---|
+| 1 | **API-101** `GET /api/v1/regions`를 입력 없이 호출 | `200`, 종로구·동작구·관악구와 추천 테스트에 쓰는 행정동 7곳. `data_version: api_design_v3-region-fixtures-v1` |
+| 2 | **API-020** `GET /api/v1/regions/search`에서 `q=관악구`, `limit=1` | `200`, 보라매동과 `district_id: "11620"`, `next_cursor`. 같은 `q`, `limit`에 이 커서를 넣으면 다음 동이 나옵니다. |
+| 3 | **API-022** `GET /api/v1/locations/search`에서 `q=테스트 관악` | 키가 비어 있으면 `200`, `name: "테스트 관악 목적지"`와 `coordinate`. 키가 설정되어 있으면 `서울특별시청` 등 실제 서울 주소·장소로 검색합니다. |
+
+검색 결과의 `district_id`를 희망 지역 코드로, 장소의 `name`과 `coordinate`를 목적지로 사용합니다. **API-013** `PUT /api/v1/designs/{design_id}/location`에서 아래 `version`을 현재 초안 버전으로 바꿔 실행하세요. 실제 장소를 검색했다면 `destination_name`과 `destination`도 응답 값으로 바꿉니다.
+
+```json
+{
+  "version": 3,
+  "location": {
+    "region_selections": [{"region_level": "SIGUNGU", "region_code": "11620"}],
+    "destination_name": "테스트 관악 목적지",
+    "destination": {"longitude": 127.03, "latitude": 37.5},
+    "max_commute_minutes": 40
+  }
+}
+```
+
+1. API-013이 `200`을 반환하면 API-010으로 목적지 이름·좌표·지역이 저장됐는지 확인합니다.
+2. 15절의 주거 조건과 가중치 예시를 사용해 **API-017 → 018 → 027 → 026**을 실행합니다. `selected_count: 3`을 확인합니다.
+3. API-028로 접수하고 워커를 실행합니다. API-029의 `SUCCEEDED`와 API-030의 `SELECTED` 목록을 확인합니다. 실제 주소를 선택해도 이 추천의 통근시간은 테스트 데이터입니다.
+
+| 추가 확인 | 기대 결과 |
+|---|---|
+| 인증을 해제하고 101·020·022 호출 | `401 UNAUTHENTICATED` |
+| 빈 검색어 또는 공백만 입력 | `422 INVALID_QUERY` |
+| API-020에서 기존 커서를 넣고 검색어나 `limit` 변경 | `400 INVALID_CURSOR` |
+| 일치하는 검색 결과가 없음 | `200`, `items: []`. 실제 검색은 서울 밖 결과만 있는 페이지에 `next_cursor`가 있을 수 있습니다. |
+| 주소 제공자 오류 또는 시간 초과 | 각각 `502 LOCATION_UPSTREAM_ERROR`, `504 LOCATION_TIMEOUT` |
+
+## 17. 추천 지역의 경계·시설·시세 조회 · API-021·024·025
+
+15절 또는 16절을 진행해 추천 결과를 준비합니다. **API-031**의 `data.item.admin_dong_id`를 복사한 뒤 Swagger의 **`regions`** 섹션에서 아래 세 요청의 `dong_id`에 사용합니다. **Authorize**에는 로그인에서 받은 액세스 토큰을 넣습니다. 경계·시설·시세는 기존 7개 동의 샘플이며, 각 응답의 `data_version`에서 확인할 수 있습니다.
+
+| API | 요청 | 기대 결과 |
+|---|---|---|
+| **021** | `GET /api/v1/regions/{dong_id}/boundary` | `200`, `data.boundary.type: Feature`. `properties.admin_dong_id`는 API-031에서 복사한 코드와 같습니다. 좌표는 경도·위도 순입니다. |
+| **024** | `GET /api/v1/regions/{dong_id}/facilities` | `200`, `data.items`에 시설명·분류·좌표, `data_status: ESTIMATED`. `limit=1`로 조회한 뒤 `next_cursor`가 있으면 같은 조건으로 다음 페이지를 요청할 수 있습니다. |
+| **025** | `GET /api/v1/regions/{dong_id}/price-distribution`에 `housing_types`로 `APARTMENT` 선택 | `200`, `data.distribution`에 거래 건수, 표본 기간과 상태. 표본이 30건 이상이면 보증금·월세의 25·50·75분위가 표시됩니다. |
+
+위 요청에 보라매동 `1162052500`을 쓰면 API-021에서 `Polygon`, API-025에서 아파트 표본 `32건`, 보증금 중앙값 `9000000`, 월세 중앙값 `400000`을 확인할 수 있습니다. API-024에서 `category=FOOD`를 보내면 `restaurant`와 `cafe` 시설만 반환됩니다.
+
+### 빈 데이터와 표본 부족 구분
+
+| 입력 | 기대 결과 |
+|---|---|
+| API-021에 상도제1동 `1159053000` | `200`, 두 부분으로 구성된 `MultiPolygon` |
+| API-024에 보라매동 `1162052500`, `category=pharmacy` | `200`, `items: []`, `NO_FACILITY` |
+| API-024에 같은 동, `category=shopping` | `200`, `items: []`, `MISSING_DATA` |
+| API-025에 상도제1동 `1159053000`, `housing_types=APARTMENT` | `200`, `sample_count: 8`, `INSUFFICIENT_SAMPLE`. 분위수 필드는 생략됩니다. |
+| 위 API-025 요청에 `max_area_m2=10` 추가 | `200`, `sample_count: 0`, `MISSING_DATA`. 분위수 필드는 생략됩니다. |
+| API-025에 `min_deposit=10000000`, `max_deposit=9000000` | `422 INVALID_RANGE` |
+| 세 API에 등록되지 않은 10자리 코드 `1100000000` | `404 REGION_NOT_FOUND` |
+| Authorize 해제 후 세 API 호출 | `401 UNAUTHENTICATED` |
+
+## 18. 추천 대화와 핵심 정보 · API-066~070·108·109
+
+기존 PostgreSQL을 켜 둔 상태에서 API 서버를 종료하고 프로젝트 루트에서 실행합니다. Swagger에서 새로 로그인해 **Authorize**에 액세스 토큰을 넣은 뒤 **`chats`** 섹션을 엽니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+.\.venv\Scripts\python.exe -m backend.app.main
+```
+
+### 대화 생성부터 조건 확인까지
+
+1. **API-066** `POST /api/v1/chats`에 `{"chat_type":"RECOMMENDATION"}`을 보냅니다. **대화 삭제 후 확정본 유지**까지 확인하려면 `design_id`에 본인의 기존 확정 설계 ID도 넣으세요. `201` 응답에서 `data.chat.chat_id`를 복사합니다.
+2. **API-067** `GET /api/v1/chats`에서 본인의 대화를 조회합니다. **API-108** `GET /api/v1/chats/{chat_id}/context`는 새 대화에 `version: 1`, 빈 `values`와 `item_statuses`를 반환합니다.
+3. **API-068** `POST /api/v1/chats/{chat_id}/messages`에 아래 요청을 보냅니다. 새 메시지마다 다른 UUID를 사용합니다. `200` 응답에서 두 메시지 ID와 `context.version: 2`를 확인합니다. 지역·월세·보증금의 상태는 `SUGGESTED`입니다.
+
+   ```json
+   {
+     "content": "희망 지역은 관악구, 월세는 50만 원, 보증금 1000만 원.",
+     "client_message_id": "ac2b16a1-52cf-5c74-ab3c-e36604a4e923",
+     "context_version": 1
+   }
+   ```
+
+4. 같은 요청을 한 번 더 보냅니다. 두 메시지 ID가 같고 **API-069** `GET /api/v1/chats/{chat_id}/messages`에 `USER`, `ASSISTANT` 두 건만 있어야 합니다. 같은 ID로 내용을 바꾸거나 새 메시지에 이전 `context_version`을 보내면 `409 CONTEXT_CONFLICT`가 나옵니다.
+5. **API-109** `PATCH /api/v1/chats/{chat_id}/context`에 아래 요청을 보냅니다. `200`과 `version: 3`을 확인합니다. 월세는 `450000`과 `CONFIRMED`로 표시됩니다. 삭제한 보증금은 `values`에서 빠지고 상태에만 `DELETED`로 남습니다.
+
+   ```json
+   {
+     "version": 2,
+     "values": {"housing": {"rent_limit_won": 450000}},
+     "item_statuses": {
+       "housing.rent_limit_won": "CONFIRMED",
+       "housing.max_deposit": "DELETED"
+     }
+   }
+   ```
+
+6. 같은 API-109 요청을 이전 버전으로 반복하면 `409 CONTEXT_CONFLICT`가 나옵니다. 같은 계정으로 다시 로그인해 API-108을 조회하면 최신 값이 복원됩니다. 월세·보증금을 다시 말해도 현재 챗봇은 확정·삭제 상태를 자동으로 덮어쓰지 않습니다.
+7. 다른 계정의 토큰으로 이 대화의 조회·수정·삭제를 시도하면 `404 CHAT_NOT_FOUND`가 나옵니다. 본인 토큰으로 **API-070** `DELETE /api/v1/chats/{chat_id}`를 실행하면 본문 없는 `204`가 나옵니다. 이후 API-069·108은 `404 CHAT_NOT_FOUND`이고, 연결했던 설계는 API-010에서 기존 확정본을 조회할 수 있습니다.
+
+추천 챗봇은 API-106의 조건 추출을 재사용하므로 AI 키 없이 동작합니다. 대화에서 확인한 조건을 실제 설계에 적용하려면 별도로 설계 입력 API를 호출합니다. 재전송은 기존 메시지와 최신 핵심 정보를 반환합니다.
+
+## 19. 비회원 예산 계산과 추천, 가입 후 재계산 · API-102·GUEST-001
+
+기존 마이그레이션을 적용한 PostgreSQL을 켜 두고 API 서버를 다시 실행합니다. Swagger에서 **Authorize를 해제한 상태로** `guest` 섹션을 엽니다. 비회원 체험은 추천 워커와 외부 API 키 없이 실행할 수 있습니다.
+
+### 19-1. 로그인 없이 계산·추천
+
+1. **API-102** `POST /api/v1/guest/designs/calculate`에 아래 본문을 보냅니다.
+
+   ```json
+   {
+     "input": {
+       "assets": 9000000,
+       "monthly_income": 2500000,
+       "income_type": "ACTUAL",
+       "emergency_reserve_won": 1000000,
+       "savings_goal_won": 300000,
+       "expenses": [
+         {"category": "FOOD", "monthly_amount": 300000},
+         {"category": "TRANSPORT", "monthly_amount": 80000},
+         {"category": "TELECOM", "monthly_amount": 50000}
+       ],
+       "housing": {"max_deposit": 10000000, "rent_limit_won": 500000, "housing_types": ["APARTMENT"]},
+       "location": {
+         "region_selections": [{"region_level": "SIGUNGU", "region_code": "11620"}],
+         "destination": {"longitude": 127.03, "latitude": 37.5},
+         "max_commute_minutes": 40
+       }
+     }
+   }
+   ```
+
+   **기대 결과**는 `200`, `data.calculation.shortfall_won: 2240000`과 `preparation_months: null`입니다. `data_version`, `formula_version`과 계산 결과를 기록해 둡니다.
+
+2. **GUEST-001** `POST /api/v1/guest/recommendations`에 위와 같은 `input`을 넣고, **본문 최상위**에 아래 `weights`를 추가합니다.
+
+   ```json
+   {
+     "housing_cost_weight": 0.45,
+     "commute_weight": 0.35,
+     "facility_weight": 0.20,
+     "facility_weights": {"hospital": 1}
+   }
+   ```
+
+   **기대 결과**는 `200`과 `SELECTED` 목록 한 개입니다. 항목에서 행정동 코드·이름·자치구·순위·점수를 확인합니다. 목록은 최대 3곳이며 샘플 경고 `FIXTURE_DATA`를 반환합니다. `job_id`, `item_id`, 승계 토큰은 발급하지 않습니다. 추천 가능한 희망 지역이 없으면 `SEOUL` 목록을 반환합니다.
+
+### 19-2. 가입 후 같은 조건으로 다시 계산
+
+1. 카카오로 가입·로그인한 뒤 API-009 `GET /api/v1/designs`를 호출합니다. 신규 계정이라면 설계 목록이 비어 있어야 합니다. 로그인만으로 비회원 설계가 생성되지 않습니다.
+2. 비회원 입력을 가져오기로 동의한 상황을 가정하고, Swagger에서 **API-008**로 설계를 만든 뒤 **API-011·012·013·014**로 비상금·저축 목표, 지출, 지역·통근, 주거 조건을 위와 같은 값으로 저장합니다. 각 요청에는 직전 저장 응답의 최신 설계 버전을 사용합니다.
+3. **API-017**로 계산해 `calculation`과 `data_version`, `formula_version`이 API-102와 일치하는지 확인합니다. API-017의 `calculation_id`로 **API-018**에서 설계를 확정한 뒤, 확정본에 **API-027**로 같은 가중치를 저장합니다.
+4. **API-028**에 `revision_id`, `weight_id`, 새 `Idempotency-Key`를 보내고 회원 추천 워커를 실행합니다. **API-029**에서 `SUCCEEDED`가 나오면 **API-030**에서 `SELECTED`·`DEFAULT` 목록의 행정동 코드·순위·점수가 비회원 응답과 일치하는지 확인합니다.
+
+가입 후 조건 옮기기에 동의하지 않는 상황은 1번까지만 진행해 확인할 수 있습니다. 이 절차에서는 사용자가 동의한 뒤에만 2번의 회원 저장 요청을 실행합니다.
+
+## 20. 행정동에서 연결된 법정동의 시세 조회 · API-104
+
+API 서버를 다시 시작하고, Swagger **Authorize**에 회원 액세스 토큰을 넣습니다. 15절의 추천 예시를 사용하면 **API-031**에서 보라매동 `1162052500` 또는 청림동 `1162054500`의 `data.item.admin_dong_id`를 얻을 수 있습니다. 복사한 행정동 코드를 **`regions`**의 `GET /api/v1/regions/{dong_id}/legal-dong-prices`에 넣고 `housing_types`로 `APARTMENT`를 선택합니다.
+
+- **`200`**과 `data_version: api_design_v3-legal-price-fixtures-v1`을 확인합니다.
+- 두 행정동을 각각 조회하면 두 응답 모두 `items`에 봉천동 `legal_dong_id: "1162010100"`이 한 번씩 나옵니다. `distribution.sample_count`는 양쪽 모두 **36건**, 보증금 중앙값은 **`8000000`**, 월세 중앙값은 **`420000`**입니다. 같은 법정동의 통계이므로 두 응답의 건수를 합산하지 않습니다.
+- 기간은 `2026-10-01`~`2026-10-31`로 고정되어 있고, 충분한 표본으로 계산한 샘플 통계는 `ESTIMATED`로 표시됩니다.
+
+| 입력 | 기대 결과 |
+|---|---|
+| 보라매동 `1162052500`에 `housing_types=APARTMENT`와 `MULTI_FAMILY`를 함께 입력 | `200`, 봉천동 표본 **44건** |
+| 사직동 `1111053000` | `200`, `items: []` · 연결된 법정동 샘플 없음 |
+| 보라매동에 `housing_types=OFFICETEL` | `200`, 봉천동 항목은 있고 `sample_count: 0`, `MISSING_DATA` |
+| 보라매동에 `housing_types=MULTI_FAMILY` | `200`, `sample_count: 8`, `INSUFFICIENT_SAMPLE`. 분위수 필드는 생략됩니다. |
+| `min_deposit=10000000`, `max_deposit=9000000` | `422 INVALID_RANGE` |
+| 경로에 행정동 코드 대신 법정동 코드 `1162010100` 입력 | `404 REGION_NOT_FOUND` |
+| Authorize 해제 후 조회 | `401 UNAUTHENTICATED` |
+
+## 21. 추천 동네 비용 비교와 보고서 생성 · API-038·045~048
+
+### 21-1. 준비와 비용 비교
+
+기존 PostgreSQL을 켜 둔 채 서버와 워커를 종료하고, 프로젝트 루트에서 새 마이그레이션을 적용한 뒤 서버를 시작합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+.\.venv\Scripts\python.exe -m backend.app.main
+```
+
+Swagger **Authorize**에 본인의 액세스 토큰을 넣습니다. 15절처럼 확정 설계와 완료된 추천을 준비해 `revision_id`와 추천 `job_id`를 복사합니다. 029에서 `SUCCEEDED`인지 확인한 뒤 030의 목록에서 비교할 **서로 다른 행정동**의 `item_id`를 최대 3개 복사합니다.
+
+**API-038** `POST /api/v1/comparisons`에 아래처럼 입력합니다.
+
+```json
+{
+  "revision_id": "<추천에 사용한 확정 설계 ID>",
+  "item_ids": ["<API-030의 추천 결과 ID>"]
+}
+```
+
+**`200`** 응답에서 동별 `initial_cost`, `brokerage_fee`, `monthly_cost`, `annual_cost`와 `data_status`를 확인합니다. 예를 들어 아파트 조건에서 보라매동 `1162052500`은 샘플 월세가 `400000`원이고 중개보수는 `185000`원입니다. 월·연 비용은 설계에 저장한 지출을 반영합니다. 표본이 부족한 동은 비용 필드가 생략됩니다. 다른 계정의 추천 결과는 `404 ITEM_NOT_FOUND`, 본인 결과라도 확정본이 다르면 `422 INVALID_COMPARISON`입니다.
+
+### 21-2. 보고서 접수와 완료 조회
+
+1. 추천이 완료됐다면 **워커만** `Ctrl+C`로 종료합니다. **API-045** `POST /api/v1/reports`에 다음 본문을 보냅니다. `job_id`에는 029에서 확인한 **추천 작업 ID**를 넣습니다.
+
+   ```json
+   {
+     "revision_id": "<추천에 사용한 확정 설계 ID>",
+     "job_id": "<완료된 추천 작업 ID>",
+     "title": "독립생활 추천 보고서"
+   }
+   ```
+
+2. **`202`**와 `data.job.status: QUEUED`가 나오면 `data.report_id`를 복사합니다. 응답의 `data.job.job_id`는 새 보고서 작업 ID입니다. 다른 계정의 추천 작업, 아직 완료되지 않은 추천 작업, 다른 확정본의 추천 작업을 보내면 `422 INVALID_REPORT_SOURCE`가 나옵니다.
+3. **API-046** `GET /api/v1/reports/{report_id}/status`에서 `QUEUED`, **API-047** `GET /api/v1/reports`에서 접수한 보고서를 확인합니다. 워커를 켜기 전에 **API-048** `GET /api/v1/reports/{report_id}`를 호출하면 **`409 REPORT_NOT_READY`**가 나옵니다.
+4. 별도 PowerShell 창에서 `.\.venv\Scripts\python.exe -m backend.app.worker`로 워커를 실행합니다. API-046에서 **`SUCCEEDED`**, `data.version: 1`이 나오면 API-048을 다시 실행합니다. `200` 응답의 `data.content`에서 확정 설계의 예산, 추천 목록과 산식·데이터 버전을 확인합니다. API-045에서 추천 `job_id`를 생략하면 예산만 포함한 보고서를 생성합니다.
+5. API-011로 같은 설계 초안의 월소득을 바꾸고, API-048에 `version=1`로 다시 조회합니다. 앞에서 기록한 **`data.content`와 같은 값**이 나와야 합니다. 다른 계정의 토큰으로 같은 보고서를 조회하면 `404 REPORT_NOT_FOUND`가 나오고 목록에도 보이지 않습니다.

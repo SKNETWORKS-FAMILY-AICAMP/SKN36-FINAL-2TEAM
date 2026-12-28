@@ -12,6 +12,7 @@ from .api.router import router
 from .config import Settings
 from .db.session import build_engine
 from .integrations.kakao import KakaoClient
+from .integrations.kakao_local import KakaoLocalClient
 from .integrations.lifestyle_ai import LifestyleAIClient
 from .modules.account.rate_limit import LoginRateLimiter
 
@@ -25,6 +26,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
         try:
             with httpx.Client(timeout=5.0) as client:
                 app.state.kakao = KakaoClient(settings, client)
+                app.state.kakao_local = KakaoLocalClient(client, settings.kakao_local_api_key)
                 app.state.lifestyle_ai = LifestyleAIClient(client, settings.openai_api_key, settings.lifestyle_ai_model)
                 yield
         finally:
@@ -36,6 +38,8 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.state.session_factory = sessionmaker(bind=db_engine)
     app.state.login_limiter = LoginRateLimiter(settings.login_limit_per_minute)
     app.state.deletion_reauth_limiter = LoginRateLimiter(settings.login_limit_per_minute)
+    app.state.chat_message_limiter = LoginRateLimiter(30)
+    app.state.guest_limiter = LoginRateLimiter(30)
     register_error_handlers(app)
     if settings.allowed_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins),

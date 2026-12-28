@@ -11,6 +11,7 @@ from .db.session import build_engine
 from .integrations.kakao import KakaoClient
 from .modules.account.deletion import process_next_deletion
 from .modules.recommendations.service import process_next_recommendation
+from .modules.reports.worker import process_next_report
 
 
 logger = getLogger(__name__)
@@ -39,7 +40,13 @@ def main(*, fail_next_recommendation: bool = False) -> None:
                 except SQLAlchemyError:
                     logger.warning("Recommendation worker could not process the queue. Retrying.")
                     recommended = False
-                if not processed and not recommended:
+                try:
+                    with sessions() as db:
+                        reported = process_next_report(db)
+                except SQLAlchemyError:
+                    logger.warning("Report worker could not process the queue. Retrying.")
+                    reported = False
+                if not processed and not recommended and not reported:
                     sleep(2)
     except KeyboardInterrupt:
         return

@@ -7,8 +7,10 @@ from dotenv import load_dotenv
 from backend.app.db.base import Base
 from backend.app.db.session import build_engine
 from backend.app.modules.account import models as account_models
+from backend.app.modules.chats import models as chat_models
 from backend.app.modules.designs import models as design_models
 from backend.app.modules.recommendations import models as recommendation_models
+from backend.app.modules.reports import models as report_models
 
 
 def run_migrations() -> None:

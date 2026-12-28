@@ -9,16 +9,15 @@ from ...api.errors import ApiError
 from ..account.models import User, UserProfile
 from ..account.schemas import ProfileFields
 from ..account.service import public_age_bands, public_profile, update_stored_age_band
-from ..regions.admin_dongs import seoul_admin_dong_codes
-from ..regions.region_codes import seoul_region_codes
-from .calculations import BROKERAGE_SOURCE, DATA_VERSION, FORMULA_VERSION, BudgetInputs, calculate_budget
+from .calculations import BROKERAGE_SOURCE, DATA_VERSION, FORMULA_VERSION, BudgetAmounts, BudgetInputs, calculate_budget
+from .location import validate_location
 from .models import Design, DesignCalculation, DesignRevision
 from .repository import find_owned_design, find_revision_for_calculation, list_design_revisions, list_owned_designs
 from .schemas import (
-    MAX_WON, Budget, CalculateDesign, CalculationResponse, ConfirmDesignRevision, DesignCreate, DesignData,
+    MAX_WON, Budget, BudgetDraft, BudgetOptions, CalculateDesign, CalculationResponse, ConfirmDesignRevision, DesignCreate, DesignData,
     DesignDetail, DesignList, DesignListItem, DesignPatch, DesignRevisionData, DesignRevisionList, Expense,
     ExpenseCategory, ExpensesResponse, ExpensesUpdate, Housing, HousingResponse, HousingUpdate, HousingWithRent,
-    Location, LocationResponse, LocationUpdate, MissingExpensesResponse, RegionSelection,
+    Location, LocationResponse, LocationUpdate, MissingExpensesResponse,
 )
 
 
@@ -79,7 +78,7 @@ def update_design(db: Session, owner_id: UUID, design_id: UUID, body: DesignPatc
 
 def replace_expenses(db: Session, owner_id: UUID, design_id: UUID, body: ExpensesUpdate) -> ExpensesResponse:
     draft = _lock_draft(db, owner_id, design_id, body.version)
-    total_won = _validated_expense_total(body.expenses)
+    total_won = validated_expense_total(body.expenses)
     _apply_changes(draft, {"expenses": [item.model_dump() for item in body.expenses]})
     result = ExpensesResponse(expenses=body.expenses, total_won=total_won, version=draft.version)
     db.commit()
@@ -88,7 +87,7 @@ def replace_expenses(db: Session, owner_id: UUID, design_id: UUID, body: Expense
 
 def set_location(db: Session, owner_id: UUID, design_id: UUID, body: LocationUpdate) -> LocationResponse:
     draft = _lock_draft(db, owner_id, design_id, body.version)
-    location = _normalize_location(body.location)
+    location = normalize_design_location(body.location)
     _apply_changes(draft, {"location": location.model_dump(exclude_none=True)})
     result = LocationResponse(location=location, version=draft.version)
     db.commit()
@@ -97,7 +96,7 @@ def set_location(db: Session, owner_id: UUID, design_id: UUID, body: LocationUpd
 
 def set_housing(db: Session, owner_id: UUID, design_id: UUID, body: HousingUpdate) -> HousingResponse:
     draft = _lock_draft(db, owner_id, design_id, body.version)
-    housing = _normalize_housing(body.housing)
+    housing = normalize_design_housing(body.housing)
     _apply_changes(draft, {"housing": housing.model_dump(exclude_none=True)})
     result = HousingResponse(housing=housing, version=draft.version)
     db.commit()
@@ -113,12 +112,18 @@ def check_missing_expenses(db: Session, owner_id: UUID, design_id: UUID) -> Miss
 def calculate_design(db: Session, owner_id: UUID, design_id: UUID, body: CalculateDesign) -> CalculationResponse:
     draft = _lock_draft(db, owner_id, design_id, body.version)
     expenses = _recorded_expenses(draft)
-    inputs = _budget_inputs(draft, body, monthly_expenses=sum(expenses.values()))
-    budget = _build_budget(inputs, body, draft.income_type, expense_warnings=_expense_warnings(expenses))
+    inputs, budget = calculate_budget_preview(draft, body, expenses)
     calculation_id = _save_calculation(db, draft, inputs, body, budget)
     db.commit()
     return CalculationResponse(calculation_id=calculation_id, calculation=budget,
                                data_version=DATA_VERSION, formula_version=FORMULA_VERSION)
+
+
+def calculate_budget_preview(draft: Design | BudgetDraft, body: BudgetOptions,
+                             expenses: dict[str, int]) -> tuple[BudgetInputs, Budget]:
+    inputs = _budget_inputs(draft, body, monthly_expenses=sum(expenses.values()))
+    budget = _build_budget(inputs, body, draft.income_type, expense_warnings=_expense_warnings(expenses))
+    return inputs, budget
 
 
 def confirm_design_revision(
@@ -208,7 +213,7 @@ def _expense_warnings(expenses: dict[str, int]) -> list[str]:
     return warnings
 
 
-def _budget_inputs(draft: Design, body: CalculateDesign, *, monthly_expenses: int) -> BudgetInputs:
+def _budget_inputs(draft: Design | BudgetDraft, body: BudgetOptions, *, monthly_expenses: int) -> BudgetInputs:
     housing = Housing.model_validate(draft.housing) if draft.housing is not None else None
     missing = [name for name in ("assets", "monthly_income", "income_type", "emergency_reserve_won", "savings_goal_won")
                if getattr(draft, name) is None]
@@ -229,11 +234,21 @@ def _budget_inputs(draft: Design, body: CalculateDesign, *, monthly_expenses: in
     )
 
 
-def _build_budget(inputs: BudgetInputs, body: CalculateDesign, income_type: str,
+def _build_budget(inputs: BudgetInputs, body: BudgetOptions, income_type: str,
                   *, expense_warnings: list[str]) -> Budget:
     amounts = calculate_budget(inputs)
     if max(amounts.initial_cost, amounts.shortfall) > MAX_WON:
         raise ApiError(422, "INVALID_INPUT", "계산 결과가 지원 가능한 금액 범위를 초과했습니다.")
+    return Budget(
+        available_monthly_rent=max(0, amounts.monthly_balance), max_deposit=amounts.max_deposit,
+        initial_cost=amounts.initial_cost, preparation_months=amounts.preparation_months,
+        shortfall_won=amounts.shortfall, brokerage_fee=amounts.brokerage_fee,
+        warnings=_budget_warnings(inputs, amounts, body, income_type, expense_warnings),
+    )
+
+
+def _budget_warnings(inputs: BudgetInputs, amounts: BudgetAmounts, body: BudgetOptions, income_type: str,
+                     expense_warnings: list[str]) -> list[str]:
     basis = "희망 상한" if body.target_deposit_won is None else "입력한 매물 조건"
     warnings = [f"{basis} 기준 보증금 {inputs.deposit:,}원, 월세 {inputs.rent:,}원.",
                 f"중개보수는 서울 요율표의 상한 기준 추정치입니다. 부가세 별도. {BROKERAGE_SOURCE}"]
@@ -250,11 +265,7 @@ def _build_budget(inputs: BudgetInputs, body: CalculateDesign, income_type: str,
         warnings.append(f"기준 월세가 가용 월세보다 {inputs.rent - max(0, amounts.monthly_balance):,}원 높습니다.")
     if amounts.preparation_months is None:
         warnings.append("입주 전 월 저축 가능액이 미입력 또는 0원이어서 준비기간을 표시하지 않습니다.")
-    return Budget(
-        available_monthly_rent=max(0, amounts.monthly_balance), max_deposit=amounts.max_deposit,
-        initial_cost=amounts.initial_cost, preparation_months=amounts.preparation_months,
-        shortfall_won=amounts.shortfall, brokerage_fee=amounts.brokerage_fee, warnings=warnings,
-    )
+    return warnings
 
 
 def _save_calculation(db: Session, draft: Design, inputs: BudgetInputs, body: CalculateDesign,
@@ -263,13 +274,7 @@ def _save_calculation(db: Session, draft: Design, inputs: BudgetInputs, body: Ca
     if snapshot is None:
         snapshot = DesignCalculation(design_id=draft.design_id, draft_version=draft.version)
         db.add(snapshot)
-    snapshot_input = {
-        **DesignData.model_validate(draft).model_dump(mode="json", exclude={"calculation_stale", "status", "updated_at"}),
-        "expenses": draft.expenses, "location": draft.location, "housing": draft.housing,
-        "target_deposit_won": inputs.deposit, "target_monthly_rent_won": inputs.rent,
-        "pre_move_monthly_savings_won": inputs.pre_move_monthly_savings,
-        "other_initial_cost_won": body.other_initial_cost_won,
-    }
+    snapshot_input = _calculation_snapshot_input(draft, inputs, body.other_initial_cost_won)
     calculation = budget.model_dump(mode="json")
     calculation_id = snapshot.calculation_id
     if (calculation_id is None or snapshot.input != snapshot_input or snapshot.calculation != calculation
@@ -283,6 +288,16 @@ def _save_calculation(db: Session, draft: Design, inputs: BudgetInputs, body: Ca
         snapshot.calculated_at = datetime.now(UTC)
     draft.calculation_stale = False
     return calculation_id
+
+
+def _calculation_snapshot_input(draft: Design, inputs: BudgetInputs, other_initial_cost_won: int | None) -> dict:
+    return {
+        **DesignData.model_validate(draft).model_dump(mode="json", exclude={"calculation_stale", "status", "updated_at"}),
+        "expenses": draft.expenses, "location": draft.location, "housing": draft.housing,
+        "target_deposit_won": inputs.deposit, "target_monthly_rent_won": inputs.rent,
+        "pre_move_monthly_savings_won": inputs.pre_move_monthly_savings,
+        "other_initial_cost_won": other_initial_cost_won,
+    }
 
 
 def _lock_active_owner(db: Session, owner_id: UUID) -> None:
@@ -327,7 +342,7 @@ def _merge_profile(saved: dict | None, update: ProfileFields | None) -> dict | N
     return merged.model_dump(exclude_none=True) or None
 
 
-def _validated_expense_total(expenses: list[Expense]) -> int:
+def validated_expense_total(expenses: list[Expense]) -> int:
     if len({item.category for item in expenses}) != len(expenses):
         raise ApiError(422, "DUPLICATE_EXPENSE", "같은 지출 항목은 한 번만 등록해 주세요.")
     total_won = sum(item.monthly_amount for item in expenses)
@@ -336,31 +351,16 @@ def _validated_expense_total(expenses: list[Expense]) -> int:
     return total_won
 
 
-def _normalize_location(location: Location) -> Location:
-    codes = list(dict.fromkeys(location.selected_dong_ids or ()))
-    point = location.destination
-    minutes = location.max_commute_minutes
-    if ((codes and not seoul_admin_dong_codes().issuperset(codes))
-            or (point is not None and not (-180 <= point.longitude <= 180 and -90 <= point.latitude <= 90))
-            or (minutes is not None and not 1 <= minutes <= 180)):
-        raise ApiError(422, "INVALID_LOCATION", "서울 행정동 코드, 목적지 좌표 또는 통근시간을 확인해 주세요.")
-    if location.region_selections is None:
-        return location.model_copy(update={"selected_dong_ids": codes})
-    selections = _normalize_region_selections(location.region_selections)
-    return location.model_copy(update={"selected_dong_ids": codes, "region_selections": selections})
+def normalize_design_location(location: Location) -> Location:
+    validate_location(location)
+    changes: dict[str, object] = {"selected_dong_ids": list(dict.fromkeys(location.selected_dong_ids or ()))}
+    if location.region_selections is not None:
+        unique = {(item.region_level, item.region_code): item for item in location.region_selections}
+        changes["region_selections"] = list(unique.values())
+    return location.model_copy(update=changes)
 
 
-def _normalize_region_selections(selections: list[RegionSelection]) -> list[RegionSelection]:
-    codes_by_level = seoul_region_codes()
-    unique = {}
-    for selection in selections:
-        if selection.region_code not in codes_by_level[selection.region_level]:
-            raise ApiError(422, "INVALID_LOCATION", "희망 지역의 서울 지역 코드와 구분을 확인해 주세요.")
-        unique[(selection.region_level, selection.region_code)] = selection
-    return list(unique.values())
-
-
-def _normalize_housing(housing: HousingWithRent) -> HousingWithRent:
+def normalize_design_housing(housing: HousingWithRent) -> HousingWithRent:
     min_area, max_area = housing.min_area_m2, housing.max_area_m2
     if (not 0 <= housing.min_deposit <= housing.max_deposit
             or any(area is not None and area <= 0 for area in (min_area, max_area))

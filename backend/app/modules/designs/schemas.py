@@ -197,11 +197,24 @@ class MissingExpensesResponse(BaseModel):
     is_complete: bool
 
 
-class CalculateDesign(VersionedInput):
+class BudgetOptions(DesignInput):
     pre_move_monthly_savings_won: Won | None = None
     target_deposit_won: Won | None = None
     target_monthly_rent_won: Won | None = None
     other_initial_cost_won: Won | None = None
+
+
+class CalculateDesign(VersionedInput, BudgetOptions):
+    pass
+
+
+class BudgetDraft(DesignInput):
+    assets: Won | None = None
+    monthly_income: Won | None = None
+    income_type: IncomeType | None = None
+    emergency_reserve_won: Won | None = None
+    savings_goal_won: Won | None = None
+    housing: Housing | None = None
 
 
 class Budget(BaseModel):

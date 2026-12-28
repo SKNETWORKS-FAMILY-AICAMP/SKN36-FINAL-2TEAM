@@ -50,25 +50,8 @@ class KakaoClient:
         if not self.settings.kakao_rest_api_key or not self.settings.kakao_client_secret:
             raise KakaoUnavailable
         try:
-            response = self.client.post(f"{ISSUER}/oauth/token", data={
-                "grant_type": "authorization_code",
-                "client_id": self.settings.kakao_rest_api_key,
-                "client_secret": self.settings.kakao_client_secret,
-                "redirect_uri": redirect_uri,
-                "code": code,
-            })
-            payload = _payload(response)
-            if response.status_code == 400 and payload.get("error") == "invalid_grant":
-                raise KakaoRejected
-            response.raise_for_status()
-            token = payload.get("id_token")
-            if not isinstance(token, str):
-                raise KakaoUnavailable
-            keys_response = self.client.get(f"{ISSUER}/.well-known/jwks.json")
-            keys_response.raise_for_status()
-            keys = _payload(keys_response).get("keys")
-            if not isinstance(keys, list):
-                raise KakaoUnavailable
+            token = self._exchange_id_token(code, redirect_uri)
+            keys = self._fetch_signing_keys()
         except (httpx.HTTPError, ValueError):
             raise KakaoUnavailable from None
 
@@ -76,6 +59,31 @@ class KakaoClient:
         nickname = claims.get("nickname")
         nickname = nickname.strip()[:100] if isinstance(nickname, str) else ""
         return KakaoIdentity(claims["sub"], nickname or "사용자")
+
+    def _exchange_id_token(self, code: str, redirect_uri: str) -> str:
+        response = self.client.post(f"{ISSUER}/oauth/token", data={
+            "grant_type": "authorization_code",
+            "client_id": self.settings.kakao_rest_api_key,
+            "client_secret": self.settings.kakao_client_secret,
+            "redirect_uri": redirect_uri,
+            "code": code,
+        })
+        payload = _payload(response)
+        if response.status_code == 400 and payload.get("error") == "invalid_grant":
+            raise KakaoRejected
+        response.raise_for_status()
+        token = payload.get("id_token")
+        if not isinstance(token, str):
+            raise KakaoUnavailable
+        return token
+
+    def _fetch_signing_keys(self) -> list:
+        response = self.client.get(f"{ISSUER}/.well-known/jwks.json")
+        response.raise_for_status()
+        keys = _payload(response).get("keys")
+        if not isinstance(keys, list):
+            raise KakaoUnavailable
+        return keys
 
     def _validate_id_token(self, token: str, keys: list, nonce: str, reauth_started_at: int | None) -> dict:
         try:

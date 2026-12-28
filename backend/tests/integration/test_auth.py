@@ -15,6 +15,7 @@ from sqlalchemy.pool import StaticPool
 from backend.app.config import Settings
 from backend.app.db.base import Base
 from backend.app.integrations.kakao import ISSUER, KakaoClient
+from backend.app.integrations.kakao_local import KakaoLocalClient
 from backend.app.integrations.lifestyle_ai import LifestyleAIClient
 from backend.app.main import create_app
 from backend.app.modules.account.deletion import process_next_deletion
@@ -23,9 +24,15 @@ from backend.app.modules.account.models import (
     PushDevice, User, UserConsent, UserProfile,
 )
 from backend.app.modules.account.rate_limit import LoginRateLimiter
+from backend.app.modules.chats.models import ChatSession, ChatTurn
 from backend.app.modules.designs.models import Design, DesignCalculation, DesignRevision, LifestyleProfile, RecommendationWeights
+from backend.app.modules.guest import router as guest_router
+from backend.app.modules.recommendations.fixtures import CANDIDATES
 from backend.app.modules.recommendations.models import RecommendationJob
 from backend.app.modules.recommendations.service import process_next_recommendation
+from backend.app.modules.regions import details as region_details
+from backend.app.modules.reports.models import ReportJob
+from backend.app.modules.reports.worker import process_next_report
 from backend.app.security import refresh_token_hash
 
 
@@ -84,7 +91,7 @@ def client(signing_key):
     def enable_foreign_keys(connection, record):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    engine = engine.execution_options(schema_translate_map={"account": None, "design": None, "ops": None})
+    engine = engine.execution_options(schema_translate_map={"account": None, "design": None, "ops": None, "contract": None})
     # SQLite omits cross-schema foreign keys during DDL compilation, before schema translation.
     schema = MetaData()
     for table in Base.metadata.tables.values():
@@ -1051,7 +1058,7 @@ def test_lifestyle_ai_failure_allows_manual_weights_without_profile(client):
         assert db.get(RecommendationWeights, UUID(result["weight_id"])).lifestyle_profile_id is None
 
 
-def prepare_recommendation(client, owner):
+def prepare_recommendation(client, owner, *, location_input=None):
     path, version = create_confirmation_draft(client, owner)
     housing = client.put(f"{path}/housing-conditions", headers=owner, json={
         "version": version, "housing": {
@@ -1061,7 +1068,7 @@ def prepare_recommendation(client, owner):
     assert housing.status_code == 200
     version = housing.json()["data"]["version"]
     location = client.put(f"{path}/location", headers=owner, json={
-        "version": version, "location": {
+        "version": version, "location": location_input or {
             "region_selections": [{"region_level": "SIGUNGU", "region_code": "11620"}],
             "destination": {"longitude": 127.03, "latitude": 37.5}, "max_commute_minutes": 40,
         },
@@ -1086,6 +1093,631 @@ def prepare_recommendation(client, owner):
 def run_recommendation_job(client, *, fail_once=False):
     with client.app.state.session_factory() as db:
         return process_next_recommendation(db, fail_once=fail_once)
+
+
+def start_report_recommendation(client, owner, revision_id, weight_id):
+    url = "/api/v1/recommendations"
+    accepted = client.post(url, headers=owner, json={"revision_id": revision_id, "weight_id": weight_id})
+    assert accepted.status_code == 202, accepted.text
+    return accepted.json()["data"]["job"]["job_id"]
+
+
+def recommendation_items(client, owner, job_id):
+    response = client.get(f"/api/v1/recommendations/{job_id}/items", headers=owner)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["lists"]
+
+
+def test_sample_cost_comparison_requires_owned_items_and_matching_revision(client):
+    owner, other = (bearer(login(client, kakao_id)["tokens"]) for kakao_id in ("123", "456"))
+    _, _, revision_id, weight_id = prepare_recommendation(client, owner)
+    job_id = start_report_recommendation(client, owner, revision_id, weight_id)
+    assert run_recommendation_job(client)
+    _, _, other_revision, other_weight = prepare_recommendation(client, other)
+    other_job_id = start_report_recommendation(client, other, other_revision, other_weight)
+    assert run_recommendation_job(client)
+    _, _, newer_revision, _ = prepare_recommendation(client, owner)
+
+    listings = recommendation_items(client, owner, job_id)
+    chosen = next(row for row in listings[0]["items"] if row["admin_dong_id"] == "1162052500")
+    low_sample = next(row for listing in listings for row in listing["items"] if row["admin_dong_id"] == "1159053000")
+    foreign = recommendation_items(client, other, other_job_id)[0]["items"][0]
+    same_dong = next(row for listing in listings[1:] for row in listing["items"]
+                     if row["admin_dong_id"] == chosen["admin_dong_id"])
+    url = "/api/v1/comparisons"
+    payload = {"revision_id": revision_id, "item_ids": [chosen["item_id"], low_sample["item_id"]]}
+    response = client.post(url, headers=owner, json=payload)
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert client.post(url, headers=owner, json=payload).json()["data"] == data
+    actual, unknown = data["items"]
+    assert actual["data_status"] == "ESTIMATED" and actual["admin_dong_id"] == "1162052500"
+    assert (actual["monthly_cost"], actual["annual_cost"], actual["brokerage_fee"], actual["initial_cost"]) == (
+        400_000, 4_800_000, 185_000, 9_185_000,
+    )
+    assert unknown["data_status"] == "INSUFFICIENT_SAMPLE" and "monthly_cost" not in unknown
+    for body, status, code in (
+        ({**payload, "item_ids": [foreign["item_id"]]}, 404, "ITEM_NOT_FOUND"),
+        ({**payload, "revision_id": newer_revision}, 422, "INVALID_COMPARISON"),
+        ({**payload, "item_ids": [chosen["item_id"], same_dong["item_id"]]}, 422, "INVALID_COMPARISON"),
+        ({**payload, "item_ids": []}, 422, "INVALID_COMPARISON"),
+    ):
+        invalid = client.post(url, headers=owner, json=body)
+        assert invalid.status_code == status and invalid.json()["error"]["code"] == code
+    assert client.post(url, json=payload).status_code == 401
+
+
+def test_report_worker_preserves_snapshot_and_enforces_report_sources(client):
+    owner, other = (bearer(login(client, kakao_id)["tokens"]) for kakao_id in ("123", "456"))
+    design, version, revision_id, weight_id = prepare_recommendation(client, owner)
+    job_id = start_report_recommendation(client, owner, revision_id, weight_id)
+    url = "/api/v1/reports"
+    body = {"revision_id": revision_id, "job_id": job_id, "title": "관악 추천 보고서"}
+    queued_source = client.post(url, headers=owner, json=body)
+    assert queued_source.status_code == 422 and queued_source.json()["error"]["code"] == "INVALID_REPORT_SOURCE"
+    assert run_recommendation_job(client)
+    original_lists = recommendation_items(client, owner, job_id)
+    original_revision = client.get(design, headers=owner).json()["data"]["active_revision"]
+    _, _, foreign_revision, foreign_weight = prepare_recommendation(client, other)
+    foreign_job = start_report_recommendation(client, other, foreign_revision, foreign_weight)
+    assert run_recommendation_job(client)
+    _, _, another_revision, _ = prepare_recommendation(client, owner)
+    for invalid_body in ({**body, "job_id": foreign_job}, {**body, "revision_id": another_revision}):
+        invalid = client.post(url, headers=owner, json=invalid_body)
+        assert invalid.status_code == 422 and invalid.json()["error"]["code"] == "INVALID_REPORT_SOURCE"
+
+    created = client.post(url, headers=owner, json=body)
+    assert created.status_code == 202, created.text
+    accepted = created.json()["data"]
+    assert accepted["job"]["status"] == "QUEUED" and accepted["job"]["job_type"] == "REPORT"
+    assert accepted["job"]["job_id"] != job_id
+    path = f"{url}/{accepted['report_id']}"
+    assert client.get(f"{path}/status", headers=owner).json()["data"]["job"] == accepted["job"]
+    assert client.get(url, headers=owner).json()["data"]["items"][0]["status"] == "QUEUED"
+    pending = client.get(path, headers=owner)
+    assert pending.status_code == 409 and pending.json()["error"]["code"] == "REPORT_NOT_READY"
+    for target in (path, f"{path}/status"):
+        hidden = client.get(target, headers=other)
+        assert hidden.status_code == 404 and hidden.json()["error"]["code"] == "REPORT_NOT_FOUND"
+    assert client.get(url, headers=other).json()["data"]["items"] == []
+
+    changed = client.patch(design, headers=owner, json={"version": version, "monthly_income": 3_100_000})
+    assert changed.status_code == 200
+    with client.app.state.session_factory() as db:
+        assert process_next_report(db)
+    completed = client.get(f"{path}/status", headers=owner).json()["data"]
+    assert completed["job"]["status"] == "SUCCEEDED" and completed["version"] == 1
+    detail = client.get(path, headers=owner)
+    assert detail.status_code == 200 and detail.json()["success"] is True
+    saved = detail.json()["data"]
+    content = saved["content"]
+    assert content["revision_id"] == revision_id and content["job_id"] == job_id
+    assert content["calculation"] == original_revision["calculation"] and content["recommendations"] == original_lists
+    assert client.get(path, headers=owner, params={"version": 2}).status_code == 404
+
+    updated_after_report = client.patch(design, headers=owner, json={
+        "version": changed.json()["data"]["design"]["version"], "savings_goal_won": 450_000,
+    })
+    assert updated_after_report.status_code == 200
+    new_version = updated_after_report.json()["data"]["design"]["version"]
+    revised = client.post(f"{design}/calculate", headers=owner, json={"version": new_version}).json()["data"]
+    assert revised["calculation"] != content["calculation"]
+    confirmed = client.post(f"{design}/revisions", headers=owner,
+                            json={"version": new_version, "calculation_id": revised["calculation_id"]})
+    assert confirmed.status_code == 201
+    assert client.get(path, headers=owner, params={"version": 1}).json()["data"] == saved
+
+
+def test_report_without_recommendation_and_failed_worker_job(client):
+    owner = bearer(login(client)["tokens"])
+    _, _, revision_id, _ = prepare_recommendation(client, owner)
+    url = "/api/v1/reports"
+    first = client.post(url, headers=owner, json={"revision_id": revision_id, "title": "예산만"})
+    second = client.post(url, headers=owner, json={"revision_id": revision_id, "title": "실패 확인"})
+    assert first.status_code == second.status_code == 202
+    first_id, second_id = (response.json()["data"]["report_id"] for response in (first, second))
+    page1 = client.get(url, headers=owner, params={"limit": 1}).json()["data"]
+    assert page1["items"][0]["report_id"] == second_id
+    page2 = client.get(url, headers=owner, params={"limit": 1, "cursor": page1["next_cursor"]}).json()["data"]
+    assert page2["items"][0]["report_id"] == first_id
+    assert client.get(url, headers=owner, params={"cursor": "invalid"}).json()["error"]["code"] == "INVALID_CURSOR"
+
+    second_job = UUID(second.json()["data"]["job"]["job_id"])
+    with client.app.state.session_factory() as db:
+        db.get(ReportJob, second_job).source_snapshot = {}
+        db.commit()
+        assert process_next_report(db) and process_next_report(db) and not process_next_report(db)
+    report = client.get(f"{url}/{first_id}", headers=owner).json()["data"]["content"]
+    assert report["job_id"] is None and report["recommendations"] is None
+    assert report["warnings"][0]["code"] == "RECOMMENDATION_NOT_INCLUDED"
+    failed = client.get(f"{url}/{second_id}/status", headers=owner).json()["data"]["job"]
+    assert failed["status"] == "FAILED" and failed["error_code"] == "INVALID_REPORT_SOURCE"
+    assert client.get(f"{url}/{second_id}", headers=owner).status_code == 409
+
+
+def guest_example():
+    draft = {
+        "assets": 9_000_000, "monthly_income": 2_500_000, "income_type": "ACTUAL",
+        "emergency_reserve_won": 1_000_000, "savings_goal_won": 300_000,
+        "expenses": [{"category": code, "monthly_amount": amount} for code, amount in
+                     (("FOOD", 300_000), ("TRANSPORT", 80_000), ("TELECOM", 50_000))],
+        "housing": {"max_deposit": 10_000_000, "rent_limit_won": 500_000, "housing_types": ["APARTMENT"]},
+        "location": {"region_selections": [{"region_level": "SIGUNGU", "region_code": "11620"}],
+                     "destination": {"longitude": 127.03, "latitude": 37.5}, "max_commute_minutes": 40},
+    }
+    weights = {"housing_cost_weight": 0.45, "commute_weight": 0.35, "facility_weight": 0.2,
+               "facility_weights": {"hospital": 1}}
+    return draft, weights
+
+
+def test_guest_preview_recalculates_through_member_apis_only_after_consent(client):
+    draft, weights = guest_example()
+    calculation_url = "/api/v1/guest/designs/calculate"
+    recommendation_url = "/api/v1/guest/recommendations"
+    spec = client.get("/openapi.json").json()["paths"]
+    assert all(not spec[url]["post"].get("security") for url in (calculation_url, recommendation_url))
+
+    guest_budget = client.post(calculation_url, json={"input": draft})
+    assert guest_budget.status_code == 200 and guest_budget.headers["Cache-Control"] == "no-store"
+    preview = guest_budget.json()["data"]
+    assert set(preview) == {"calculation", "data_version", "formula_version"}
+    assert preview["calculation"]["shortfall_won"] == 2_240_000 and preview["calculation"]["preparation_months"] is None
+    guest_rank = client.post(recommendation_url, json={"input": draft, "weights": weights})
+    assert guest_rank.status_code == 200 and guest_rank.headers["Cache-Control"] == "no-store"
+    ranked = guest_rank.json()["data"]
+    assert set(ranked) == {"lists", "warnings"} and ranked["warnings"][0]["code"] == "FIXTURE_DATA"
+    public_list, = ranked["lists"]
+    assert public_list["region_scope"] == "SELECTED" and public_list["list_type"] == "DEFAULT"
+    assert 1 <= len(public_list["items"]) <= 3
+    assert all(set(row) == {"admin_dong_id", "dong_name", "district_name", "total_rank", "score"} for row in public_list["items"])
+
+    with client.app.state.session_factory() as db:
+        for model in (User, AuthSession, Design, DesignCalculation, DesignRevision, RecommendationWeights, RecommendationJob, ChatSession):
+            assert db.scalar(select(model).limit(1)) is None
+
+    auth = authorization(client)
+    ticket = client.post(f"{AUTH}/kakao", json=auth)
+    assert ticket.status_code == 409 and ticket.json()["error"]["code"] == "CONSENT_REQUIRED"
+    signup = {"signup_token": ticket.json()["data"]["signup_token"], "flow_token": auth["flow_token"], "consent": CONSENT}
+    assert client.post(f"{AUTH}/kakao", json={**signup, "consent": {**CONSENT, "accepted": False}}).status_code == 422
+    registered = client.post(f"{AUTH}/kakao", json=signup)
+    assert registered.status_code == 200 and registered.json()["data"]["is_new_user"]
+    owner = bearer(registered.json()["data"]["tokens"])
+    # Login and service consent do not implicitly import anything. The client
+    # proceeds with the existing endpoints only after the user agrees to carry over input.
+    assert client.get(DESIGNS, headers=owner).json()["data"]["items"] == []
+    created = client.post(DESIGNS, headers=owner, json={"title": "비회원 조건 승계 테스트", **{
+        key: draft[key] for key in ("assets", "monthly_income", "income_type")
+    }})
+    assert created.status_code == 201
+    path = f"{DESIGNS}/{created.json()['data']['design']['design_id']}"
+    prepared = client.patch(path, headers=owner, json={"version": 1, **{
+        key: draft[key] for key in ("emergency_reserve_won", "savings_goal_won")
+    }})
+    assert prepared.status_code == 200
+    version = prepared.json()["data"]["design"]["version"]
+    for endpoint, key in (("expenses", "expenses"), ("location", "location"), ("housing-conditions", "housing")):
+        saved = client.put(f"{path}/{endpoint}", headers=owner, json={"version": version, key: draft[key]})
+        assert saved.status_code == 200, saved.text
+        version = saved.json()["data"]["version"]
+    calculation = client.post(f"{path}/calculate", headers=owner, json={"version": version})
+    assert calculation.status_code == 200
+    calculated = calculation.json()["data"]
+    assert {key: calculated[key] for key in preview} == preview
+    confirmation = client.post(f"{path}/revisions", headers=owner, json={
+        "version": version, "calculation_id": calculated["calculation_id"],
+    })
+    assert confirmation.status_code == 201
+    revision_id = confirmation.json()["data"]["revision"]["revision_id"]
+    saved = client.put(f"{path}/weights", headers=owner, json={"version": version, "revision_id": revision_id, "weights": weights})
+    assert saved.status_code == 200
+    accepted = client.post("/api/v1/recommendations", headers={**owner, "Idempotency-Key": "guest-approved"},
+                           json={"revision_id": revision_id, "weight_id": saved.json()["data"]["weight_id"]})
+    assert accepted.status_code == 202
+    job_id = accepted.json()["data"]["job"]["job_id"]
+    assert run_recommendation_job(client)
+    member = client.get(f"/api/v1/recommendations/{job_id}/items", headers=owner).json()["data"]["lists"][0]
+    fields = ("admin_dong_id", "total_rank", "score")
+    assert [tuple(row[key] for key in fields) for row in public_list["items"]] == [
+        tuple(row[key] for key in fields) for row in member["items"]
+    ]
+
+
+def test_guest_recommendation_limit_fallback_and_errors(client, monkeypatch):
+    draft, weights = guest_example()
+    calc_url = "/api/v1/guest/designs/calculate"
+    reco_url = "/api/v1/guest/recommendations"
+    result = client.post(reco_url, json={"input": {**draft, "location": {
+        "selected_dong_ids": ["1111051500"], "destination": draft["location"]["destination"], "max_commute_minutes": 40,
+    }}, "weights": weights})
+    assert result.status_code == 200
+    listing, = result.json()["data"]["lists"]
+    assert listing["region_scope"] == "SEOUL" and len(listing["items"]) == 3
+    missing = client.post(calc_url, json={"input": {**draft, "savings_goal_won": None}})
+    assert missing.status_code == 422 and missing.json()["error"]["code"] == "INCOMPLETE_DESIGN"
+    invalid = client.post(reco_url, json={"input": {**draft, "location": None}, "weights": weights})
+    assert invalid.status_code == 422 and invalid.json()["error"]["code"] == "INVALID_INPUT"
+    monkeypatch.setattr(guest_router, "RECOMMENDATION_TIMEOUT_SECONDS", 0)
+    timed_out = client.post(reco_url, json={"input": draft, "weights": weights})
+    assert timed_out.status_code == 504 and timed_out.json()["error"]["code"] == "RECOMMENDATION_TIMEOUT"
+    client.app.state.guest_limiter = LoginRateLimiter(0)
+    for url, body in ((calc_url, {"input": draft}), (reco_url, {"input": draft, "weights": weights})):
+        limited = client.post(url, json=body)
+        assert limited.status_code == 429 and limited.json()["error"]["code"] == "RATE_LIMITED"
+
+
+def test_design_and_chat_location_validation_keep_their_api_errors(client):
+    owner = bearer(login(client)["tokens"])
+    design = client.post(DESIGNS, headers=owner, json={"title": "위치 검증"}).json()["data"]["design"]
+    created = client.post("/api/v1/chats", headers=owner, json={"chat_type": "RECOMMENDATION"})
+    chat_id = created.json()["data"]["chat"]["chat_id"]
+    context_url = f"/api/v1/chats/{chat_id}/context"
+    location_url = f"{DESIGNS}/{design['design_id']}/location"
+    for location in (
+        {"destination": {"longitude": 181, "latitude": 37.5}},
+        {"max_commute_minutes": 181},
+        {"selected_dong_ids": ["11620"]},
+        {"region_selections": [{"region_level": "ADMIN_DONG", "region_code": "11620"}]},
+    ):
+        rejected_location = client.put(location_url, headers=owner, json={"version": 1, "location": location})
+        rejected_context = client.patch(context_url, headers=owner, json={"version": 1, "values": {"location": location}})
+        assert rejected_location.status_code == rejected_context.status_code == 422
+        assert rejected_location.json()["error"]["code"] == "INVALID_LOCATION"
+        assert rejected_context.json()["error"]["code"] == "INVALID_INPUT"
+    context = client.get(context_url, headers=owner).json()["data"]["context"]
+    assert context["values"] == {} and context["version"] == 1
+
+
+def test_recommendation_chat_lifecycle_and_context_states(client):
+    owner, other = (bearer(login(client, kakao_id)["tokens"]) for kakao_id in ("123", "456"))
+    design, _, revision_id, _ = prepare_recommendation(client, owner)
+    design_id = design.rsplit("/", 1)[1]
+    body = {"chat_type": "RECOMMENDATION", "design_id": design_id}
+    assert client.post("/api/v1/chats", json=body).status_code == 401
+    unauthorized_design = client.post("/api/v1/chats", headers=other, json=body)
+    assert unauthorized_design.status_code == 404 and unauthorized_design.json()["error"]["code"] == "RESOURCE_NOT_FOUND"
+    created = client.post("/api/v1/chats", headers=owner, json=body)
+    assert created.status_code == 201
+    chat_id = created.json()["data"]["chat"]["chat_id"]
+    path = f"/api/v1/chats/{chat_id}"
+    context_url = f"{path}/context"
+    messages_url = f"{path}/messages"
+    empty = client.get(context_url, headers=owner).json()["data"]["context"]
+    assert empty == {"version": 1, "values": {}, "item_statuses": {}}
+
+    message = {"client_message_id": str(uuid4()), "context_version": 1,
+               "content": "희망 지역은 관악구, 월세는 50만 원, 보증금 1000만 원. 이메일 me@example.com, 010-1234-5678."}
+    sent = client.post(messages_url, headers=owner, json=message)
+    assert sent.status_code == 200
+    first = sent.json()["data"]
+    assert first["user_message"]["content"].endswith("이메일 [가림], [가림].")
+    context = first["context"]
+    assert context["version"] == 2 and context["item_statuses"]["housing.rent_limit_won"] == "SUGGESTED"
+    assert context["values"]["location"]["region_selections"] == [{"region_level": "SIGUNGU", "region_code": "11620"}]
+    assert context["values"]["housing"] == {"max_deposit": 10_000_000, "rent_limit_won": 500_000}
+    assert client.post(messages_url, headers=owner, json=message).json()["data"] == first
+    conflicting = client.post(messages_url, headers=owner, json={**message, "content": "다른 메시지"})
+    assert conflicting.status_code == 409 and conflicting.json()["error"]["code"] == "CONTEXT_CONFLICT"
+
+    patched = client.patch(context_url, headers=owner, json={
+        "version": 2, "values": {"housing": {"rent_limit_won": 450_000}},
+        "item_statuses": {"housing.rent_limit_won": "CONFIRMED", "housing.max_deposit": "DELETED"},
+    })
+    assert patched.status_code == 200
+    next_context = patched.json()["data"]["context"]
+    assert next_context["version"] == 3
+    assert next_context["item_statuses"]["housing.max_deposit"] == "DELETED"
+    assert next_context["values"]["housing"] == {"rent_limit_won": 450_000}
+    replay = client.post(messages_url, headers=owner, json=message).json()["data"]
+    assert replay["user_message"] == first["user_message"] and replay["context"] == next_context
+    assert client.patch(context_url, headers=owner, json={"version": 2, "values": {}}).status_code == 409
+    follow_up = {"client_message_id": str(uuid4()), "content": "월세 80만 원, 보증금 3000만 원, 통근 40분 이내."}
+    stale = client.post(messages_url, headers=owner, json={**follow_up, "context_version": 2})
+    assert stale.status_code == 409 and stale.json()["error"]["code"] == "CONTEXT_CONFLICT"
+    fresh = client.post(messages_url, headers=owner, json={**follow_up, "context_version": 3})
+    assert fresh.status_code == 200
+    restored = fresh.json()["data"]["context"]
+    assert restored["values"]["housing"] == {"rent_limit_won": 450_000}
+    assert restored["values"]["location"]["max_commute_minutes"] == 40
+
+    reconnected = bearer(login(client, "123")["tokens"])
+    assert client.get(context_url, headers=reconnected).json()["data"]["context"] == restored
+    assert not client.get("/api/v1/chats", headers=other).json()["data"]["items"]
+    for method, url, kwargs in (("GET", context_url, {}), ("GET", messages_url, {}), ("DELETE", path, {}),
+                                ("PATCH", context_url, {"json": {"version": 4, "values": {}}}),
+                                ("POST", messages_url, {"json": follow_up})):
+        response = client.request(method, url, headers=other, **kwargs)
+        assert response.status_code == 404 and response.json()["error"]["code"] == "CHAT_NOT_FOUND"
+
+    with client.app.state.session_factory() as db:
+        turns = list(db.scalars(select(ChatTurn).where(ChatTurn.chat_id == UUID(chat_id)).order_by(ChatTurn.turn_no)))
+        assert len(turns) == 2 and "me@example.com" not in turns[0].user_content
+    deleted = client.delete(path, headers=owner)
+    assert deleted.status_code == 204 and deleted.content == b""
+    assert client.get(messages_url, headers=owner).status_code == 404
+    assert client.get(context_url, headers=owner).status_code == 404
+    assert client.get(design, headers=owner).json()["data"]["active_revision"]["revision_id"] == revision_id
+    with client.app.state.session_factory() as db:
+        assert db.get(ChatSession, UUID(chat_id)) is None
+        assert db.scalar(select(ChatTurn).where(ChatTurn.chat_id == UUID(chat_id))) is None
+
+
+def test_chat_and_message_pagination_keep_stable_order(client):
+    owner = bearer(login(client)["tokens"])
+    root = "/api/v1/chats"
+    chat_ids = [client.post(root, headers=owner, json={"chat_type": "RECOMMENDATION"}).json()["data"]["chat"]["chat_id"]
+                for _ in range(2)]
+    messages_url = f"{root}/{chat_ids[0]}/messages"
+    for _ in range(2):
+        assert client.post(messages_url, headers=owner, json={"content": "안녕하세요", "client_message_id": str(uuid4())}).status_code == 200
+    first = client.get(root, headers=owner, params={"limit": 1}).json()["data"]
+    second = client.get(root, headers=owner, params={"limit": 1, "cursor": first["next_cursor"]}).json()["data"]
+    assert [data["items"][0]["chat_id"] for data in (first, second)] == chat_ids
+
+    cursor = None
+    messages = []
+    for _ in range(4):
+        params = {"limit": 1}
+        if cursor is not None:
+            params["cursor"] = cursor
+        page = client.get(messages_url, headers=owner, params=params).json()["data"]
+        messages.extend(page["items"])
+        cursor = page.get("next_cursor")
+    assert [message["role"] for message in messages] == ["USER", "ASSISTANT", "USER", "ASSISTANT"]
+    assert len({message["message_id"] for message in messages}) == 4 and cursor is None
+    invalid = client.get(messages_url, headers=owner, params={"cursor": first["next_cursor"]})
+    assert invalid.status_code == 400 and invalid.json()["error"]["code"] == "INVALID_CURSOR"
+
+
+def test_region_and_sample_location_search_feed_design_and_recommendation(client):
+    regions_url = "/api/v1/regions"
+    search_url = f"{regions_url}/search"
+    locations_url = "/api/v1/locations/search"
+    for url in (regions_url, search_url, locations_url):
+        assert client.get(url, params={"q": "관악"}).status_code == 401
+    owner = bearer(login(client)["tokens"])
+    response = client.get(regions_url, headers=owner)
+    assert response.status_code == 200
+    hierarchy = response.json()["data"]
+    assert hierarchy["data_version"] == "api_design_v3-region-fixtures-v1"
+    dongs = [d for district in hierarchy["items"] for d in district["dongs"]]
+    assert {d["admin_dong_id"] for d in dongs} == {candidate.code for candidate in CANDIDATES}
+    assert len(dongs) == len(CANDIDATES)
+
+    params = {"q": "관악구", "limit": 1}
+    first = client.get(search_url, headers=owner, params=params).json()["data"]
+    assert first["items"][0]["dong_name"] == "보라매동"
+    second = client.get(search_url, headers=owner, params={**params, "cursor": first["next_cursor"]}).json()["data"]
+    assert second["items"][0]["admin_dong_id"] != first["items"][0]["admin_dong_id"]
+    exact = client.get(search_url, headers=owner, params={"q": "1162052500"}).json()["data"]
+    assert exact == {"items": first["items"]}
+    bad_cursor = client.get(search_url, headers=owner, params={**params, "q": "종로", "cursor": first["next_cursor"]})
+    assert bad_cursor.status_code == 400 and bad_cursor.json()["error"]["code"] == "INVALID_CURSOR"
+    for url in (search_url, locations_url):
+        for invalid in ({}, {"q": "  "}, {"q": "x" * 101}, {"q": "관악", "limit": 0}):
+            result = client.get(url, headers=owner, params=invalid)
+            assert result.status_code == 422 and result.json()["error"]["code"] == "INVALID_QUERY"
+        empty = client.get(url, headers=owner, params={"q": "검색 결과 없음"})
+        assert empty.status_code == 200 and empty.json()["data"] == {"items": []}
+
+    loc_params = {"q": "테스트", "limit": 1}
+    locations = client.get(locations_url, headers=owner, params=loc_params).json()["data"]
+    place = locations["items"][0]
+    assert place["name"] == "테스트 관악 목적지" and "admin_dong_id" not in place
+    more = client.get(locations_url, headers=owner, params={**loc_params, "cursor": locations["next_cursor"]})
+    assert more.json()["data"]["items"][0]["name"] == "테스트 동작 목적지"
+    location_input = {
+        "region_selections": [{"region_level": "SIGUNGU", "region_code": first["items"][0]["district_id"]}],
+        "destination_name": place["name"], "destination": place["coordinate"], "max_commute_minutes": 40,
+    }
+    path, _, revision_id, weight_id = prepare_recommendation(client, owner, location_input=location_input)
+    assert client.get(path, headers=owner).json()["data"]["location"] == {"selected_dong_ids": [], **location_input}
+    recommendations = "/api/v1/recommendations"
+    preview = client.post(f"{recommendations}/candidates", headers=owner, json={"revision_id": revision_id})
+    assert preview.status_code == 200 and preview.json()["data"]["selected_count"] == 3
+    queued = client.post(recommendations, headers=owner, json={"revision_id": revision_id, "weight_id": weight_id})
+    assert queued.status_code == 202
+    job_id = queued.json()["data"]["job"]["job_id"]
+    assert run_recommendation_job(client) is True
+    result = client.get(f"{recommendations}/{job_id}/items", headers=owner)
+    assert result.status_code == 200
+    rows = result.json()["data"]["lists"][0]
+    assert rows["region_scope"] == "SELECTED"
+    assert {item["admin_dong_id"] for item in rows["items"]} == {"1162052500", "1162054500"}
+
+
+def test_recommendation_detail_dong_has_boundary_facilities_and_prices(client):
+    owner = bearer(login(client)["tokens"])
+    _, _, revision_id, weight_id = prepare_recommendation(client, owner)
+    root = "/api/v1/recommendations"
+    accepted = client.post(root, headers=owner, json={"revision_id": revision_id, "weight_id": weight_id})
+    assert accepted.status_code == 202
+    job_id = accepted.json()["data"]["job"]["job_id"]
+    assert run_recommendation_job(client) is True
+    items = client.get(f"{root}/{job_id}/items", headers=owner).json()["data"]["lists"][0]["items"]
+    # Use the identifiers returned by the list/detail flow, as the frontend does.
+    item = next(row for row in items if row["admin_dong_id"] == "1162052500")
+    detail = client.get(f"{root}/{job_id}/items/{item['item_id']}", headers=owner)
+    assert detail.status_code == 200
+    dong_id = detail.json()["data"]["item"]["admin_dong_id"]
+    region = f"/api/v1/regions/{dong_id}"
+
+    boundary = client.get(f"{region}/boundary", headers=owner)
+    assert boundary.status_code == 200
+    shape = boundary.json()["data"]
+    assert shape["data_status"] == "ESTIMATED" and shape["boundary"]["type"] == "Feature"
+    assert shape["boundary"]["properties"]["admin_dong_id"] == dong_id
+    assert shape["boundary"]["properties"]["dong_name"] == "보라매동"
+    ring = shape["boundary"]["geometry"]["coordinates"][0]
+    assert ring[0] == ring[-1] and 126 < ring[0][0] < 128 and 37 < ring[0][1] < 38
+
+    facilities = client.get(f"{region}/facilities", headers=owner, params={"category": "FOOD", "limit": 1})
+    assert facilities.status_code == 200
+    first = facilities.json()["data"]
+    assert first["data_status"] == "ESTIMATED" and first["items"][0]["category"] == "restaurant"
+    more = client.get(f"{region}/facilities", headers=owner,
+                      params={"category": "FOOD", "limit": 1, "cursor": first["next_cursor"]})
+    assert more.status_code == 200 and more.json()["data"]["items"][0]["category"] == "cafe"
+    assert "next_cursor" not in more.json()["data"]
+
+    types = [("housing_types", "APARTMENT"), ("housing_types", "MULTI_FAMILY")]
+    prices = client.get(f"{region}/price-distribution", headers=owner, params=types)
+    assert prices.status_code == 200
+    distribution = prices.json()["data"]["distribution"]
+    assert distribution["sample_count"] == 64 and distribution["data_status"] == "ESTIMATED"
+    assert (distribution["deposit_p25"], distribution["deposit_median"], distribution["deposit_p75"]) == (
+        8_000_000, 8_000_000, 9_000_000,
+    )
+    assert distribution["rent_median"] == 400_000
+    narrower = client.get(f"{region}/price-distribution", headers=owner,
+                          params=[*types, ("min_deposit", 8_500_000), ("max_area_m2", 25)])
+    assert narrower.json()["data"]["distribution"]["sample_count"] == 32
+
+    legal_prices = client.get(f"{region}/legal-dong-prices", headers=owner, params={"housing_types": "APARTMENT"})
+    assert legal_prices.status_code == 200
+    legal, = legal_prices.json()["data"]["items"]
+    assert legal["legal_dong_id"] == "1162010100" and legal["distribution"]["sample_count"] == 36
+
+
+def test_legal_dong_prices_use_the_same_trades_across_administrative_dongs(client, monkeypatch):
+    owner = bearer(login(client)["tokens"])
+    bora = "/api/v1/regions/1162052500/legal-dong-prices"
+    cheongnim = "/api/v1/regions/1162054500/legal-dong-prices"
+    shared_code = "1162010100"
+    monkeypatch.setitem(region_details.ADMIN_TO_LEGAL, "1162052500", (shared_code, shared_code))
+    params = {"housing_types": "APARTMENT"}
+    responses = [client.get(path, headers=owner, params=params) for path in (bora, cheongnim)]
+    assert all(response.status_code == 200 for response in responses)
+    first, second = (response.json()["data"] for response in responses)
+    assert first == second
+    assert first["data_version"] == "api_design_v3-legal-price-fixtures-v1"
+    legal, = first["items"]
+    assert legal["legal_dong_id"] == shared_code and legal["legal_dong_name"] == "봉천동"
+    distribution = legal["distribution"]
+    assert distribution["sample_count"] == 36 and distribution["data_status"] == "ESTIMATED"
+    assert (distribution["deposit_p25"], distribution["deposit_median"], distribution["deposit_p75"]) == (
+        8_000_000, 8_000_000, 10_000_000,
+    )
+    assert (distribution["rent_p25"], distribution["rent_median"], distribution["rent_p75"]) == (420_000, 420_000, 500_000)
+    assert (distribution["period_start"], distribution["period_end"]) == ("2026-10-01", "2026-10-31")
+
+    combined = client.get(bora, headers=owner, params=[("housing_types", "APARTMENT"), ("housing_types", "MULTI_FAMILY")])
+    assert combined.json()["data"]["items"][0]["distribution"]["sample_count"] == 44
+    filtered = client.get(bora, headers=owner, params={**params, "min_deposit": 9_000_000, "max_area_m2": 30})
+    assert filtered.json()["data"]["items"][0]["distribution"]["sample_count"] == 16
+
+
+def test_legal_dong_prices_distinguish_unmapped_missing_and_insufficient_data(client):
+    owner = bearer(login(client)["tokens"])
+    bora = "/api/v1/regions/1162052500/legal-dong-prices"
+    unmapped = "/api/v1/regions/1111053000/legal-dong-prices"
+    response = client.get(unmapped, headers=owner)
+    assert response.status_code == 200 and response.json()["data"]["items"] == []
+    for housing, expected_count, expected_status in (("OFFICETEL", 0, "MISSING_DATA"),
+                                                       ("MULTI_FAMILY", 8, "INSUFFICIENT_SAMPLE")):
+        response = client.get(bora, headers=owner, params={"housing_types": housing})
+        assert response.status_code == 200
+        item, = response.json()["data"]["items"]
+        assert item["legal_dong_id"] == "1162010100"
+        distribution = item["distribution"]
+        assert distribution["sample_count"] == expected_count and distribution["data_status"] == expected_status
+        assert "deposit_median" not in distribution and "rent_median" not in distribution
+
+    unauthorized = client.get(bora)
+    assert unauthorized.status_code == 401 and unauthorized.json()["error"]["code"] == "UNAUTHENTICATED"
+    wrong_kind = client.get("/api/v1/regions/1162010100/legal-dong-prices", headers=owner)
+    assert wrong_kind.status_code == 404 and wrong_kind.json()["error"]["code"] == "REGION_NOT_FOUND"
+    invalid_range = client.get(unmapped, headers=owner, params={"min_deposit": 10, "max_deposit": 1})
+    assert invalid_range.status_code == 422 and invalid_range.json()["error"]["code"] == "INVALID_RANGE"
+
+
+def test_region_detail_endpoints_distinguish_empty_incomplete_and_unavailable_data(client, monkeypatch):
+    owner = bearer(login(client)["tokens"])
+    bora = "/api/v1/regions/1162052500"
+    sangdo = "/api/v1/regions/1159053000"
+    for endpoint in ("boundary", "facilities", "price-distribution"):
+        response = client.get(f"{bora}/{endpoint}")
+        assert response.status_code == 401 and response.json()["error"]["code"] == "UNAUTHENTICATED"
+        unknown = client.get(f"/api/v1/regions/1100000000/{endpoint}", headers=owner)
+        assert unknown.status_code == 404 and unknown.json()["error"]["code"] == "REGION_NOT_FOUND"
+
+    multi = client.get(f"{sangdo}/boundary", headers=owner).json()["data"]["boundary"]["geometry"]
+    assert multi["type"] == "MultiPolygon" and len(multi["coordinates"]) == 2
+    assert all(polygon[0][0] == polygon[0][-1] for polygon in multi["coordinates"])
+    for category, status in (("pharmacy", "NO_FACILITY"), ("shopping", "MISSING_DATA")):
+        response = client.get(f"{bora}/facilities", headers=owner, params={"category": category})
+        assert response.status_code == 200
+        assert response.json()["data"]["items"] == [] and response.json()["data"]["data_status"] == status
+    invalid_facility_cursor = client.get(f"{bora}/facilities", headers=owner, params={"cursor": "bad"})
+    assert invalid_facility_cursor.status_code == 422
+    assert invalid_facility_cursor.json()["error"]["code"] == "INVALID_INPUT"
+
+    low = client.get(f"{sangdo}/price-distribution", headers=owner, params={"housing_types": "APARTMENT"})
+    zero = client.get(f"{sangdo}/price-distribution", headers=owner,
+                      params={"housing_types": "APARTMENT", "max_area_m2": 10})
+    for response, count, status in ((low, 8, "INSUFFICIENT_SAMPLE"), (zero, 0, "MISSING_DATA")):
+        assert response.status_code == 200
+        distribution = response.json()["data"]["distribution"]
+        assert distribution["sample_count"] == count and distribution["data_status"] == status
+        assert "deposit_median" not in distribution and "rent_median" not in distribution
+    for params in ({"min_deposit": 10, "max_deposit": 1}, {"min_area_m2": 26, "max_area_m2": 25},
+                   {"max_deposit": -1}, {"min_area_m2": "NaN"}):
+        invalid = client.get(f"{bora}/price-distribution", headers=owner, params=params)
+        assert invalid.status_code == 422 and invalid.json()["error"]["code"] == "INVALID_RANGE"
+
+    monkeypatch.setattr(region_details, "BOUNDARIES", {})
+    monkeypatch.setattr(region_details, "FACILITY_INVENTORY", {})
+    for endpoint, code in (("boundary", "GEOMETRY_UNAVAILABLE"), ("facilities", "DATA_UNAVAILABLE")):
+        unavailable = client.get(f"{bora}/{endpoint}", headers=owner)
+        assert unavailable.status_code == 503 and unavailable.json()["error"]["code"] == code
+
+
+def test_kakao_local_address_and_keyword_pages_use_v03_contract(client):
+    owner = bearer(login(client)["tokens"])
+    path = "/api/v1/locations/search"
+    requests = []
+
+    def handle(request):
+        assert request.headers["Authorization"] == "KakaoAK local-test-key"
+        assert request.url.host == "dapi.kakao.com"
+        params = request.url.params
+        requests.append((request.url.path, params["query"], params["page"]))
+        if params["query"] == "테스트 시간 초과":
+            raise httpx.ReadTimeout("local timeout", request=request)
+        if params["query"] == "테스트 제공자 오류":
+            return httpx.Response(403, json={"error": "forbidden"})
+        if request.url.path.endswith("address.json"):
+            assert params["analyze_type"] == "exact"
+            if params["query"] == "서울 관악구 예시로 10":
+                return httpx.Response(200, json={"meta": {"is_end": True}, "documents": [{
+                    "address_name": "서울 관악구 예시동 10", "address_type": "ROAD_ADDR",
+                    "road_address": {"address_name": "서울 관악구 예시로 10"},
+                    "address": {"h_code": "1162052500"}, "x": "127.02", "y": "37.49",
+                }]})
+            return httpx.Response(200, json={"meta": {"is_end": True}, "documents": []})
+        assert request.url.path.endswith("keyword.json")
+        places = [{"place_name": "예시역", "address_name": "서울 관악구 예시동 1", "x": "127.03", "y": "37.5"},
+                  {"place_name": "서울 밖 역", "address_name": "경기 예시구 1", "x": "127.0", "y": "37.4"}]
+        if params["page"] == "2":
+            return httpx.Response(200, json={"meta": {"is_end": True}, "documents": places[:1]})
+        return httpx.Response(200, json={"meta": {"is_end": False}, "documents": places})
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as http:
+        client.app.state.kakao_local = KakaoLocalClient(http, "local-test-key")
+        address = client.get(path, headers=owner, params={"q": "서울 관악구 예시로 10"}).json()["data"]["items"][0]
+        assert address == {"name": "서울 관악구 예시로 10", "address": "서울 관악구 예시로 10",
+                           "coordinate": {"longitude": 127.02, "latitude": 37.49}, "admin_dong_id": "1162052500"}
+        first = client.get(path, headers=owner, params={"q": "예시역"}).json()["data"]
+        assert [p["name"] for p in first["items"]] == ["예시역"]
+        assert "admin_dong_id" not in first["items"][0]
+        second = client.get(path, headers=owner, params={"q": "예시역", "cursor": first["next_cursor"]})
+        assert second.status_code == 200 and "next_cursor" not in second.json()["data"]
+        assert [r[0].rsplit("/", 1)[1] for r in requests] == ["address.json", "address.json", "keyword.json", "keyword.json"]
+        assert requests[-1][-1] == "2"
+        for q, expected in (("테스트 제공자 오류", (502, "LOCATION_UPSTREAM_ERROR")),
+                            ("테스트 시간 초과", (504, "LOCATION_TIMEOUT"))):
+            response = client.get(path, headers=owner, params={"q": q})
+            assert (response.status_code, response.json()["error"]["code"]) == expected
 
 
 def test_recommendation_lifecycle_freezes_inputs_and_preserves_past_results(client):
