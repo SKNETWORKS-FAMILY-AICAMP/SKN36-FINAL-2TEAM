@@ -14,7 +14,44 @@ from .context import ContextEntry, context_data, patch_entries, suggest_entries
 from .models import ChatSession, ChatTurn
 from .privacy import mask_personal_text
 from .schemas import Chat, ChatContext, ChatCreate, ChatType, ContextPatch, Message, MessageRequest, MessageResponse, Page
+from pydantic import ValidationError
 
+from ...integrations.recommendation_model import (
+    RecommendationModelProvider,
+)
+
+from .budget_evidence import load_verified_budget
+
+from .dialogue_state import (
+    is_confirmed,
+    plan_next_step,
+)
+
+from .model_contract import SupervisorResponse
+
+from .model_request import build_supervisor_request
+
+from .context import (
+    ITEM_KEYS,
+    merge_model_suggestions,
+)
+
+from datetime import timedelta
+
+from ..market_comparison.commute_provider import (
+    CommuteProvider,
+)
+
+from .dialogue_state import DialoguePlan
+
+from .market_evidence import (
+    build_model_market_context,
+    confirmed_market_scope,
+    load_verified_market,
+    verify_market_is_current,
+)
+
+from .model_contract import ModelMarketContext
 
 def create_chat(db: Session, user_id: UUID, body: ChatCreate) -> Chat:
     _lock_active_owner(db, user_id)
@@ -53,35 +90,440 @@ def update_context(db: Session, user_id: UUID, chat_id: UUID, body: ContextPatch
     return result
 
 
-def send_message(db: Session, user_id: UUID, chat_id: UUID, body: MessageRequest, secret: str,
-                 limiter: LoginRateLimiter) -> MessageResponse:
-    chat = _lock_chat(db, user_id, chat_id)
-    fingerprint = digest(secret.encode(), f"chat-message:{chat_id}:{body.content}".encode(), "sha256").hex()
-    replay = _replay_message(db, chat, body.client_message_id, fingerprint)
+
+def send_message(
+    db: Session,
+    user_id: UUID,
+    chat_id: UUID,
+    body: MessageRequest,
+    secret: str,
+    limiter: LoginRateLimiter,
+    *,
+    provider: RecommendationModelProvider | None = None,
+    require_model: bool = False,
+    commute_provider: CommuteProvider | None = None,
+    market_min_samples: int | None = None,
+) -> MessageResponse:
+    chat = _lock_chat(
+        db,
+        user_id,
+        chat_id,
+    )
+
+    fingerprint = digest(
+        secret.encode(),
+        f"chat-message:{chat_id}:{body.content}".encode(),
+        "sha256",
+    ).hex()
+
+    # 동일 요청의 재전송은 기존 결과를 반환한다.
+    replay = _replay_message(
+        db,
+        chat,
+        body.client_message_id,
+        fingerprint,
+    )
+
     if replay is not None:
         return replay
 
     if body.context_version is not None:
-        _check_version(chat, body.context_version)
-    if not limiter.allow(str(user_id)):
-        raise ApiError(429, "RATE_LIMITED", "대화 요청이 많습니다. 잠시 후 다시 시도해 주세요.")
+        _check_version(
+            chat,
+            body.context_version,
+        )
 
+    # MODEL 모드에서는 규칙 기반 챗봇으로 임의 전환하지 않는다.
+    if require_model and provider is None:
+        raise ApiError(
+            503,
+            "MODEL_PROVIDER_UNAVAILABLE",
+            "추천 모델 서버가 준비되지 않았습니다.",
+        )
+
+    if not limiter.allow(str(user_id)):
+        raise ApiError(
+            429,
+            "RATE_LIMITED",
+            "대화 요청이 많습니다. 잠시 후 다시 시도해 주세요.",
+        )
+
+    # 실제 AI 모델 호출 경로
+    if provider is not None:
+        return _send_model_message(
+            db,
+            user_id,
+            chat,
+            body,
+            fingerprint,
+            provider,
+            commute_provider=commute_provider,
+            market_min_samples=market_min_samples,
+        )
+    # 모델 미설정 환경의 기존 규칙 기반 처리
     masked = mask_personal_text(body.content)
-    entries, missing = suggest_entries(chat.context_entries, masked)
-    _set_context(chat, entries)
+
+    entries, missing = suggest_entries(
+        chat.context_entries,
+        masked,
+    )
+
+    return _persist_message(
+        db,
+        chat,
+        body,
+        fingerprint,
+        user_content=masked,
+        assistant_content=_assistant_reply(missing),
+        entries=entries,
+        needs_clarification=bool(missing),
+    )
+
+
+
+def _send_model_message(
+    db: Session,
+    user_id: UUID,
+    chat: ChatSession,
+    body: MessageRequest,
+    fingerprint: str,
+    provider: RecommendationModelProvider,
+    *,
+    commute_provider: CommuteProvider | None = None,
+    market_min_samples: int | None = None,
+) -> MessageResponse:
+    """추천 모델 호출 및 검증된 대화 결과를 저장한다."""
+
+    chat_id = chat.chat_id
+
+    snapshot = (
+        chat.context_version,
+        chat.last_turn,
+        chat.design_id,
+    )
+
+    entries_before = chat.context_entries.copy()
+
+    verified_budget = load_verified_budget(
+        db,
+        user_id,
+        chat,
+    )
+
+    plan = plan_next_step(
+        entries_before,
+        budget_limits_ready=(
+            verified_budget is not None
+        ),
+        market_comparison_ready=False,
+    )
+
+    # 경제 조건은 같더라도 시장 비교에는 최신 설계 버전이 필요하다.
+    if (
+        plan.action == "COMPARE_MARKET"
+        and verified_budget is not None
+        and not verified_budget.is_current_version
+    ):
+        plan = DialoguePlan(
+            phase="BUDGET_CALCULATION",
+            action="CALCULATE_LIMITS",
+        )
+
+    scope = (
+        confirmed_market_scope(entries_before)
+        if plan.action == "COMPARE_MARKET"
+        else None
+    )
+
+    turns = repository.recent_message_turns(
+        db,
+        chat_id,
+        last_turn=chat.last_turn,
+    )
+
+    available_actions = [plan.action]
+
+    if plan.question_key is not None:
+        available_actions.append(plan.question_key)
+
+    payload = build_supervisor_request(
+        chat,
+        body,
+        turns,
+        current_question_key=plan.question_key,
+        available_actions=available_actions,
+        verified_budget=(
+            verified_budget.result
+            if verified_budget is not None
+            else None
+        ),
+    )
+
+    # 시장 조회 및 모델 호출 전에 기존 챗봇 Row Lock을 해제한다.
+    db.rollback()
+
+    as_of_date = (
+        datetime.now(UTC) + timedelta(hours=9)
+    ).date()
+
+    market = None
+
+    if plan.action == "COMPARE_MARKET":
+        try:
+            market = load_verified_market(
+                db,
+                user_id,
+                verified_budget,
+                scope,
+                provider=commute_provider,
+                min_sample_count=market_min_samples,
+                as_of_date=as_of_date,
+            )
+
+        except ApiError as exc:
+            # 데이터 미준비 및 외부 통근 서비스 장애만
+            # 조회 불가 상태로 전달한다.
+            if exc.status not in {503, 504}:
+                raise
+
+            market = None
+
+        finally:
+            db.rollback()
+
+        if market is None:
+            payload.structured_context.verified_market = (
+                ModelMarketContext(
+                    status="UNAVAILABLE",
+                    data=None,
+                )
+            )
+
+        else:
+            payload.structured_context.verified_market = (
+                build_model_market_context(market)
+            )
+
+    market_ready = (
+        market is not None
+        and market.is_ready
+    )
+
+    if market_ready:
+        plan = plan_next_step(
+            entries_before,
+            budget_limits_ready=True,
+            market_comparison_ready=True,
+        )
+
+        payload.current_question_key = plan.question_key
+
+        payload.available_actions = [plan.action]
+
+        if plan.question_key is not None:
+            payload.available_actions.append(
+                plan.question_key
+            )
+
+    try:
+        result = SupervisorResponse.model_validate(
+            provider.respond(payload)
+        )
+
+    except ValidationError:
+        raise ApiError(
+            502,
+            "INVALID_MODEL_RESPONSE",
+            "추천 모델 응답 형식을 확인할 수 없습니다.",
+        ) from None
+
+    # 모델 응답 이후 세션 잠금 및 동시성 재검증
+    chat = _lock_chat(
+        db,
+        user_id,
+        chat_id,
+    )
+
+    replay = _replay_message(
+        db,
+        chat,
+        body.client_message_id,
+        fingerprint,
+    )
+
+    if replay is not None:
+        return replay
+
+    current_snapshot = (
+        chat.context_version,
+        chat.last_turn,
+        chat.design_id,
+    )
+
+    if current_snapshot != snapshot:
+        raise ApiError(
+            409,
+            "CONTEXT_CONFLICT",
+            "대화 내용이 변경되었습니다. 다시 시도해 주세요.",
+        )
+
+    latest_budget = load_verified_budget(
+        db,
+        user_id,
+        chat,
+    )
+
+    if latest_budget != verified_budget:
+        raise ApiError(
+            409,
+            "CONTEXT_CONFLICT",
+            "예산 계산 정보가 변경되었습니다.",
+        )
+
+    # 모델 응답 대기 중 데이터 릴리스 및 설계 변경 확인
+    if market is not None:
+        verify_market_is_current(
+            db,
+            user_id,
+            market,
+            as_of_date=(
+                datetime.now(UTC) + timedelta(hours=9)
+            ).date(),
+        )
+
+    entries = _validate_model_suggestions(
+        chat,
+        result,
+    )
+
+    # 시장 비교가 준비되지 않았는데 희망 월세 확정 단계로
+    # 진행하도록 모델이 요청하면 차단한다.
+    if (
+        not market_ready
+        and result.next_question_key
+        == "housing.rent_limit_won"
+    ):
+        raise ApiError(
+            502,
+            "INVALID_MODEL_RESPONSE",
+            "시장 비교 이전에는 희망 월세 확인 단계로 진행할 수 없습니다.",
+        )
+
+    return _persist_message(
+        db,
+        chat,
+        body,
+        fingerprint,
+        user_content=payload.message.text,
+        assistant_content=mask_personal_text(
+            result.assistant_message
+        ),
+        entries=entries,
+        needs_clarification=(
+            result.next_question_key is not None
+        ),
+    )
+
+
+def _validate_model_suggestions(
+    chat: ChatSession,
+    result: SupervisorResponse,
+) -> dict[str, ContextEntry]:
+    """모델 응답이 기존 사용자 확정값을 침해하지 않도록 검증한다."""
+
+    try:
+        entries = merge_model_suggestions(
+            chat.context_entries,
+            result.extracted_values,
+        )
+
+    except ApiError as exc:
+        if exc.status != 422:
+            raise
+
+        raise ApiError(
+            502,
+            "INVALID_MODEL_RESPONSE",
+            "모델에서 추출한 조건을 확인할 수 없습니다.",
+        ) from None
+
+    for key in (
+        result.next_question_key,
+        result.target_question_key,
+    ):
+        if key is not None and key not in ITEM_KEYS:
+            raise ApiError(
+                502,
+                "INVALID_MODEL_RESPONSE",
+                "모델의 질문 항목이 올바르지 않습니다.",
+            )
+
+    next_key = result.next_question_key
+
+    # 이미 확정한 조건을 모델이 반복 질문하지 못하게 한다.
+    if (
+        next_key is not None
+        and is_confirmed(entries, next_key)
+    ):
+        raise ApiError(
+            502,
+            "INVALID_MODEL_RESPONSE",
+            "모델이 이미 확인된 조건을 다시 요청했습니다.",
+        )
+
+    return entries
+
+def _persist_message(
+    db: Session,
+    chat: ChatSession,
+    body: MessageRequest,
+    fingerprint: str,
+    *,
+    user_content: str,
+    assistant_content: str,
+    entries: dict[str, ContextEntry],
+    needs_clarification: bool,
+) -> MessageResponse:
+    """검증된 대화와 컨텍스트를 동일 트랜잭션에 저장한다."""
+
+    _set_context(
+        chat,
+        entries,
+    )
+
     chat.last_turn += 1
     chat.updated_at = datetime.now(UTC)
+
     turn = ChatTurn(
-        chat_id=chat.chat_id, turn_no=chat.last_turn, client_message_id=body.client_message_id,
-        input_digest=fingerprint, user_content=masked, assistant_content=_assistant_reply(missing),
-        needs_clarification=bool(missing), created_at=chat.updated_at,
+        chat_id=chat.chat_id,
+        turn_no=chat.last_turn,
+
+        client_message_id=body.client_message_id,
+
+        input_digest=fingerprint,
+
+        user_content=user_content,
+        assistant_content=assistant_content,
+
+        needs_clarification=needs_clarification,
+
+        created_at=chat.updated_at,
     )
+
     db.add(turn)
     db.flush()
-    result = _message_response(turn, context_data(chat.context_entries, chat.context_version))
-    db.commit()
-    return result
 
+    result = _message_response(
+        turn,
+        context_data(
+            chat.context_entries,
+            chat.context_version,
+        ),
+    )
+
+    db.commit()
+
+    return result
 
 def _replay_message(db: Session, chat: ChatSession, client_message_id: UUID, fingerprint: str) -> MessageResponse | None:
     previous = repository.turn_for_client_message(db, chat.chat_id, client_message_id)

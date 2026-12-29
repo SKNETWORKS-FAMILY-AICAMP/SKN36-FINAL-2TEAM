@@ -9,7 +9,7 @@ from ..designs.schemas import Location
 from ..regions.fixtures import DISTRICTS
 from .privacy import mask_personal_text
 from .schemas import ChatContext, ContextPatch, DraftHousing, DraftInput, ItemStatus
-
+from ..designs.expenses import validated_expense_total
 
 class ContextEntry(TypedDict):
     status: ItemStatus
@@ -78,19 +78,56 @@ def _flatten_patch(values: DraftInput) -> dict:
     return flattened
 
 
-def _validate_values(entries: dict[str, ContextEntry]) -> None:
+def _validate_values(
+    entries: dict[str, ContextEntry],
+) -> None:
+    """대화 컨텍스트의 개별 값과 필드 간 정합성을 검증한다."""
+
     try:
         values = context_data(entries, 1).values
+
     except ValidationError:
         raise _invalid_context() from None
-    housing = values.housing
-    if housing and any(low is not None and high is not None and low > high for low, high in (
-        (housing.min_deposit, housing.max_deposit), (housing.min_area_m2, housing.max_area_m2),
-    )):
+
+    # 생활비 직접 입력과 세부 지출의 중복 사용 방지
+    if (
+        values.monthly_expenses_won is not None
+        and values.expenses
+    ):
         raise _invalid_context()
+
+    if values.expenses is not None:
+        try:
+            validated_expense_total(values.expenses)
+
+        except ApiError:
+            raise _invalid_context() from None
+
+    # 보증금 및 면적 범위 검증
+    housing = values.housing
+
+    if housing and any(
+        low is not None
+        and high is not None
+        and low > high
+        for low, high in (
+            (
+                housing.min_deposit,
+                housing.max_deposit,
+            ),
+            (
+                housing.min_area_m2,
+                housing.max_area_m2,
+            ),
+        )
+    ):
+        raise _invalid_context()
+
+    # 통근 및 행정구역 조건 검증
     if values.location is not None:
         try:
             validate_location(values.location)
+
         except ApiError:
             raise _invalid_context() from None
 
@@ -127,3 +164,40 @@ def _region_selections(names: list[str]) -> list[dict[str, str]]:
     if any(len(matches.get(name, ())) != 1 for name in names):
         return []
     return [matches[name][0] for name in names]
+
+
+def merge_model_suggestions(
+    current: dict[str, ContextEntry],
+    suggestions: DraftInput,
+) -> dict[str, ContextEntry]:
+    """모델이 추출한 값을 미확정 추천값으로 반영한다."""
+
+    changes = _flatten_patch(suggestions)
+    updated = current.copy()
+
+    for key, value in changes.items():
+        if key not in ITEM_KEYS:
+            raise _invalid_context()
+
+        # 추출되지 않은 값으로 기존 정보를 삭제하지 않는다.
+        if value is None or value == []:
+            continue
+
+        previous = current.get(key)
+
+        # 사용자가 확정하거나 삭제한 조건은 AI가 변경할 수 없다.
+        if previous is not None and previous["status"] in {
+            "CONFIRMED",
+            "DELETED",
+        }:
+            continue
+
+        updated[key] = {
+            "status": "SUGGESTED",
+            "value": value,
+        }
+
+    # 전체 컨텍스트를 검증한 뒤 반환한다.
+    _validate_values(updated)
+
+    return updated
