@@ -47,13 +47,27 @@ class DraftHousing(DesignInput):
 
 
 class DraftInput(DesignInput):
+    # 경제 및 사용자 정보
     assets: Won | None = None
     monthly_income: Won | None = None
     income_type: IncomeType | None = None
     age_band: AgeBand | None = None
-    expenses: Annotated[list[Expense], Field(max_length=20)] | None = None
+
+    # 생활비 및 저축 계획
+    expenses: Annotated[
+        list[Expense],
+        Field(max_length=20),
+    ] | None = None
+
+    monthly_expenses_won: Won | None = None
+    savings_goal_won: Won | None = None
+    emergency_reserve_won: Won | None = None
+
+    # 주거 및 통근 조건
     location: Location | None = None
     housing: DraftHousing | None = None
+
+    # 추천 가중치
     weights: Weights | None = None
 
 

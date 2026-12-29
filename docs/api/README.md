@@ -1,3 +1,12 @@
-# api
+# API 개발 문서
 
-OpenAPI 명세 관리
+## 회원 맞춤형 주거지역 추천
+
+- [회원 가용 예산 및 시장 월세 비교](member_budget_comparison.md)
+- [회원 추천 챗봇 및 AI 모델 서버 연동](member_recommendation_chat.md)
+
+## OpenAPI
+
+- [OpenAPI 정적 명세](openapi.yaml)
+- FastAPI Swagger UI: `/docs`
+- FastAPI OpenAPI JSON: `/openapi.json`

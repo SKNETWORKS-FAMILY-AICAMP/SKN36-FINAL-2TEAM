@@ -31,14 +31,65 @@ def list_chats(request: Request, response: Response, db: DatabaseSession, user: 
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
-@router.post("/{chat_id}/messages", operation_id="sendChatMessage", response_model_exclude_none=True,
-             responses={code: {"model": ErrorResponse} for code in (409, 429, 502, 504)})
-def send_message(chat_id: UUID, body: MessageRequest, request: Request, response: Response, db: DatabaseSession,
-                 user: CurrentUser) -> SuccessResponse[MessageResponse]:
+@router.post(
+    "/{chat_id}/messages",
+    operation_id="sendChatMessage",
+    response_model_exclude_none=True,
+    responses={
+        code: {"model": ErrorResponse}
+        for code in (
+            409,
+            429,
+            502,
+            503,
+            504,
+        )
+    },
+)
+def send_message(
+    chat_id: UUID,
+    body: MessageRequest,
+    request: Request,
+    response: Response,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> SuccessResponse[MessageResponse]:
+
     response.headers["Cache-Control"] = "no-store"
-    data = service.send_message(db, user.user_id, chat_id, body, request.app.state.settings.jwt_secret,
-                                request.app.state.chat_message_limiter)
-    return SuccessResponse(data=data, meta=response_meta(request))
+
+    provider = getattr(
+        request.app.state,
+        "recommendation_model_provider",
+        None,
+    )
+
+    data = service.send_message(
+        db,
+        user.user_id,
+        chat_id,
+        body,
+        request.app.state.settings.jwt_secret,
+        request.app.state.chat_message_limiter,
+        provider=provider,
+        require_model=(
+            request.app.state.settings.recommendation_chat_mode
+            == "MODEL"
+        ),
+        commute_provider=getattr(
+            request.app.state,
+            "market_commute_provider",
+            None,
+        ),
+        market_min_samples=getattr(
+            request.app.state,
+            "market_comparison_min_samples",
+            None,
+        ),
+    )
+    return SuccessResponse(
+        data=data,
+        meta=response_meta(request),
+    )
 
 
 @router.get("/{chat_id}/messages", operation_id="listChatMessages", response_model_exclude_none=True,

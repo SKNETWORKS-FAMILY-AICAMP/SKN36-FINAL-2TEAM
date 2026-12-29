@@ -4,7 +4,7 @@ from pathlib import Path
 from re import fullmatch
 
 from dotenv import load_dotenv
-
+from math import isfinite
 
 DEFAULT_LIFESTYLE_AI_MODEL = "gpt-6-luna"
 
@@ -27,6 +27,26 @@ class Settings:
     lifestyle_ai_model: str = DEFAULT_LIFESTYLE_AI_MODEL
     kakao_local_api_key: str = field(default="", repr=False)
 
+    # 내부 AI 모델 서버 설정
+    recommendation_chat_mode: str = "LEGACY"
+
+    recommendation_model_endpoint: str = field(
+        default="",
+        repr=False,
+    )
+
+    budget_model_endpoint: str = field(
+        default="",
+        repr=False,
+    )
+
+    model_service_token: str = field(
+        default="",
+        repr=False,
+    )
+
+    model_timeout_seconds: float = 15.0
+
     @property
     def consent_version(self) -> str:
         return f"{self.terms_version}+{self.privacy_version}"
@@ -39,6 +59,22 @@ class Settings:
                 raise ValueError("Consent versions must use YYYY-MM")
         if min(self.access_ttl_seconds, self.refresh_ttl_seconds, self.login_limit_per_minute) < 1:
             raise ValueError("Auth lifetimes and limits must be positive")
+        if self.recommendation_chat_mode not in {
+            "LEGACY",
+            "MODEL",
+        }:
+            raise ValueError(
+                "RECOMMENDATION_CHAT_MODE must be LEGACY or MODEL"
+            )
+
+        if (
+            isinstance(self.model_timeout_seconds, bool)
+            or not isfinite(self.model_timeout_seconds)
+            or self.model_timeout_seconds <= 0
+        ):
+            raise ValueError(
+                "MODEL_TIMEOUT_SECONDS must be positive"
+            )
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -61,5 +97,31 @@ class Settings:
                 origin.strip().rstrip("/")
                 for origin in environ.get("AUTH_ALLOWED_ORIGINS", "").split(",")
                 if origin.strip()
+            ),
+            recommendation_chat_mode=environ.get(
+                "RECOMMENDATION_CHAT_MODE",
+                "LEGACY",
+            ).strip().upper(),
+
+            recommendation_model_endpoint=environ.get(
+                "RECOMMENDATION_MODEL_ENDPOINT",
+                "",
+            ).strip(),
+
+            budget_model_endpoint=environ.get(
+                "BUDGET_MODEL_ENDPOINT",
+                "",
+            ).strip(),
+
+            model_service_token=environ.get(
+                "MODEL_SERVICE_TOKEN",
+                "",
+            ).strip(),
+
+            model_timeout_seconds=float(
+                environ.get(
+                    "MODEL_TIMEOUT_SECONDS",
+                    "15",
+                ).strip() or "15"
             ),
         )
