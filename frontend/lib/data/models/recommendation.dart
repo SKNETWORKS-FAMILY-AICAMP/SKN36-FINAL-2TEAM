@@ -271,9 +271,13 @@ class RecommendationResult {
     required this.ranked,
     required this.excluded,
     required this.unverified,
+    this.usesFixtureData = false,
   });
 
   final String id;
+
+  /// 서버가 시험용 자료로 계산했다고 알렸는지.
+  final bool usesFixtureData;
 
   /// 희망 통근 안에 드는 동의 순위(결정 13번).
   final List<RecommendedRegion> ranked;

@@ -88,6 +88,7 @@ class RecommendChatController extends ChangeNotifier {
   RecommendPhase phase = RecommendPhase.idle;
   RecommendStage stage = RecommendStage.loadRegions;
   String? loadingReason;
+  String? failureMessage;
   RecommendationResult? result;
   bool onlyEligible = false;
   bool wholeSeoul = false;
@@ -123,6 +124,9 @@ class RecommendChatController extends ChangeNotifier {
   bool get isAskingAgain => _returnTo != null;
   bool get isEditing => _beforeEdit != null;
   bool get isMember => _repositories.auth.member != null;
+
+  /// 가짜 추천처럼 계산 단계를 알려 주는지. 서버 추천은 false다.
+  bool get reportsRecommendStages => _repositories.recommendation.reportsStages;
 
   /// 질문이 끝나고 결과가 나오기 전이거나, 결과를 본 뒤 고치는 중.
   bool get isReviewing =>
@@ -263,6 +267,7 @@ class RecommendChatController extends ChangeNotifier {
     _beforeEdit = null;
     _weightBase = null;
     phase = RecommendPhase.idle;
+    failureMessage = null;
     result = null;
     onlyEligible = false;
     wholeSeoul = false;
@@ -1064,6 +1069,7 @@ class RecommendChatController extends ChangeNotifier {
     phase = RecommendPhase.loading;
     stage = RecommendStage.loadRegions;
     loadingReason = reason;
+    failureMessage = null;
     _changed();
     try {
       final next = await _repositories.recommendation.recommend(
@@ -1079,9 +1085,10 @@ class RecommendChatController extends ChangeNotifier {
       result = next;
       phase = RecommendPhase.ready;
       await _record();
-    } on DataException {
+    } on DataException catch (error) {
       if (generation != _generation) return;
       result = null;
+      failureMessage = error.message;
       phase = RecommendPhase.failed;
     }
     _changed();
@@ -1149,6 +1156,7 @@ class RecommendChatController extends ChangeNotifier {
     ranked: _inScope(result!.ranked),
     excluded: excludedRegions,
     unverified: unverifiedRegions,
+    usesFixtureData: result!.usesFixtureData,
   );
 
   List<RecommendedRegion> _inScope(List<RecommendedRegion>? regions) => [

@@ -119,9 +119,13 @@ enum LifeLevel {
 
 /// 출근하는 곳을 찾은 결과 한 줄.
 class Place {
-  const Place(this.name, this.note);
+  const Place(this.name, this.note, {this.latitude, this.longitude});
   final String name;
   final String note;
+
+  /// 좌표를 모르면 null이다. 다른 곳의 값으로 채우지 않는다.
+  final double? latitude;
+  final double? longitude;
 }
 
 /// 추천을 요청할 때 한 번에 보내는 확정 조건(결정 18번).

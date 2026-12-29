@@ -226,6 +226,10 @@ abstract interface class PlanRepository {
 }
 
 abstract interface class RecommendationRepository {
+  /// 계산이 어디까지 왔는지 [recommend]의 [onStage]로 알려 주는지.
+  /// 서버가 단계를 주지 않으면 false다.
+  bool get reportsStages;
+
   /// 확정 조건으로 추천한다. 비회원이면 이름·순위·종합 점수만 온다.
   /// [onStage]는 계산이 어디까지 왔는지 알려 준다.
   Future<RecommendationResult> recommend(

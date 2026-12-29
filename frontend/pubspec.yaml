@@ -33,6 +33,7 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
   go_router: ^18.2.1
+  http: ^1.6.0
   material_ui: ^1.1.0
   video_player: ^2.14.1
 

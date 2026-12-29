@@ -13,6 +13,7 @@ RecommendationResult recommendationFromJson(Map<String, dynamic> data) {
       ranked: _regions(data['items']),
       excluded: _regions(data['excluded_items']),
       unverified: _regions(data['unverified_items']),
+      usesFixtureData: data['uses_fixture_data'] as bool? ?? false,
     );
   } on TypeError {
     // 명세와 다른 응답이 오면 화면이 계산 중에 멈추지 않도록 실패로 알린다.
@@ -20,10 +21,59 @@ RecommendationResult recommendationFromJson(Map<String, dynamic> data) {
   }
 }
 
+/// 실제 비회원 추천 응답을 화면 모델로 바꾼다. 옛 [recommendationFromJson]은 그대로 둔다.
+RecommendationResult guestRecommendationFromJson(
+  Map<String, dynamic> data, {
+  required String id,
+}) {
+  try {
+    final lists = data['lists'] as List<dynamic>? ?? const [];
+    Map<String, dynamic>? chosen;
+    for (final entry in lists) {
+      final list = entry as Map<String, dynamic>;
+      if (list['list_type'] == 'DEFAULT') {
+        chosen = list;
+        break;
+      }
+    }
+    chosen ??= lists.isEmpty ? null : lists.first as Map<String, dynamic>;
+    final items = chosen?['items'] as List<dynamic>? ?? const [];
+    final warnings = data['warnings'] as List<dynamic>? ?? const [];
+    return RecommendationResult(
+      id: id,
+      ranked: [
+        for (final item in items) _guestRegion(item as Map<String, dynamic>),
+      ],
+      excluded: const [],
+      unverified: const [],
+      usesFixtureData: warnings.any(
+        (warning) =>
+            warning is Map<String, dynamic> &&
+            warning['code'] == 'FIXTURE_DATA',
+      ),
+    );
+  } on TypeError {
+    throw const DataException(unreadableResponseMessage);
+  }
+}
+
+RecommendedRegion _guestRegion(Map<String, dynamic> json) {
+  final dongId = json['admin_dong_id'] as String;
+  return RecommendedRegion(
+    itemId: dongId,
+    admCode: dongId,
+    district: json['district_name'] as String,
+    name: json['dong_name'] as String,
+    overallRank: json['total_rank'] as int?,
+    totalScore: (json['score'] as num?)?.toDouble(),
+  );
+}
+
 /// [recommendationFromJson]의 반대. 비회원 결과를 기기에 잠깐 보관할 때만 쓴다.
 /// 서버로는 보내지 않는다(결정 17번). 비회원 결과에는 자세한 값이 없어서 옮기지 않는다.
 Map<String, dynamic> recommendationToJson(RecommendationResult result) => {
   'recommendation_id': result.id,
+  'uses_fixture_data': result.usesFixtureData,
   'items': [
     for (final region in result.ranked)
       {

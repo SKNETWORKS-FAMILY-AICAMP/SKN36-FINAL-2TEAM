@@ -29,7 +29,7 @@ class ResultsSection extends StatelessWidget {
       label: '추천을 끝내지 못했어요',
       title: '점수를 계산하다가 멈췄어요',
       children: [
-        const KoText('입력한 조건은 그대로 있어요. 잠시 뒤 다시 시도해 주세요.'),
+        KoText(chat.failureMessage ?? '입력한 조건은 그대로 있어요. 잠시 뒤 다시 시도해 주세요.'),
         const SizedBox(height: 14),
         Wrap(
           spacing: 8,
@@ -93,46 +93,60 @@ class _Loading extends StatelessWidget {
   final RecommendChatController chat;
 
   @override
-  Widget build(BuildContext context) => CardFrame(
-    label: '예시 자료로 추천을 준비해요',
-    title: chat.loadingReason ?? '조건에 맞춰 살펴보고 있어요',
-    children: [
-      for (final item in RecommendStage.values)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: 20,
-                child: item.index < chat.stage.index
-                    ? const Icon(
-                        Icons.check_circle,
-                        size: 20,
-                        color: AppColors.green,
-                      )
-                    : item == chat.stage
-                    ? const Padding(
-                        padding: EdgeInsets.all(2),
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
-                    : const Icon(
-                        Icons.circle_outlined,
-                        size: 20,
-                        color: AppColors.rule,
-                      ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                item.label,
-                style: TextStyle(
-                  fontWeight: item == chat.stage ? FontWeight.w700 : null,
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) {
+    if (!chat.reportsRecommendStages) {
+      return CardFrame(
+        label: '추천을 준비하고 있어요',
+        title: chat.loadingReason ?? '조건에 맞는 동네를 찾고 있어요',
+        children: const [
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Center(child: CircularProgressIndicator()),
           ),
-        ),
-    ],
-  );
+        ],
+      );
+    }
+    return CardFrame(
+      label: '예시 자료로 추천을 준비해요',
+      title: chat.loadingReason ?? '조건에 맞춰 살펴보고 있어요',
+      children: [
+        for (final item in RecommendStage.values)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: 20,
+                  child: item.index < chat.stage.index
+                      ? const Icon(
+                          Icons.check_circle,
+                          size: 20,
+                          color: AppColors.green,
+                        )
+                      : item == chat.stage
+                      ? const Padding(
+                          padding: EdgeInsets.all(2),
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
+                      : const Icon(
+                          Icons.circle_outlined,
+                          size: 20,
+                          color: AppColors.rule,
+                        ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  item.label,
+                  style: TextStyle(
+                    fontWeight: item == chat.stage ? FontWeight.w700 : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _Results extends StatelessWidget {
@@ -144,10 +158,16 @@ class _Results extends StatelessWidget {
     final regions = chat.visibleRegions;
     final answers = chat.answers;
     final weights = answers.weights;
+    final fixture = chat.result?.usesFixtureData ?? false;
     return CardFrame(
-      label: '서울 동네 비교 · 도곡1동·남현동·신길7동만 실제 자료예요',
+      label: fixture ? '서울 동네 비교' : '서울 동네 비교 · 도곡1동·남현동·신길7동만 실제 자료예요',
       title: '내 조건으로 살펴본 동네',
       children: [
+        if (fixture)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: KoText('시험용 자료로 계산한 결과예요.', style: smallMuted),
+          ),
         if (answers.districts.isNotEmpty && regions.isNotEmpty)
           _ScopeSwitch(chat: chat, regions: regions),
         Wrap(
