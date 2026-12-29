@@ -34,7 +34,7 @@ from backend.app.modules.regions import details as region_details
 from backend.app.modules.reports.models import ReportJob
 from backend.app.modules.reports.worker import process_next_report
 from backend.app.security import refresh_token_hash
-
+from unittest.mock import Mock
 
 AUTH = "/api/v1/auth"
 ME = "/api/v1/users/me"
@@ -2681,3 +2681,378 @@ def test_confirm_revision_with_confirmed_expense_breakdown(client):
     })
     assert confirmed.status_code == 201, confirmed.text
     assert confirmed.json()["data"]["revision"]["input"]["breakdown_confirmed"] is True
+
+
+def seed_market_comparison_data(client, *, active: bool):
+    """SQLite 통합 테스트용 실거래 데이터 구성."""
+
+    from backend.app.modules.market_comparison.trade_repository import (
+        market_period,
+    )
+
+    # API 조회 기준일과 동일하게 한국 날짜를 사용한다.
+    as_of_date = (datetime.now(UTC) + timedelta(hours=9)).date()
+    contract_date = as_of_date.isoformat()
+    period_start, period_end = market_period(as_of_date)
+
+    # 합성 데이터 전용 승인 및 기간 정보.
+    manifest = json.dumps({
+        "service_eligible": active,
+        "rent_coverage": {
+            "complete": True,
+            "period_start": period_start.isoformat(),
+            "period_end": period_end.isoformat(),
+        },
+    })
+
+    with client.app.state.session_factory() as db:
+        connection = db.connection()
+
+        # 실제 서비스와 동일한 스키마 명칭을 사용한다.
+        connection.exec_driver_sql(
+            "ATTACH DATABASE ':memory:' AS ops"
+        )
+
+        connection.exec_driver_sql(
+            "ATTACH DATABASE ':memory:' AS core"
+        )
+
+        connection.exec_driver_sql("""
+            CREATE TABLE ops.data_releases (
+                release_id INTEGER PRIMARY KEY,
+                active BOOLEAN NOT NULL,
+                manifest TEXT NOT NULL
+            )
+        """)
+
+        connection.exec_driver_sql("""
+            CREATE TABLE core.rent_transactions (
+                release_id INTEGER NOT NULL,
+                record_id TEXT NOT NULL,
+                gu TEXT NOT NULL,
+                housing_type TEXT NOT NULL,
+                contract_date DATE NOT NULL,
+                contract_type TEXT NOT NULL,
+                rent_type TEXT NOT NULL,
+                deposit_won INTEGER NOT NULL,
+                monthly_rent_won INTEGER NOT NULL,
+                exclusive_area NUMERIC,
+                cancellation_status TEXT,
+
+                PRIMARY KEY (
+                    release_id,
+                    record_id
+                )
+            )
+        """)
+
+        connection.exec_driver_sql("""
+            CREATE TABLE core.rent_assignments (
+                release_id INTEGER NOT NULL,
+                record_id TEXT NOT NULL,
+                dong TEXT,
+                quality TEXT NOT NULL,
+
+                PRIMARY KEY (
+                    release_id,
+                    record_id
+                )
+            )
+        """)
+
+        connection.exec_driver_sql(
+            """
+            INSERT INTO ops.data_releases
+            VALUES (?, ?, ?)
+            """,
+            (1, active, manifest),
+        )
+
+        trades = [
+            ("trade-1", 800_000, "1168051000"),
+            ("trade-2", 1_200_000, "1168051000"),
+            ("trade-3", 1_400_000, "1168051000"),
+            ("trade-4", 100_000, "1168052100"),
+        ]
+
+        for record_id, rent, dong in trades:
+            connection.exec_driver_sql(
+                """
+                INSERT INTO core.rent_transactions
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    1,
+                    record_id,
+                    "11680",
+                    "APARTMENT",
+                    contract_date,
+                    "NEW",
+                    "MONTHLY_RENT",
+                    5_000_000,
+                    rent,
+                    20,
+                    "NOT_CANCELLED",
+                ),
+            )
+
+            connection.exec_driver_sql(
+                """
+                INSERT INTO core.rent_assignments
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    1,
+                    record_id,
+                    dong,
+                    "CONFIRMED",
+                ),
+            )
+
+        db.commit()
+
+
+@pytest.mark.parametrize("active_release", [True, False])
+def test_member_budget_market_comparison_flow(
+    client,
+    monkeypatch,
+    active_release,
+):
+    """회원 로그인부터 예산 계산 및 시장 비교까지 검증."""
+
+    monkeypatch.setattr(
+        client.app.state,
+        "budget_limit_provider",
+        IntegrationBudgetLimitProvider(),
+        raising=False,
+    )
+
+    commute_provider = Mock()
+
+    commute_provider.evaluate.return_value = {
+        "minutes_by_dong": {
+            "1168051000": 30,
+            "1168052100": 60,
+        },
+        "method_version": "integration-test-v1",
+        "data_version": "release:1",
+    }
+
+    monkeypatch.setattr(
+        client.app.state,
+        "market_commute_provider",
+        commute_provider,
+        raising=False,
+    )
+
+    # 테스트 전용 기준이며 실제 서비스 정책이 아니다.
+    monkeypatch.setattr(
+        client.app.state,
+        "market_comparison_min_samples",
+        3,
+        raising=False,
+    )
+
+    seed_market_comparison_data(
+        client,
+        active=active_release,
+    )
+
+    # 1. 회원 로그인 및 설계 생성
+    owner = bearer(login(client, "123")["tokens"])
+    other = bearer(login(client, "456")["tokens"])
+
+    created = client.post(
+        DESIGNS,
+        headers=owner,
+        json={
+            "title": "시장 비교 통합 테스트",
+            "monthly_income": 3_000_000,
+        },
+    )
+
+    assert created.status_code == 201, created.text
+
+    design = created.json()["data"]["design"]
+    path = f"{DESIGNS}/{design['design_id']}"
+    version = design["version"]
+
+    # 2. 월 저축 목표 저장
+    updated = client.patch(
+        path,
+        headers=owner,
+        json={
+            "version": version,
+            "savings_goal_won": 600_000,
+        },
+    )
+
+    assert updated.status_code == 200, updated.text
+
+    version = updated.json()["data"]["design"]["version"]
+
+    # 3. 월 생활비 합계 저장
+    expenses = client.put(
+        f"{path}/expenses",
+        headers=owner,
+        json={
+            "version": version,
+            "monthly_expenses_won": 1_400_000,
+        },
+    )
+
+    assert expenses.status_code == 200, expenses.text
+
+    version = expenses.json()["data"]["version"]
+
+    # 4. 희망 월세 미확정 상태의 주거 조건 저장
+    housing = client.put(
+        f"{path}/housing-conditions",
+        headers=owner,
+        json={
+            "version": version,
+            "housing": {
+                "housing_types": ["APARTMENT"],
+                "max_deposit": 10_000_000,
+                "rent_limit_won": None,
+            },
+        },
+    )
+
+    assert housing.status_code == 200, housing.text
+
+    version = housing.json()["data"]["version"]
+
+    # 5. 통근 목적지 및 최대 시간 저장
+    location = client.put(
+        f"{path}/location",
+        headers=owner,
+        json={
+            "version": version,
+            "location": {
+                "destination": {
+                    "latitude": 37.5,
+                    "longitude": 127.03,
+                },
+                "max_commute_minutes": 40,
+            },
+        },
+    )
+
+    assert location.status_code == 200, location.text
+
+    version = location.json()["data"]["version"]
+
+    # 6. 가용 예산 상한 계산
+    calculated = client.post(
+        f"{path}/calculate",
+        headers=owner,
+        json={
+            "version": version,
+            "mode": "LIMITS",
+        },
+    )
+
+    assert calculated.status_code == 200, calculated.text
+
+    calculation = calculated.json()["data"]
+
+    assert calculation["calculation"][
+        "calculated_rent_limit_won"
+    ] == 1_000_000
+
+    body = {
+        "version": version,
+        "calculation_id": calculation["calculation_id"],
+    }
+
+    compare_path = f"{path}/budget/compare"
+
+    # 7. 비인증 사용자 접근 차단
+    anonymous = client.post(
+        compare_path,
+        json=body,
+    )
+
+    assert anonymous.status_code == 401
+
+    # 8. 다른 회원의 설계 접근 차단
+    forbidden = client.post(
+        compare_path,
+        headers=other,
+        json=body,
+    )
+
+    assert forbidden.status_code == 404
+
+    # 9. 잘못된 계산 ID 차단
+    stale = client.post(
+        compare_path,
+        headers=owner,
+        json={
+            **body,
+            "calculation_id": str(uuid4()),
+        },
+    )
+
+    assert stale.status_code == 409
+
+    commute_provider.evaluate.assert_not_called()
+
+    # 10. 정상 시장 비교 요청
+    compared = client.post(
+        compare_path,
+        headers=owner,
+        json=body,
+    )
+
+    if not active_release:
+        assert compared.status_code == 503
+
+        assert compared.json()["error"]["code"] == (
+            "MARKET_DATA_UNAVAILABLE"
+        )
+
+        commute_provider.evaluate.assert_not_called()
+
+        return
+
+    assert compared.status_code == 200, compared.text
+
+    result = compared.json()["data"]
+
+    assert result["status"] == "OK"
+    assert result["comparison_status"] == "SHORT"
+    assert result["comparison_rent_won"] == 1_000_000
+    assert result["monthly_rent_q2_won"] == 1_200_000
+    assert result["sample_count"] == 3
+
+    assert result["coverage"]["evaluated_regions"] == 2
+    assert result["coverage"]["within_regions"] == 1
+    assert result["coverage"]["unknown_regions"] == 0
+
+    assert result["scope_status"] == "COMPLETE"
+    assert result["data_version"] == "release:1"
+    assert result["warnings"] == []
+
+    assert compared.headers["Cache-Control"] == "no-store"
+
+    commute_provider.evaluate.assert_called_once()
+
+    # 11. 시장 비교가 설계 및 계산 스냅샷을 변경하지 않는지 확인
+    with client.app.state.session_factory() as db:
+        snapshot = db.get(
+            DesignCalculation,
+            (
+                UUID(design["design_id"]),
+                version,
+            ),
+        )
+
+        assert snapshot is not None
+
+        assert str(snapshot.calculation_id) == (
+            body["calculation_id"]
+        )
+
+        assert snapshot.calculation == calculation["calculation"]
