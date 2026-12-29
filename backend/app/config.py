@@ -40,6 +40,16 @@ class Settings:
         repr=False,
     )
 
+    lifestyle_classification_endpoint: str = field(
+        default="",
+        repr=False,
+    )
+
+    lifestyle_weight_endpoint: str = field(
+        default="",
+        repr=False,
+    )
+
     model_service_token: str = field(
         default="",
         repr=False,
@@ -124,4 +134,13 @@ class Settings:
                     "15",
                 ).strip() or "15"
             ),
+            lifestyle_classification_endpoint=environ.get(
+                "LIFESTYLE_CLASSIFICATION_ENDPOINT",
+                "",
+            ).strip(),
+
+            lifestyle_weight_endpoint=environ.get(
+                "LIFESTYLE_WEIGHT_ENDPOINT",
+                "",
+            ).strip(),
         )

@@ -16,7 +16,13 @@ from .lifestyle_schemas import (
 from .models import Design, DesignRevision, LifestyleProfile, LifestyleQuestionSet, RecommendationWeights
 from .service import _check_draft_version, _lock_active_owner, _owned_design
 from .weights import FACILITY_CODES, normalize_weights
-
+from .lifestyle_schemas import (
+    DraftQuestionsRequest,
+    DraftQuestionsResponse,
+    DraftAnalyzeRequest,
+    DraftAnalyzeResponse,
+)
+from datetime import UTC, datetime
 
 QUESTION_VERSION = "lifestyle-v1"
 
@@ -37,10 +43,35 @@ TEMPLATES = {
 }
 
 
-def get_questions(db: Session, owner_id: UUID, design_id: UUID, body: QuestionsRequest) -> QuestionsResponse:
+def get_questions(
+    db: Session,
+    owner_id: UUID,
+    design_id: UUID,
+    body: QuestionsRequest | DraftQuestionsRequest,
+) -> QuestionsResponse | DraftQuestionsResponse:
+
+    if isinstance(body, DraftQuestionsRequest):
+        return get_draft_questions(
+            db,
+            owner_id,
+            design_id,
+            body,
+        )
+
     if body.mode == "conditions":
-        return _get_condition_question(db, owner_id, design_id, body)
-    return _issue_lifestyle_questions(db, owner_id, design_id, body)
+        return _get_condition_question(
+            db,
+            owner_id,
+            design_id,
+            body,
+        )
+
+    return _issue_lifestyle_questions(
+        db,
+        owner_id,
+        design_id,
+        body,
+    )
 
 
 def _get_condition_question(db: Session, owner_id: UUID, design_id: UUID, body: QuestionsRequest) -> QuestionsResponse:
@@ -121,33 +152,137 @@ def analyze_lifestyle(
     return result
 
 
-def update_weights(db: Session, owner_id: UUID, design_id: UUID, body: UpdateWeights) -> WeightsResponse:
-    _lock_active_owner(db, owner_id)
-    design = _owned_design(db, owner_id, design_id, for_update=True)
-    _check_draft_version(design, body.version)
-    _owned_revision(db, design, body.revision_id)
-    if body.lifestyle_profile_id is not None:
-        profile = db.get(LifestyleProfile, body.lifestyle_profile_id)
-        question_set = db.get(LifestyleQuestionSet, profile.question_set_id) if profile is not None else None
-        if question_set is None or question_set.revision_id != body.revision_id:
-            raise ApiError(404, "DESIGN_NOT_FOUND", "이 설계의 생활 유형 제안을 찾을 수 없습니다.")
 
-    weights = normalize_weights(body.weights)
-    saved_weights = weights.model_dump(mode="json")
-    previous = db.scalar(select(RecommendationWeights).where(
-        RecommendationWeights.revision_id == body.revision_id,
-    ).order_by(RecommendationWeights.version.desc()).limit(1))
-    if previous is not None and previous.weights == saved_weights and previous.lifestyle_profile_id == body.lifestyle_profile_id:
-        return WeightsResponse(weights=weights, version=previous.version, weight_id=previous.weight_id)
-    item = RecommendationWeights(
-        revision_id=body.revision_id, version=previous.version + 1 if previous else 1,
-        weights=saved_weights, lifestyle_profile_id=body.lifestyle_profile_id,
+def update_weights(
+    db: Session,
+    owner_id: UUID,
+    design_id: UUID,
+    body: UpdateWeights,
+) -> WeightsResponse:
+
+    _lock_active_owner(db, owner_id)
+
+    design = _owned_design(
+        db,
+        owner_id,
+        design_id,
+        for_update=True,
     )
+
+    _check_draft_version(
+        design,
+        body.version,
+    )
+
+    revision = _owned_revision(
+        db,
+        design,
+        body.revision_id,
+    )
+
+    # 현재 확정된 설계에만 새로운 가중치를 저장한다.
+    if (
+        design.active_revision_id != revision.revision_id
+        or (
+            revision.draft_version is not None
+            and revision.draft_version != body.version
+        )
+    ):
+        raise ApiError(
+            409,
+            "REVISION_CONFLICT",
+            "현재 설계를 확정한 후 가중치를 저장해 주세요.",
+        )
+
+    if body.lifestyle_profile_id is not None:
+
+        profile = db.get(
+            LifestyleProfile,
+            body.lifestyle_profile_id,
+        )
+
+        question_set = (
+            db.get(
+                LifestyleQuestionSet,
+                profile.question_set_id,
+            )
+            if profile is not None
+            else None
+        )
+
+        if (
+            question_set is None
+            or question_set.revision_id != body.revision_id
+        ):
+            raise ApiError(
+                404,
+                "DESIGN_NOT_FOUND",
+                "이 설계의 생활 유형 제안을 찾을 수 없습니다.",
+            )
+
+    weights = normalize_weights(
+        body.weights
+    )
+
+    saved_weights = weights.model_dump(
+        mode="json"
+    )
+
+    previous = db.scalar(
+        select(RecommendationWeights)
+        .where(
+            RecommendationWeights.revision_id
+            == body.revision_id,
+        )
+        .order_by(
+            RecommendationWeights.version.desc()
+        )
+        .limit(1)
+    )
+
+    # 동일한 확정 요청은 기존 저장 결과를 재사용한다.
+    if (
+        previous is not None
+        and previous.created_at is not None
+        and previous.weights == saved_weights
+        and previous.lifestyle_profile_id
+        == body.lifestyle_profile_id
+    ):
+        return WeightsResponse(
+            weights=weights,
+            version=previous.version,
+            weight_id=previous.weight_id,
+        )
+
+    item = RecommendationWeights(
+        revision_id=body.revision_id,
+
+        version=(
+            previous.version + 1
+            if previous is not None
+            else 1
+        ),
+
+        weights=saved_weights,
+
+        lifestyle_profile_id=body.lifestyle_profile_id,
+
+        created_at=datetime.now(UTC),
+    )
+
     db.add(item)
     db.flush()
-    result = WeightsResponse(weights=weights, version=item.version, weight_id=item.weight_id)
+
+    result = WeightsResponse(
+        weights=weights,
+        version=item.version,
+        weight_id=item.weight_id,
+    )
+
     db.commit()
+
     return result
+
 
 
 def _owned_revision(db: Session, design: Design, revision_id: UUID) -> DesignRevision:
@@ -189,3 +324,146 @@ def _request_suggestion(ai: LifestyleAIClient, answers: list[dict[str, str]]) ->
         return suggestion
     except (LifestyleAIUnavailable, ValidationError, ApiError):
         raise ApiError(502, "AI_UPSTREAM_ERROR", "가중치 제안을 가져오지 못했습니다. 직접 설정해 주세요.") from None
+
+
+def draft_question_set_id(design: Design) -> UUID:
+    """설계 ID와 현재 버전에 연결된 질문 세트 ID를 생성한다."""
+
+    return uuid5(
+        design.design_id,
+        f"draft:{QUESTION_VERSION}:{design.version}",
+    )
+
+
+def get_draft_questions(
+    db: Session,
+    owner_id: UUID,
+    design_id: UUID,
+    body: DraftQuestionsRequest,
+) -> DraftQuestionsResponse:
+    """설계 확정 없이 생활 유형 질문을 제공한다."""
+
+    design = _owned_design(
+        db,
+        owner_id,
+        design_id,
+    )
+
+    _check_draft_version(
+        design,
+        body.version,
+    )
+
+    question_set_id = draft_question_set_id(
+        design
+    )
+
+    prior = _validate_answers(
+        question_set_id,
+        list(TEMPLATES),
+        body.answers,
+    )
+
+    pending = [
+        key
+        for key in TEMPLATES
+        if key not in prior
+    ][:body.max_questions]
+
+    return DraftQuestionsResponse(
+        version=design.version,
+        question_set_id=question_set_id,
+        questions=[
+            _question(question_set_id, key)
+            for key in pending
+        ],
+    )
+
+
+def analyze_draft_lifestyle(
+    db: Session,
+    owner_id: UUID,
+    design_id: UUID,
+    body: DraftAnalyzeRequest,
+    ai: LifestyleAIClient,
+) -> DraftAnalyzeResponse:
+    """현재 설계 초안을 기반으로 미확정 가중치를 제안한다."""
+
+    design = _owned_design(
+        db,
+        owner_id,
+        design_id,
+    )
+
+    _check_draft_version(
+        design,
+        body.version,
+    )
+
+    expected_id = draft_question_set_id(
+        design
+    )
+
+    if body.question_set_id != expected_id:
+        raise ApiError(
+            422,
+            "INVALID_ANSWERS",
+            "현재 설계 버전에서 질문을 다시 받아 주세요.",
+        )
+
+    answers = _validate_answers(
+        expected_id,
+        list(TEMPLATES),
+        body.answers,
+    )
+
+    ai_answers = [
+        {
+            "category": TEMPLATES[key].category,
+            "answer": answer,
+        }
+        for key, answer in answers.items()
+    ]
+
+    # 모델 호출 전 DB 트랜잭션을 종료한다.
+    db.rollback()
+
+    suggestion = _request_suggestion(
+        ai,
+        ai_answers,
+    )
+
+    # 모델 응답 대기 중 설계가 변경됐는지 다시 확인한다.
+    _lock_active_owner(
+        db,
+        owner_id,
+    )
+
+    design = _owned_design(
+        db,
+        owner_id,
+        design_id,
+        for_update=True,
+    )
+
+    _check_draft_version(
+        design,
+        body.version,
+    )
+
+    missing = list(dict.fromkeys(
+        TEMPLATES[key].category
+        for key in TEMPLATES
+        if key not in answers
+    ))
+
+    result = DraftAnalyzeResponse(
+        version=design.version,
+        missing_categories=missing,
+        **suggestion.model_dump(),
+    )
+
+    # 초안 분석은 확정 프로필이나 가중치를 생성하지 않는다.
+    db.rollback()
+
+    return result

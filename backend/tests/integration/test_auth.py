@@ -35,7 +35,10 @@ from backend.app.modules.reports.models import ReportJob
 from backend.app.modules.reports.worker import process_next_report
 from backend.app.security import refresh_token_hash
 from unittest.mock import Mock
-
+from backend.app.modules.designs.models import (
+    LifestyleQuestionSet,
+    DesignRevision,
+)
 AUTH = "/api/v1/auth"
 ME = "/api/v1/users/me"
 REAUTH = f"{ME}/deletion-reauth"
@@ -4284,3 +4287,1082 @@ def test_member_chat_market_comparison_integration(
 
     else:
         commute_provider.evaluate.assert_called_once()
+
+
+def test_member_draft_lifestyle_analysis(client):
+    owner = bearer(login(client)["tokens"])
+    other = bearer(login(client, "456")["tokens"])
+
+    created = client.post(
+        DESIGNS,
+        headers=owner,
+        json={"title": "생활 유형 초안 분석"},
+    )
+
+    assert created.status_code == 201
+
+    design = created.json()["data"]["design"]
+
+    path = f"{DESIGNS}/{design['design_id']}"
+
+    question_url = f"{path}/lifestyle/questions"
+    analyze_url = f"{path}/lifestyle/analyze"
+
+    request_body = {
+        "mode": "draft_preferences",
+        "version": 1,
+        "max_questions": 2,
+    }
+
+    # 타인의 설계에는 접근할 수 없다.
+    assert client.post(
+        question_url,
+        headers=other,
+        json=request_body,
+    ).status_code == 404
+
+    # revision_id 없이 질문 생성
+    response = client.post(
+        question_url,
+        headers=owner,
+        json=request_body,
+    )
+
+    assert response.status_code == 200, response.text
+
+    questions = response.json()["data"]
+
+    assert questions["version"] == 1
+    assert len(questions["questions"]) == 2
+
+    # 같은 버전에서는 동일한 질문 세트를 반환한다.
+    repeated = client.post(
+        question_url,
+        headers=owner,
+        json=request_body,
+    )
+
+    assert repeated.json()["data"] == questions
+
+    question = questions["questions"][0]
+
+    answer = {
+        "question_id": question["question_id"],
+        "answer": question["options"][0],
+    }
+
+    # 이미 답변한 질문은 다시 제공하지 않는다.
+    follow_up = client.post(
+        question_url,
+        headers=owner,
+        json={
+            **request_body,
+            "answers": [answer],
+            "max_questions": 1,
+        },
+    )
+
+    assert follow_up.status_code == 200
+
+    assert follow_up.json()["data"]["questions"] == (
+        questions["questions"][1:]
+    )
+
+    provider = Mock()
+
+    provider.analyze.return_value = {
+        "lifestyle_type": "예산 우선",
+        "rationale": "주거비를 중요하게 선택했습니다.",
+        "weights": {
+            "housing_cost_weight": 0.45,
+            "commute_weight": 0.35,
+            "facility_weight": 0.20,
+            "facility_weights": {
+                "hospital": 0.5,
+                "pharmacy": 0.5,
+            },
+        },
+    }
+
+    client.app.state.lifestyle_ai = provider
+
+    body = {
+        "mode": "draft_preferences",
+        "version": 1,
+        "question_set_id": questions["question_set_id"],
+        "answers": [answer],
+    }
+
+    assert client.post(
+        analyze_url,
+        headers=other,
+        json=body,
+    ).status_code == 404
+
+    provider.analyze.assert_not_called()
+
+    analyzed = client.post(
+        analyze_url,
+        headers=owner,
+        json=body,
+    )
+
+    assert analyzed.status_code == 200, analyzed.text
+
+    result = analyzed.json()["data"]
+
+    assert result["version"] == 1
+    assert result["requires_confirmation"] is True
+    assert result["lifestyle_type"] == "예산 우선"
+
+    assert "profile_id" not in result
+    assert "weight_id" not in result
+
+    assert result["weights"]["housing_cost_weight"] == (
+        0.45
+    )
+
+    provider.analyze.assert_called_once()
+
+    # 확정본 및 가중치를 자동 생성하지 않는다.
+    with client.app.state.session_factory() as db:
+
+        saved = db.get(
+            Design,
+            UUID(design["design_id"]),
+        )
+
+        assert saved.active_revision_id is None
+        assert saved.version == 1
+
+        for model in (
+            LifestyleQuestionSet,
+            LifestyleProfile,
+            RecommendationWeights,
+            DesignRevision,
+        ):
+            assert db.scalar(select(model)) is None
+
+
+@pytest.mark.parametrize(
+    "invalid_type",
+    [
+        "question_set",
+        "question_id",
+        "answer",
+        "duplicate_answer",
+        "stale_version",
+    ],
+)
+def test_member_draft_lifestyle_rejects_invalid_input(
+    client,
+    invalid_type,
+):
+    owner = bearer(login(client)["tokens"])
+
+    created = client.post(
+        DESIGNS,
+        headers=owner,
+        json={"title": "초안 생활 유형 검증"},
+    )
+
+    assert created.status_code == 201
+
+    design = created.json()["data"]["design"]
+
+    path = f"{DESIGNS}/{design['design_id']}"
+
+    issued = client.post(
+        f"{path}/lifestyle/questions",
+        headers=owner,
+        json={
+            "mode": "draft_preferences",
+            "version": 1,
+            "max_questions": 1,
+        },
+    )
+
+    assert issued.status_code == 200
+
+    questions = issued.json()["data"]
+    question = questions["questions"][0]
+
+    answer = {
+        "question_id": question["question_id"],
+        "answer": question["options"][0],
+    }
+
+    body = {
+        "mode": "draft_preferences",
+        "version": 1,
+        "question_set_id": questions["question_set_id"],
+        "answers": [answer],
+    }
+
+    if invalid_type == "question_set":
+        body["question_set_id"] = str(uuid4())
+
+    elif invalid_type == "question_id":
+        answer["question_id"] = str(uuid4())
+
+    elif invalid_type == "answer":
+        answer["answer"] = "존재하지 않는 선택지"
+
+    elif invalid_type == "duplicate_answer":
+        body["answers"].append(answer.copy())
+
+    else:
+        changed = client.patch(
+            path,
+            headers=owner,
+            json={
+                "version": 1,
+                "monthly_income": 3_000_000,
+            },
+        )
+
+        assert changed.status_code == 200
+
+    provider = Mock()
+    client.app.state.lifestyle_ai = provider
+
+    rejected = client.post(
+        f"{path}/lifestyle/analyze",
+        headers=owner,
+        json=body,
+    )
+
+    assert rejected.status_code == (
+        409 if invalid_type == "stale_version" else 422
+    )
+
+    provider.analyze.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "success",
+        "no_data",
+        "invalid_evidence",
+        "unknown_facility",
+        "missing_provider",
+        "stale_design",
+    ],
+)
+def test_member_chat_lifestyle_analysis(
+    client,
+    scenario,
+):
+    owner = bearer(login(client)["tokens"])
+    other = bearer(login(client, "456")["tokens"])
+
+    created = client.post(
+        DESIGNS,
+        headers=owner,
+        json={"title": "대화 기반 생활 유형 분석"},
+    )
+
+    assert created.status_code == 201
+
+    design = created.json()["data"]["design"]
+
+    design_id = design["design_id"]
+    path = f"{DESIGNS}/{design_id}"
+
+    # 실제 회원 추천 대화 생성
+    created_chat = client.post(
+        "/api/v1/chats",
+        headers=owner,
+        json={
+            "chat_type": "RECOMMENDATION",
+            "design_id": design_id,
+        },
+    )
+
+    assert created_chat.status_code == 201
+
+    chat_id = created_chat.json()["data"]["chat"][
+        "chat_id"
+    ]
+
+    chat_path = f"/api/v1/chats/{chat_id}"
+
+    message = client.post(
+        f"{chat_path}/messages",
+        headers=owner,
+        json={
+            "client_message_id": str(uuid4()),
+            "context_version": 1,
+            "content": (
+                "퇴근 후 운동을 하고 "
+                "집에서 고양이를 키웁니다."
+            ),
+        },
+    )
+
+    assert message.status_code == 200, message.text
+
+    user_message_id = message.json()["data"][
+        "user_message"
+    ]["message_id"]
+
+    provider = Mock()
+
+    def classify(payload):
+
+        assert len(payload.messages) == 1
+
+        assert payload.messages[0].id == (
+            user_message_id
+        )
+
+        assert payload.messages[0].role == "user"
+
+        assert "고양이" in payload.messages[0].text
+
+        if scenario == "no_data":
+            return {
+                "status": "NO_DATA",
+                "data": None,
+                "warnings": [],
+                "error": None,
+            }
+
+        evidence_id = (
+            "fabricated-id"
+            if scenario == "invalid_evidence"
+            else user_message_id
+        )
+
+        return {
+            "status": "OK",
+            "data": {
+                "candidates": [
+                    {
+                        "type": "health",
+                        "evidence_message_ids": [
+                            evidence_id
+                        ],
+                        "rationale": "운동 선호",
+                    },
+                    {
+                        "type": "pet",
+                        "evidence_message_ids": [
+                            user_message_id
+                        ],
+                        "rationale": "반려동물 선호",
+                    },
+                ],
+                "missing_categories": [],
+                "followup_question": None,
+            },
+            "warnings": [],
+            "error": None,
+        }
+
+    def suggest_weights(payload):
+
+        # 모델이 제안한 유형은 자동 확정되지 않는다.
+        assert payload.lifestyle_type is None
+
+        assert payload.priority == "commute"
+
+        assert "fitness" in (
+            payload.active_facility_codes
+        )
+
+        if scenario == "stale_design":
+
+            changed = client.patch(
+                path,
+                headers=owner,
+                json={
+                    "version": 1,
+                    "monthly_income": 3_000_000,
+                },
+            )
+
+            assert changed.status_code == 200
+
+        facilities = {
+            "fitness": 0.6,
+            "animal_hospital": 0.4,
+        }
+
+        if scenario == "unknown_facility":
+
+            facilities = {
+                "unknown_facility": 0.6,
+                "animal_hospital": 0.4,
+            }
+
+        return {
+            "status": "OK",
+            "data": {
+                "upper": {
+                    "housing_cost": 0.25,
+                    "commute": 0.55,
+                    "facility": 0.20,
+                },
+                "facility_weights": facilities,
+                "rationale": "운동 및 반려동물 선호 반영",
+                "requires_confirmation": True,
+                "weight_rule_version": "test-v1",
+            },
+            "warnings": [],
+            "error": None,
+        }
+
+    provider.classify.side_effect = classify
+
+    provider.suggest_weights.side_effect = (
+        suggest_weights
+    )
+
+    client.app.state.lifestyle_model_provider = (
+        None
+        if scenario == "missing_provider"
+        else provider
+    )
+
+    body = {
+        "mode": "chat_preferences",
+        "version": 1,
+        "chat_id": chat_id,
+        "priority": "commute",
+    }
+
+    url = f"{path}/lifestyle/analyze"
+
+    # 다른 회원의 설계 및 대화 분석 차단
+    forbidden = client.post(
+        url,
+        headers=other,
+        json=body,
+    )
+
+    assert forbidden.status_code == 404
+
+    provider.classify.assert_not_called()
+
+    analyzed = client.post(
+        url,
+        headers=owner,
+        json=body,
+    )
+
+    expected_errors = {
+        "invalid_evidence": (
+            502,
+            "INVALID_LIFESTYLE_EVIDENCE",
+        ),
+        "unknown_facility": (
+            502,
+            "INVALID_WEIGHT_SUGGESTION",
+        ),
+        "missing_provider": (
+            503,
+            "MODEL_PROVIDER_UNAVAILABLE",
+        ),
+        "stale_design": (
+            409,
+            "VERSION_CONFLICT",
+        ),
+    }
+
+    if scenario in expected_errors:
+
+        status, code = expected_errors[scenario]
+
+        assert analyzed.status_code == status, (
+            analyzed.text
+        )
+
+        assert analyzed.json()["error"]["code"] == code
+
+    else:
+
+        assert analyzed.status_code == 200, (
+            analyzed.text
+        )
+
+        result = analyzed.json()["data"]
+
+        assert result["requires_confirmation"] is True
+
+        if scenario == "no_data":
+
+            assert result["classification_status"] == (
+                "NO_DATA"
+            )
+
+            assert result["suggested_weights"] is None
+
+            provider.suggest_weights.assert_not_called()
+
+        else:
+
+            assert result["classification_status"] == "OK"
+
+            assert result["weight_status"] == "OK"
+
+            candidates = result["classification"][
+                "candidates"
+            ]
+
+            assert [
+                item["type"]
+                for item in candidates
+            ] == ["health", "pet"]
+
+            assert result["suggested_weights"] == {
+                "housing_cost_weight": 0.25,
+                "commute_weight": 0.55,
+                "facility_weight": 0.2,
+                "facility_weights": {
+                    "fitness": 0.6,
+                    "animal_hospital": 0.4,
+                },
+            }
+
+            provider.suggest_weights.assert_called_once()
+
+    # 어떤 분석 결과도 확정 가중치를 자동 생성하지 않는다.
+    with client.app.state.session_factory() as db:
+
+        assert db.scalar(
+            select(RecommendationWeights)
+        ) is None
+
+        assert db.scalar(
+            select(LifestyleProfile)
+        ) is None
+
+
+LATEST_WEIGHTS = "/api/v1/users/me/weights/latest"
+
+
+def test_latest_weights_without_history(client):
+
+    owner = bearer(login(client)["tokens"])
+
+    assert client.get(
+        LATEST_WEIGHTS
+    ).status_code == 401
+
+    response = client.get(
+        LATEST_WEIGHTS,
+        headers=owner,
+    )
+
+    assert response.status_code == 200
+
+    assert response.json()["data"] == {
+        "status": "NO_HISTORY",
+        "latest": None,
+    }
+
+
+def test_latest_weights_across_designs(client):
+
+    owner = bearer(login(client)["tokens"])
+
+    other = bearer(
+        login(client, "456")["tokens"]
+    )
+
+    path1, version1, revision1 = (
+        create_lifestyle_revision(client, owner)
+    )
+
+    path2, version2, revision2 = (
+        create_lifestyle_revision(client, owner)
+    )
+
+    def save_weights(
+        path,
+        version,
+        revision,
+        housing,
+        commute,
+    ):
+        body = {
+            "version": version,
+            "revision_id": revision,
+            "weights": {
+                "housing_cost_weight": housing,
+                "commute_weight": commute,
+                "facility_weight": 0,
+            },
+        }
+
+        result = client.put(
+            f"{path}/weights",
+            headers=owner,
+            json=body,
+        )
+
+        assert result.status_code == 200, result.text
+
+        return result.json()["data"], body
+
+    first, _ = save_weights(
+        path1, version1, revision1, 0.5, 0.5
+    )
+
+    second, _ = save_weights(
+        path1, version1, revision1, 0.6, 0.4
+    )
+
+    latest, latest_body = save_weights(
+        path2, version2, revision2, 0.2, 0.8
+    )
+
+    assert second["version"] == 2
+    assert latest["version"] == 1
+
+    # 설계별 version이 아닌 실제 저장 시각을 비교한다.
+    response = client.get(
+        LATEST_WEIGHTS,
+        headers=owner,
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()["data"]
+
+    assert result["status"] == "AVAILABLE"
+
+    assert result["latest"]["weight_id"] == (
+        latest["weight_id"]
+    )
+
+    assert result["latest"]["revision_id"] == revision2
+
+    assert result["latest"]["created_at"] is not None
+
+    # 동일 요청은 새 가중치 버전을 생성하지 않는다.
+    repeated = client.put(
+        f"{path2}/weights",
+        headers=owner,
+        json=latest_body,
+    )
+
+    assert repeated.json()["data"] == latest
+
+    # 타 회원의 가중치는 조회할 수 없다.
+    foreign = client.get(
+        LATEST_WEIGHTS,
+        headers=other,
+    )
+
+    assert foreign.json()["data"] == {
+        "status": "NO_HISTORY",
+        "latest": None,
+    }
+
+    # 기존 가중치 이력을 보존한다.
+    with client.app.state.session_factory() as db:
+
+        assert db.get(
+            RecommendationWeights,
+            UUID(first["weight_id"]),
+        ) is not None
+
+        assert db.get(
+            RecommendationWeights,
+            UUID(second["weight_id"]),
+        ) is not None
+
+
+def test_latest_weights_legacy_unknown(client):
+
+    owner = bearer(login(client)["tokens"])
+
+    path, version, revision_id = (
+        create_lifestyle_revision(client, owner)
+    )
+
+    body = {
+        "version": version,
+        "revision_id": revision_id,
+        "weights": {
+            "housing_cost_weight": 0.5,
+            "commute_weight": 0.5,
+            "facility_weight": 0,
+        },
+    }
+
+    saved = client.put(
+        f"{path}/weights",
+        headers=owner,
+        json=body,
+    )
+
+    assert saved.status_code == 200
+
+    first_id = saved.json()["data"]["weight_id"]
+
+    # 마이그레이션 이전 기록을 재현한다.
+    with client.app.state.session_factory() as db:
+
+        item = db.get(
+            RecommendationWeights,
+            UUID(first_id),
+        )
+
+        item.created_at = None
+
+        db.commit()
+
+    response = client.get(
+        LATEST_WEIGHTS,
+        headers=owner,
+    )
+
+    assert response.json()["data"] == {
+        "status": "LEGACY_UNKNOWN",
+        "latest": None,
+    }
+
+    # 사용자가 다시 확정하면 신규 저장 시각을 기록한다.
+    renewed = client.put(
+        f"{path}/weights",
+        headers=owner,
+        json=body,
+    )
+
+    assert renewed.status_code == 200
+
+    result = renewed.json()["data"]
+
+    assert result["version"] == 2
+    assert result["weight_id"] != first_id
+
+    current = client.get(
+        LATEST_WEIGHTS,
+        headers=owner,
+    ).json()["data"]
+
+    assert current["status"] == "AVAILABLE"
+
+    assert current["latest"]["weight_id"] == (
+        result["weight_id"]
+    )
+
+
+def test_weights_reject_unconfirmed_revision_changes(
+    client,
+):
+
+    owner = bearer(login(client)["tokens"])
+
+    path, version, revision_id = (
+        create_lifestyle_revision(client, owner)
+    )
+
+    changed = client.patch(
+        path,
+        headers=owner,
+        json={
+            "version": version,
+            "monthly_income": 3_500_000,
+        },
+    )
+
+    assert changed.status_code == 200
+
+    current_version = changed.json()["data"][
+        "design"
+    ]["version"]
+
+    rejected = client.put(
+        f"{path}/weights",
+        headers=owner,
+        json={
+            "version": current_version,
+            "revision_id": revision_id,
+            "weights": {
+                "housing_cost_weight": 0.5,
+                "commute_weight": 0.5,
+                "facility_weight": 0,
+            },
+        },
+    )
+
+    assert rejected.status_code == 409
+
+    assert rejected.json()["error"]["code"] == (
+        "REVISION_CONFLICT"
+    )
+
+    with client.app.state.session_factory() as db:
+
+        assert db.scalar(
+            select(RecommendationWeights)
+        ) is None
+
+
+LATEST_WEIGHTS = "/api/v1/users/me/weights/latest"
+
+
+def test_latest_weights_without_history(client):
+
+    owner = bearer(login(client)["tokens"])
+
+    assert client.get(
+        LATEST_WEIGHTS
+    ).status_code == 401
+
+    response = client.get(
+        LATEST_WEIGHTS,
+        headers=owner,
+    )
+
+    assert response.status_code == 200
+
+    assert response.json()["data"] == {
+        "status": "NO_HISTORY",
+        "latest": None,
+    }
+
+
+def test_latest_weights_across_designs(client):
+
+    owner = bearer(login(client)["tokens"])
+
+    other = bearer(
+        login(client, "456")["tokens"]
+    )
+
+    path1, version1, revision1 = (
+        create_lifestyle_revision(client, owner)
+    )
+
+    path2, version2, revision2 = (
+        create_lifestyle_revision(client, owner)
+    )
+
+    def save_weights(
+        path,
+        version,
+        revision,
+        housing,
+        commute,
+    ):
+        body = {
+            "version": version,
+            "revision_id": revision,
+            "weights": {
+                "housing_cost_weight": housing,
+                "commute_weight": commute,
+                "facility_weight": 0,
+            },
+        }
+
+        result = client.put(
+            f"{path}/weights",
+            headers=owner,
+            json=body,
+        )
+
+        assert result.status_code == 200, result.text
+
+        return result.json()["data"], body
+
+    first, _ = save_weights(
+        path1, version1, revision1, 0.5, 0.5
+    )
+
+    second, _ = save_weights(
+        path1, version1, revision1, 0.6, 0.4
+    )
+
+    latest, latest_body = save_weights(
+        path2, version2, revision2, 0.2, 0.8
+    )
+
+    assert second["version"] == 2
+    assert latest["version"] == 1
+
+    # 설계별 version이 아닌 실제 저장 시각을 비교한다.
+    response = client.get(
+        LATEST_WEIGHTS,
+        headers=owner,
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()["data"]
+
+    assert result["status"] == "AVAILABLE"
+
+    assert result["latest"]["weight_id"] == (
+        latest["weight_id"]
+    )
+
+    assert result["latest"]["revision_id"] == revision2
+
+    assert result["latest"]["created_at"] is not None
+
+    # 동일 요청은 새 가중치 버전을 생성하지 않는다.
+    repeated = client.put(
+        f"{path2}/weights",
+        headers=owner,
+        json=latest_body,
+    )
+
+    assert repeated.json()["data"] == latest
+
+    # 타 회원의 가중치는 조회할 수 없다.
+    foreign = client.get(
+        LATEST_WEIGHTS,
+        headers=other,
+    )
+
+    assert foreign.json()["data"] == {
+        "status": "NO_HISTORY",
+        "latest": None,
+    }
+
+    # 기존 가중치 이력을 보존한다.
+    with client.app.state.session_factory() as db:
+
+        assert db.get(
+            RecommendationWeights,
+            UUID(first["weight_id"]),
+        ) is not None
+
+        assert db.get(
+            RecommendationWeights,
+            UUID(second["weight_id"]),
+        ) is not None
+
+
+def test_latest_weights_legacy_unknown(client):
+
+    owner = bearer(login(client)["tokens"])
+
+    path, version, revision_id = (
+        create_lifestyle_revision(client, owner)
+    )
+
+    body = {
+        "version": version,
+        "revision_id": revision_id,
+        "weights": {
+            "housing_cost_weight": 0.5,
+            "commute_weight": 0.5,
+            "facility_weight": 0,
+        },
+    }
+
+    saved = client.put(
+        f"{path}/weights",
+        headers=owner,
+        json=body,
+    )
+
+    assert saved.status_code == 200
+
+    first_id = saved.json()["data"]["weight_id"]
+
+    # 마이그레이션 이전 기록을 재현한다.
+    with client.app.state.session_factory() as db:
+
+        item = db.get(
+            RecommendationWeights,
+            UUID(first_id),
+        )
+
+        item.created_at = None
+
+        db.commit()
+
+    response = client.get(
+        LATEST_WEIGHTS,
+        headers=owner,
+    )
+
+    assert response.json()["data"] == {
+        "status": "LEGACY_UNKNOWN",
+        "latest": None,
+    }
+
+    # 사용자가 다시 확정하면 신규 저장 시각을 기록한다.
+    renewed = client.put(
+        f"{path}/weights",
+        headers=owner,
+        json=body,
+    )
+
+    assert renewed.status_code == 200
+
+    result = renewed.json()["data"]
+
+    assert result["version"] == 2
+    assert result["weight_id"] != first_id
+
+    current = client.get(
+        LATEST_WEIGHTS,
+        headers=owner,
+    ).json()["data"]
+
+    assert current["status"] == "AVAILABLE"
+
+    assert current["latest"]["weight_id"] == (
+        result["weight_id"]
+    )
+
+
+def test_weights_reject_unconfirmed_revision_changes(
+    client,
+):
+
+    owner = bearer(login(client)["tokens"])
+
+    path, version, revision_id = (
+        create_lifestyle_revision(client, owner)
+    )
+
+    changed = client.patch(
+        path,
+        headers=owner,
+        json={
+            "version": version,
+            "monthly_income": 3_500_000,
+        },
+    )
+
+    assert changed.status_code == 200
+
+    current_version = changed.json()["data"][
+        "design"
+    ]["version"]
+
+    rejected = client.put(
+        f"{path}/weights",
+        headers=owner,
+        json={
+            "version": current_version,
+            "revision_id": revision_id,
+            "weights": {
+                "housing_cost_weight": 0.5,
+                "commute_weight": 0.5,
+                "facility_weight": 0,
+            },
+        },
+    )
+
+    assert rejected.status_code == 409
+
+    assert rejected.json()["error"]["code"] == (
+        "REVISION_CONFLICT"
+    )
+
+    with client.app.state.session_factory() as db:
+
+        assert db.scalar(
+            select(RecommendationWeights)
+        ) is None
