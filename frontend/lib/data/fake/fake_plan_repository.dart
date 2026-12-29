@@ -5,9 +5,13 @@ import '../models/finance.dart';
 import '../repositories.dart';
 import 'fake_commute.dart';
 import 'fake_regions.dart';
+import 'real_regions.dart';
 
 /// 서버 대신 예산을 계산한다. 모르는 금액을 0원으로 몰래 채우지 않는다.
 class FakePlanRepository implements PlanRepository {
+  /// 비슷한 조건의 거래가 이보다 적으면 시세와 견주지 않는다(12-28 결정).
+  static const _minTrades = 30;
+
   @override
   Future<FinanceSummary?> calculateFinance(
     FinanceInput input,
@@ -59,37 +63,45 @@ class FakePlanRepository implements PlanRepository {
     RecommendRequest request,
   ) async {
     final maxRent = _calculate(input, request)?.maxRentWon;
-    final market = _marketRentManwon(request) * 10000;
+    final (market, noMarketReason) = _marketRent(request);
     return RentPlan(
       maxRentWon: maxRent,
       marketRentWon: market,
+      noMarketReason: noMarketReason,
       level: maxRent == null
           ? RentLevel.unknown
           : maxRent <= 0
           ? RentLevel.none
+          : market == null
+          ? RentLevel.noMarket
           : maxRent < market
           ? RentLevel.short
           : RentLevel.enough,
     );
   }
 
-  /// 희망 통근 안에 드는 동의 월세 가운데 값. 집 종류와 크기, 보증금 차이는
-  /// 시세가 달라 보이게 한 가상 계산이다.
-  int _marketRentManwon(RecommendRequest request) {
-    final minutes = fakeCommuteMinutes(request.destination);
+  /// 희망 통근 안에 드는 동의 월세(원) 가운데 값이나, 구하지 못한 까닭.
+  /// 집 종류와 크기, 보증금 차이는 시세가 달라 보이게 한 가상 계산이다.
+  (int?, NoMarketReason?) _marketRent(RecommendRequest request) {
     final limit = request.commuteLimitMinutes;
-    final known = [
-      for (final region in fakeRegions)
-        if (minutes[region.code] != null) region,
-    ];
+    if (request.destination == null || limit == null) {
+      return (null, NoMarketReason.commuteUnknown);
+    }
+    final minutes = fakeCommuteMinutes(request.destination);
     final near = [
-      for (final region in known)
-        if (limit != null && minutes[region.code]! <= limit) region,
+      for (final region in fakeRegions)
+        if (minutes[region.code] case final time? when time <= limit) region,
     ];
+    final trades = near.fold(
+      0,
+      (sum, region) => sum + _trades(region, request),
+    );
+    if (trades < _minTrades) return (null, NoMarketReason.fewTrades);
+
     final deposit = (request.depositMaxWon ?? 10000000) / 10000;
     // 보증금이 1,000만 원 다르면 월세가 5만 원 다르다고 본다.
     final rents = [
-      for (final region in near.isEmpty ? known : near)
+      for (final region in near)
         region.rent + (region.deposit - deposit) * .005,
     ]..sort();
     const gapByType = {'오피스텔': 6, '빌라': 0, '단독·다가구': -4, '아파트': 20};
@@ -98,7 +110,22 @@ class FakePlanRepository implements PlanRepository {
         ? 0
         : gaps.reduce((a, b) => a + b) / gaps.length;
     final sizeGap = math.max(0, (request.size.min ?? 15) - 15) * .8;
-    return math.max(10, (rents[rents.length ~/ 2] + typeGap + sizeGap).round());
+    final middle = (rents[rents.length ~/ 2] + typeGap + sizeGap).round();
+    return (math.max(10, middle) * 10000, null);
+  }
+
+  /// 고른 집 종류이면서 보증금이 희망 금액 안인 거래 수.
+  static int _trades(FakeRegion region, RecommendRequest request) {
+    final real = realRegions[region.code];
+    if (real == null) return region.trades;
+    final types = request.housingTypes;
+    final contracts = types.isEmpty
+        ? real.priceContracts
+        : [for (final type in types) ...real.contractsOf(type)];
+    final deposit = request.depositMaxWon;
+    return contracts
+        .where((c) => deposit == null || c.deposit * 10000 <= deposit)
+        .length;
   }
 
   static int? _sum(List<int?> values) => values.contains(null)

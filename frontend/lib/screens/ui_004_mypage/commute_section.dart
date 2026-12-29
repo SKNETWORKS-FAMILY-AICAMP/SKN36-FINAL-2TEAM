@@ -152,9 +152,13 @@ class _CommuteSectionState extends State<CommuteSection> {
           _buildRoutes(data),
         ],
         const SizedBox(height: 10),
-        const KoText(
-          '지도와 가는 길은 실제 자료로 만들었고, 출발 지점·시간·거래 수는 가상 값이에요. 길은 2025년 3월 시간표로 계산해서 지금 운행과 다를 수 있어요. 동 경계: 통계청 SGIS, 2025년 6월. 역: 전국 도시광역철도 역사정보, 2026년 7월. 시간표: KTDB. 강·공원·선로·도로: © OpenStreetMap 기여자.',
-          style: TextStyle(fontSize: 12, height: 1.6, color: AppColors.muted),
+        KoText(
+          '${widget.region.detail!.isFictional ? '지도와 가는 길은 실제 자료로 만들었고, 출발 지점·시간·거래 수는 가상 값이에요.' : '지도, 가는 길, 시간, 거래 수는 모두 실제 자료로 만들었어요. 출발 지점은 50m 단위로 둥글려 표시해요.'} 길은 2025년 3월 시간표로 계산해서 지금 운행과 다를 수 있어요. 동 경계: 통계청 SGIS, 2025년 6월. 역: 전국 도시광역철도 역사정보, 2026년 7월. 시간표: KTDB. 강·공원·선로·도로: © OpenStreetMap 기여자.',
+          style: const TextStyle(
+            fontSize: 12,
+            height: 1.6,
+            color: AppColors.muted,
+          ),
         ),
       ],
     );

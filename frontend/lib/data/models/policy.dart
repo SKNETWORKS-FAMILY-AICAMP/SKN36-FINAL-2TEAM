@@ -87,6 +87,18 @@ class PolicyList {
 /// 답의 이름과 고른 값. 답하지 않은 질문은 넣지 않는다.
 typedef PolicyAnswers = Map<String, String>;
 
+/// 저장하기를 고른 답과, 그 답이 맞다고 확인한 날.
+class SavedPolicyInfo {
+  const SavedPolicyInfo(this.answers, this.checkedOn);
+  final PolicyAnswers answers;
+  final DateTime checkedOn;
+
+  /// 1년이 지나면 지우지 않고 그대로인지 다시 묻는다(12-28 결정).
+  bool isOldOn(DateTime day) => !day.isBefore(
+    DateTime(checkedOn.year + 1, checkedOn.month, checkedOn.day),
+  );
+}
+
 /// 정책을 고른 뒤에 묻는 질문. 값과 보여 줄 말이 짝을 이룬다.
 class PolicyQuestion {
   const PolicyQuestion({

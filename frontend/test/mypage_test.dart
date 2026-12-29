@@ -42,9 +42,9 @@ void main() {
     await openAsMember(tester);
     expect(mapOf(tester).content.focus!.pointNo, 1);
 
-    await tapVisible(tester, findKo('C 지점'));
-    expect(mapOf(tester).content.focus!.pointNo, 3);
-    expect(find.text('C 지점에서 가는 길'), findsOneWidget);
+    await tapVisible(tester, findKo('B 지점'));
+    expect(mapOf(tester).content.focus!.pointNo, 2);
+    expect(find.text('B 지점에서 가는 길'), findsOneWidget);
 
     await tapVisible(tester, find.text('다른 길 1'));
     expect(mapOf(tester).content.focus!.routeIndex, 1);
@@ -119,15 +119,18 @@ void main() {
 
   testWidgets('최근 추천을 고정하고, 비교 보고서를 연다', (tester) async {
     await openAsMember(tester);
-    await tapVisible(tester, find.byTooltip('고정하기'));
-    expect(chatOf(tester).recentsInOrder.first.isPinned, isTrue);
-
     await tapVisible(tester, findKo('종합 분석 보고서').first);
+    expect(findKo('이 추천이 지워지면 보고서도 함께 사라져요'), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('고정하기'));
+    expect(findKo('고정한 추천이라 새 추천을 받아도'), findsOneWidget);
+    expect(chatOf(tester).recentsInOrder.first.isPinned, isTrue);
     expect(findKo('처음 필요한 돈'), findsOneWidget);
     await tapVisible(tester, find.text('보고서 보기 · 저장'));
     expect(find.text('PDF 저장 · 출력'), findsOneWidget);
     expect(findKo('한눈에 보기'), findsNothing);
     expect(find.text('한눈에 보기'), findsOneWidget);
+    // 보고서를 보는 창에도 같은 안내가 있다.
+    expect(findKo('고정한 추천이라 새 추천을 받아도'), findsNWidgets(2));
   });
 
   test('비교는 생활비와 초기 비용을 더하고, 같은 값이면 고르지 않는다', () async {

@@ -119,6 +119,7 @@ class NumberField extends StatefulWidget {
     this.helper,
     this.fromAi = false,
     this.onStep,
+    this.emptyError,
   });
 
   /// 만 원으로 적고 원으로 받는 칸. [stepWon]이 있으면 − + 단추를 함께 둔다.
@@ -131,6 +132,7 @@ class NumberField extends StatefulWidget {
     this.helper,
     this.fromAi = false,
     int? stepWon,
+    this.emptyError,
   }) : unit = '만 원',
        text = won == null ? '' : manwonText(won),
        parse = parseManwon,
@@ -149,6 +151,9 @@ class NumberField extends StatefulWidget {
   final String? helper;
   final bool fromAi;
   final ValueChanged<bool>? onStep;
+
+  /// 꼭 받아야 하는 칸을 비웠을 때 보여 줄 말. 없으면 비워도 된다.
+  final String? emptyError;
 
   /// 55에서 +를 누르면 60, −를 누르면 50처럼 단위에 맞춰 움직인다.
   static int _nextStep(int won, int step, {required bool up}) {
@@ -210,9 +215,11 @@ class _NumberFieldState extends State<NumberField> {
       focusNode: _focus,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      validator: (text) => text!.trim().isEmpty || widget.parse(text) != null
-          ? null
-          : '0 이상의 숫자를 적거나 비워 주세요.',
+      validator: (text) => text!.trim().isEmpty
+          ? widget.emptyError
+          : widget.parse(text) == null
+          ? '0 이상의 숫자로 적어 주세요.'
+          : null,
       onChanged: (text) {
         final value = widget.parse(text);
         if (text.trim().isEmpty || value != null) widget.onChanged(value);

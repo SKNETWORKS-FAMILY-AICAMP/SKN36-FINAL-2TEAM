@@ -5,8 +5,11 @@ import 'fake_auth_repository.dart';
 
 /// 내 정보를 메모리에만 둔다. 앱을 다시 켜면 비워진다.
 class FakeProfileRepository implements ProfileRepository {
+  FakeProfileRepository({this._now = DateTime.now});
+  final DateTime Function() _now;
+
   Map<String, String> _basic = const {};
-  PolicyAnswers? _policyInfo;
+  SavedPolicyInfo? _policyInfo;
   final Set<String> _saved = {};
 
   @override
@@ -17,11 +20,14 @@ class FakeProfileRepository implements ProfileRepository {
       _basic = Map.unmodifiable(info);
 
   @override
-  Future<PolicyAnswers?> policyInfo() async => _policyInfo;
+  Future<SavedPolicyInfo?> policyInfo() async => _policyInfo;
 
   @override
-  Future<void> savePolicyInfo(PolicyAnswers? info) async =>
-      _policyInfo = info == null ? null : Map.unmodifiable(info);
+  Future<SavedPolicyInfo> savePolicyInfo(PolicyAnswers answers) async =>
+      _policyInfo = SavedPolicyInfo(Map.unmodifiable(answers), _now());
+
+  @override
+  Future<void> deletePolicyInfo() async => _policyInfo = null;
 
   @override
   Future<Set<String>> savedPolicies() async => {..._saved};
@@ -60,8 +66,8 @@ class FakeVisitRepository implements VisitRepository {
 
   VisitSheet _example() => VisitSheet(
     id: 'visit-example',
-    district: '광진구',
-    dong: '화양동',
+    district: '영등포구',
+    dong: '신길7동',
     name: '역 근처 원룸 (예시)',
     date: _now().subtract(const Duration(days: 5)),
     stage: VisitStage.after,

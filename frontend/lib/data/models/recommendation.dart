@@ -196,6 +196,7 @@ class RegionDetail {
     this.depositBins = const [],
     this.rentBins = const [],
     this.leaseBins = const [],
+    this.isFictional = false,
   });
 
   final Map<ScoreKind, double> scores;
@@ -223,6 +224,9 @@ class RegionDetail {
   final List<PriceBin> rentBins;
   final List<PriceBin> leaseBins;
 
+  /// 가상 자료로 만든 동인지. 실제 서버는 보내지 않아서 늘 false다.
+  final bool isFictional;
+
   bool get isWidened => localTrades < 30;
 
   /// 종합 점수에 가장 많이 더해진 항목.
@@ -244,6 +248,21 @@ class RegionDetail {
 
   static double? _average(List<double> scores) =>
       scores.isEmpty ? null : scores.reduce((a, b) => a + b) / scores.length;
+}
+
+/// 보고 있는 동 가운데 어느 동이 실제 자료이고 어느 동이 가상 값인지 알리는 글.
+extension RegionSourceNote on Iterable<RecommendedRegion> {
+  String get sourceNote {
+    String names({required bool fictional}) => [
+      for (final region in this)
+        if (region.detail?.isFictional == fictional) region.name,
+    ].join('·');
+    final real = names(fictional: false);
+    final fictional = names(fictional: true);
+    if (real.isEmpty) return '금액·점수·시설·출발 지점은 모두 가상 값이에요.';
+    if (fictional.isEmpty) return '금액·점수·시설·출발 지점은 실제 자료로 계산했어요.';
+    return '$real은 실제 자료로 계산했고, $fictional은 가상 값이에요.';
+  }
 }
 
 class RecommendationResult {

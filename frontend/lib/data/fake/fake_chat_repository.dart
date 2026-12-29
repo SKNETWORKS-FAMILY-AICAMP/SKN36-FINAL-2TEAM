@@ -142,7 +142,7 @@ class FakeChatRepository implements ChatRepository {
       if (RegExp(r'말하고\s*싶지|말하기\s*싫').hasMatch(text)) {
         return const ChatReply(intent: ReplyIntent.declined);
       }
-      if (RegExp(r'모르|건너').hasMatch(text)) {
+      if (RegExp(r'모르|건너|나중에').hasMatch(text)) {
         return const ChatReply(intent: ReplyIntent.skip);
       }
     }

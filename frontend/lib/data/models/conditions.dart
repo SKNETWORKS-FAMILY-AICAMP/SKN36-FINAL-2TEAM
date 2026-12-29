@@ -74,7 +74,7 @@ const housingLabels = {'빌라': '빌라 (연립·다세대)'};
 const housingWithoutSize = '단독·다가구';
 
 const ageOptions = ['19~24세', '25~29세', '30~34세', '35~39세', '40세 이상'];
-const jobOptions = ['직장인', '학생', '취업 준비', '프리랜서·사업', '기타'];
+const jobOptions = ['직장인', '학생', '취업 준비', '프리랜서', '자영업', '기타'];
 const householdOptions = ['혼자', '2명', '3명 이상'];
 
 /// 고를 수 있는 희망 통근시간(분). 대화에서 말한 다른 값은 목록에 더해서 보여 준다.

@@ -94,6 +94,7 @@ flutter:
     - assets/images/logo_small.webp
     - assets/images/mypage_house.webp
     - assets/images/report_banner.webp
+    - assets/images/service_film.webp
     - assets/map/sample_routes.json
     - assets/map/seoul_base.json
     - assets/map/seoul_dongs.json
@@ -101,6 +102,7 @@ flutter:
     - assets/videos/landing_day.mp4
     - assets/videos/landing_night.mp4
     - assets/videos/landing_night_moon.mp4
+    - assets/videos/service_film.mp4
 
   fonts:
     - family: Pretendard

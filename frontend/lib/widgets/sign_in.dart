@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_scope.dart';
 import '../app/theme.dart';
 import '../data/models/conditions.dart';
+import '../data/models/finance.dart';
 import '../data/models/member.dart';
 import '../data/repositories.dart';
 import '../screens/ui_041_chat/chat_texts.dart';
 import 'app_dialog.dart';
+import 'formatters.dart';
 import 'ko_text.dart';
 
 /// 회원만 쓸 수 있는 화면 앞에서 보여 주는 말.
@@ -37,6 +39,17 @@ class MemberOnly {
       message = '가입하면 같은 조건으로 다시 계산해 만들어 드려요.',
       benefits = const [],
       note = null;
+
+  /// 정책 목록과 서류는 누구나 보고, 내 답과 견주는 것만 회원이 쓴다(12-28 결정).
+  const MemberOnly.policyCheck(String name)
+    : title = '해당하는지 확인하려면 로그인해 주세요',
+      message = '로그인하면 $name의 조건을 바로 이어서 확인할 수 있어요.',
+      benefits = const [
+        '집 소유·혼인·소득 같은 조건을 하나씩 비교',
+        '관심 정책을 모아 두고 다시 보기',
+        '저장한 답은 다음 정책을 볼 때 다시 쓰기',
+      ],
+      note = '정책 목록과 신청 서류는 로그인하지 않아도 볼 수 있어요.';
 
   final String title;
   final String message;
@@ -189,18 +202,24 @@ Future<bool> _askToImport(BuildContext context) async {
   final answers = AppScope.of(context).recommendChat.answers;
   return await showAppDialog<bool>(
         context,
-        title: '지금 조건을 옮길까요?',
+        title: '지금 조건과 예산을 옮길까요?',
         children: [
           const KoText(
-            '로그인했어요. 지금 대화에서 정한 조건을 계정으로 옮길지 골라 주세요.',
+            '로그인했어요. 아래 조건과 예산을 계정에 저장하면 다시 적지 않고 추천을 이어서 볼 수 있어요.',
             style: dialogText,
           ),
           const SizedBox(height: 10),
           for (final key in ConditionKey.values)
             if (answers.field(key).hasValue)
               ValueLine(key.label, describeCondition(key, answers)),
+          for (final key in financeForAccount)
+            if (answers.finance[key] case final won?)
+              ValueLine(key.label, formatManwon(won)),
           const SizedBox(height: 10),
-          const KoText('대화 내용과 수입·모은 돈·생활비는 옮기지 않아요.', style: _small),
+          const KoText(
+            '대화 내용과 모은 돈·비상금은 옮기지 않아요. 필요하면 확인 카드에서 다시 적어 주세요.',
+            style: _small,
+          ),
         ],
         actions: (context) => [
           OutlinedButton(
@@ -209,7 +228,7 @@ Future<bool> _askToImport(BuildContext context) async {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('이 조건을 옮기기'),
+            child: const Text('동의하고 옮기기'),
           ),
         ],
       ) ??

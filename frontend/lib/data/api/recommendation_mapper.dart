@@ -92,6 +92,7 @@ RegionDetail _detail(Map<String, dynamic> json) {
     depositBins: _bins(prices['deposit_bins']),
     rentBins: _bins(prices['rent_bins']),
     leaseBins: _bins(prices['lease_bins']),
+    isFictional: json['is_fictional'] as bool? ?? false,
     commute: _commute(json['commute'] as Map<String, dynamic>),
     facilities: [
       for (final f in json['facilities'] as List<dynamic>)

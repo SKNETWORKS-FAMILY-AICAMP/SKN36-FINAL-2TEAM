@@ -45,7 +45,12 @@ void main() {
   );
   Future<RecommendationResult> recommend(int limit, [Weights? weights]) =>
       recommendation.recommend(
-        RecommendRequest(destination: '강남역', commuteLimitMinutes: limit),
+        RecommendRequest(
+          destination: '강남역',
+          commuteLimitMinutes: limit,
+          depositMaxWon: 10000000,
+          rentMaxWon: 650000,
+        ),
         weights ?? Weights.standard,
       );
 
@@ -75,8 +80,48 @@ void main() {
       }
       final scores = [for (final r in ranked) r.totalScore!];
       expect(scores, [...scores]..sort((a, b) => b.compareTo(a)));
-      expect(ranked.first.name, '서원동');
-      expect(ranked.first.totalScore!.round(), 71);
+      expect(ranked.first.name, '신길7동');
+      expect(ranked.first.totalScore!.round(), 73);
+    });
+
+    test('소개 영상과 같은 조건이면 영상과 같은 세 동과 숫자가 나온다', () async {
+      final result =
+          await FakeRecommendationRepository(
+            isMember: () => true,
+            stageDelay: Duration.zero,
+          ).recommend(
+            const RecommendRequest(
+              destination: '강남역',
+              commuteLimitMinutes: 40,
+              depositMaxWon: 10000000,
+              rentMaxWon: 650000,
+              housingTypes: ['오피스텔', '빌라', '단독·다가구'],
+              lifeLevels: {'의료·건강': LifeLevel.high, '생활편의': LifeLevel.high},
+            ),
+            const Weights(housing: 25, commute: 55, infrastructure: 20),
+          );
+      expect(
+        [
+          for (final region in result.ranked.take(3))
+            (
+              region.name,
+              region.totalScore!.round(),
+              region.detail!.commute.averageMinutes!.round(),
+              region.detail!.rentWon,
+              region.detail!.matchingTrades,
+            ),
+        ],
+        [
+          ('도곡1동', 68, 19, 610000, 49),
+          ('남현동', 67, 19, 580000, 233),
+          ('신길7동', 66, 39, 400000, 35),
+        ],
+      );
+      expect(
+        result.ranked.take(3).any((region) => region.detail!.isFictional),
+        isFalse,
+      );
+      expect(result.ranked[3].detail!.isFictional, isTrue);
     });
 
     test('통근 비중을 높이면 가까운 동이, 주거비를 높이면 싼 동이 올라온다', () async {
@@ -88,7 +133,7 @@ void main() {
         45,
         const Weights(housing: 100, commute: 0, infrastructure: 0),
       );
-      expect(commute.ranked.first.name, '사당1동');
+      expect(commute.ranked.first.name, '도곡1동');
       expect(
         housing.ranked.first.detail!.rentWon,
         lessThan(commute.ranked.first.detail!.rentWon!),
@@ -242,6 +287,7 @@ void main() {
         ('계약서를 확인하고 싶어요', ReplyIntent.assistantTopic),
         ('말하고 싶지 않아요', ReplyIntent.declined),
         ('잘 모르겠어요', ReplyIntent.skip),
+        ('나중에 적을게요', ReplyIntent.skip),
       ]) {
         expect((await reply(ChatQuestion.income, text)).intent, intent);
       }
@@ -270,12 +316,61 @@ void main() {
       expect(chat.answers.weights.housing, greaterThan(50));
     });
 
-    test('수입을 건너뛰면 낼 수 있는 월세를 계산하지 않고 원하는 월세만 묻는다', () async {
+    test('수입을 미루면 낼 수 있는 월세를 계산하지 않고, 적을 때까지 추천하지 않는다', () async {
       final chat = await upToRent('말하고 싶지 않아요');
       expect(chat.plan.level, RentLevel.unknown);
       expect(chat.plan.maxRentWon, isNull);
       await chat.send('60만 원이요');
       expect(chat.answers.rentWon, 600000);
+
+      await chat.send('헬스장이랑 마트요');
+      await chat.send('출퇴근이 편한 거요');
+      expect(chat.reviewProblem, ReviewProblem.income);
+      await chat.submitReview();
+      expect(chat.phase, RecommendPhase.idle);
+      chat.setFinance(chat.answers.finance.withValue(FinanceKey.income, 0));
+      expect(chat.reviewProblem, isNull);
+    });
+
+    test('희망 통근 안에 거래가 적으면 서울 전체와 견주지 않고 낼 수 있는 월세만 말한다', () async {
+      final chat = RecommendChatController(fakeRepositories(), guestSession());
+      await chat.start();
+      for (final answer in talk.take(6)) {
+        await chat.send(answer);
+      }
+      await chat.send('5분까지요');
+      await chat.send('크기는 상관없어요');
+      expect(chat.plan.level, RentLevel.noMarket);
+      expect(chat.plan.marketRentWon, isNull);
+      expect(chat.plan.noMarketReason, NoMarketReason.fewTrades);
+      final asked = chat.messages.last.text;
+      expect(asked, contains('월세 120만 원까지 낼 수 있어요'));
+      expect(asked, contains('거래가 적어서 시세와 견주지 못했어요'));
+      expect(asked, isNot(contains('부족')));
+      expect(chat.examples, ['120만 원까지 괜찮아요']);
+    });
+
+    test('출근하는 곳을 모르면 시세와 견주지 않은 까닭을 말한다', () async {
+      final chat = RecommendChatController(fakeRepositories(), guestSession());
+      await chat.start();
+      for (final answer in talk.take(5)) {
+        await chat.send(answer);
+      }
+      await chat.send('아직 정해지지 않았어요');
+      await chat.send('40분까지요');
+      await chat.send('크기는 상관없어요');
+      expect(chat.plan.noMarketReason, NoMarketReason.commuteUnknown);
+      expect(chat.messages.last.text, contains('다 듣지 못해서 시세와 견주지'));
+    });
+
+    test('저축은 0원도 답이고, 비워 두면 추천하지 않는다', () async {
+      final chat = RecommendChatController(fakeRepositories(), guestSession());
+      await talkThrough(chat);
+      final finance = chat.answers.finance;
+      chat.setFinance(finance.withValue(FinanceKey.savingGoal, null));
+      expect(chat.reviewProblem, ReviewProblem.savingGoal);
+      chat.setFinance(finance.withValue(FinanceKey.savingGoal, 0));
+      expect(chat.reviewProblem, isNull);
     });
   });
 

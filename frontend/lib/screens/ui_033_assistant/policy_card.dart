@@ -1,13 +1,13 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../data/models/conditions.dart';
 import '../../data/models/policy.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/card_frame.dart';
+import '../../widgets/formatters.dart';
 import '../../widgets/input_fields.dart';
 import '../../widgets/ko_text.dart';
 import '../../widgets/more_section.dart';
@@ -161,18 +161,36 @@ class _PolicyTile extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton(
-              onPressed: () => assistant.openPolicy(policy.id),
+              onPressed: () => checkPolicy(context, assistant, policy),
               child: Text(
                 '해당하는지 확인하기',
                 semanticsLabel: '${policy.name}에 해당하는지 확인하기',
               ),
             ),
             SavePolicyButton(flow: assistant.policy, policy: policy),
+            TextButton(
+              onPressed: () => showPolicySite(context, policy),
+              child: Text(
+                '공식 사이트 안내',
+                semanticsLabel: '${policy.name} 공식 사이트 안내',
+              ),
+            ),
           ],
         ),
       ],
     ),
   );
+}
+
+/// 내 답을 조건과 견주는 화면을 연다. 비회원은 로그인한 뒤 고른 정책으로 바로 이어진다.
+Future<void> checkPolicy(
+  BuildContext context,
+  AssistantController assistant,
+  Policy policy,
+) async {
+  if (await ensureMember(context, MemberOnly.policyCheck(policy.name))) {
+    await assistant.openPolicy(policy.id);
+  }
 }
 
 /// 범위·분야·모집 상태와 지원 내용.
@@ -264,6 +282,7 @@ class _PolicyDetail extends StatelessWidget {
           '모르는 것은 ‘잘 모르겠어요’로 두거나 비워 두면 돼요. 답은 대화에 남기지 않아요.',
           style: helpText,
         ),
+        if (flow.isInfoOld) _OldInfo(flow: flow),
         if (check == null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
@@ -292,6 +311,27 @@ class _PolicyDetail extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 1년이 지난 답은 그대로 쓰지 않고 지금도 맞는지 묻는다.
+class _OldInfo extends StatelessWidget {
+  const _OldInfo({required this.flow});
+  final PolicyFlow flow;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: HelpBox(
+      children: [
+        const KoText('저장한 답이 지금도 그대로인가요?', style: helpStrong),
+        KoText(
+          '${formatDate(flow.info!.checkedOn)}에 확인한 답이라 1년이 지났어요. 달라진 것은 마이페이지의 내 정보에서 고쳐 주세요.',
+          style: helpText,
+        ),
+        TextButton(onPressed: flow.confirmInfo, child: const Text('그대로예요')),
+      ],
+    ),
+  );
 }
 
 class _Question extends StatelessWidget {
@@ -439,33 +479,26 @@ Future<void> showPolicySite(BuildContext context, Policy policy) => showSite(
   url: policy.siteUrl,
 );
 
-/// 처음에는 이번만 쓰고, 결과를 본 뒤 저장할지 고른다(결정 15번).
+/// 처음에는 이번만 쓰고, 결과를 본 뒤 저장할지 고른다(결정 15번). 회원에게만 보인다.
 class _SaveAnswers extends StatelessWidget {
   const _SaveAnswers({required this.flow});
   final PolicyFlow flow;
 
   @override
   Widget build(BuildContext context) {
-    final isMember = AppScope.of(context).auth.isMember;
     return HelpBox(
       children: switch (flow.saveStep) {
         SaveStep.once => [
           const KoText('내 답을 다음에도 쓸까요?', style: helpStrong),
-          KoText(
-            '지금은 이번만 사용해요.${isMember ? '' : ' 저장은 로그인한 뒤에 할 수 있어요.'}',
-            style: helpText,
-          ),
-          TextButton(
-            onPressed: isMember ? flow.askToSave : null,
-            child: const Text('저장하기'),
-          ),
+          const KoText('지금은 이번만 사용해요.', style: helpText),
+          TextButton(onPressed: flow.askToSave, child: const Text('저장하기')),
         ],
         SaveStep.consent => [
           const KoText('저장하기 전에 확인해 주세요', style: helpStrong),
           const HelpList([
             '저장하는 것: 무주택, 세대주, 혼인 여부, 연소득 구간',
             '쓰는 곳: 정책 조건을 비교할 때',
-            '지우는 때: 내가 지우거나 탈퇴할 때',
+            '지우는 때: 내가 지우거나 탈퇴할 때. 1년이 지나면 그대로인지 다시 물어요.',
             '저장하지 않아도 결과는 똑같이 볼 수 있어요.',
           ]),
           const SizedBox(height: 8),
@@ -489,8 +522,8 @@ class _SaveAnswers extends StatelessWidget {
         ],
         SaveStep.saved => [
           const KoText('내 답을 저장했어요', style: helpStrong),
-          const KoText(
-            '다음에 다른 정책을 볼 때 다시 묻지 않아요. 마이페이지의 내 정보에서 고치거나 지울 수 있어요.',
+          KoText(
+            '확인한 날짜 ${formatDate(flow.info!.checkedOn)} · 다음에 다른 정책을 볼 때 다시 묻지 않아요. 1년이 지나면 그대로인지 다시 물어요. 마이페이지의 내 정보에서 고치거나 지울 수 있어요.',
             style: helpText,
           ),
           TextButton(

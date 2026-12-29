@@ -4,7 +4,9 @@ import 'package:escapehome/data/models/recommendation.dart';
 import 'package:escapehome/data/repositories.dart';
 import 'package:escapehome/screens/ui_041_chat/recommend_chat_controller.dart';
 import 'package:escapehome/screens/ui_041_chat/region_card.dart';
+import 'package:escapehome/screens/ui_041_chat/region_reason.dart';
 import 'package:escapehome/screens/ui_041_chat/review_card.dart';
+import 'package:escapehome/widgets/seoul_map/seoul_map_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +28,7 @@ void main() {
         '강남역이요',
         '40분까지요',
         '크기는 상관없어요',
-        '60만 원이면 좋겠어요',
+        '70만 원이면 좋겠어요',
         '헬스장이랑 마트요',
         '출퇴근이 편한 거요',
       ]) {
@@ -41,7 +43,7 @@ void main() {
       final names = tester
           .widgetList<RegionCard>(find.byType(RegionCard))
           .map((card) => card.region.name);
-      expect(names, ['사당1동', '서원동', '화양동']);
+      expect(names, ['도곡1동', '남현동', '신길7동']);
       expect(chatOf(tester).answers.field(ConditionKey.rent).confirmed, isTrue);
     });
   }
@@ -51,7 +53,7 @@ void main() {
     await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
     expect(chatOf(tester).result!.ranked.every((r) => r.detail == null), true);
     expect(find.byType(ScoreBars), findsNothing);
-    expect(findKo('예시 월세'), findsNothing);
+    expect(findKo('대표 월세'), findsNothing);
     expect(findKo('희망 통근 40분 안에 드는 동네만'), findsOneWidget);
     expect(find.text('뺀 동 보기'), findsNothing);
     expect(find.text('내 조건 안에서만 보기'), findsNothing);
@@ -73,16 +75,87 @@ void main() {
   testWidgets('회원은 점수, 통근, 뺀 동을 볼 수 있다', (tester) async {
     await _memberResults(tester);
     expect(find.byType(ScoreBars), findsNWidgets(3));
-    expect(findKo('예시 월세'), findsNWidgets(3));
+    expect(findKo('대표 월세'), findsNWidgets(3));
 
     await tapVisible(tester, find.text('뺀 동 보기'));
-    expect(findKo('희망 통근을 넘어 뺀 동'), findsOneWidget);
+    expect(findKo('다른 동네는 왜 빠졌나요?'), findsOneWidget);
     expect(findKo('분 길어요'), findsWidgets);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
 
     await tapVisible(tester, find.text('확인 어려운 동 보기'));
     expect(findKo('통근시간 확인이 어려운 동'), findsOneWidget);
+  });
+
+  testWidgets('통근이 더 짧은 동과 지도에서 누른 동의 이유를 알려 준다', (tester) async {
+    await _memberResults(tester);
+    final chat = chatOf(tester);
+    final shown = chat.visibleRegions;
+    double minutes(RecommendedRegion region) =>
+        region.detail!.commute.averageMinutes!;
+    final longest = shown.map(minutes).reduce((a, b) => a > b ? a : b);
+    expect(chat.shorterRegions, isNotEmpty);
+    for (final (rank, region) in chat.shorterRegions) {
+      expect(rank, greaterThan(3));
+      expect(minutes(region), lessThan(longest));
+      expect(regionReason(chat, region), isNot(contains('안전')));
+    }
+
+    await tapVisible(tester, find.text('뺀 동 보기'));
+    final mapTab = tester.getCenter(find.text('지도'));
+    await tapVisible(
+      tester,
+      find.text('통근이 더 짧은 동 ${chat.shorterRegions.length}곳'),
+    );
+    expect(findKo('순위가 내려갔어요'), findsWidgets);
+    // 어느 동네와 견줬는지 밝히고, 내용이 짧아져도 버튼 자리는 그대로다.
+    expect(findKo('3위 ${shown.last.name}과 견주면'), findsWidgets);
+    expect(tester.getCenter(find.text('지도')).dy, mapTab.dy);
+
+    await tapVisible(tester, find.text('지도'));
+    final view = tester.widget<SeoulMapView>(find.byType(SeoulMapView));
+    void press(RecommendedRegion region) =>
+        view.onDong!(view.content.map.indexOf(region.district, region.name));
+    press(chat.excludedRegions.first);
+    await tester.pumpAndSettle();
+    expect(findKo('더 걸려서 순위에 넣지 않았어요'), findsOneWidget);
+    expect(find.text('순위 밖'), findsOneWidget);
+    press(shown.first);
+    await tester.pumpAndSettle();
+    expect(findKo('지금 추천한 동네예요'), findsOneWidget);
+    press(chat.unverifiedRegions.first);
+    await tester.pumpAndSettle();
+    expect(findKo('통근시간을 확인하지 못했어요'), findsOneWidget);
+  });
+
+  for (final width in [320.0, 360.0, 390.0, 768.0]) {
+    testWidgets('폭 ${width.round()}: 다른 동네 창이 넘치지 않는다', (tester) async {
+      final chat = await _memberResults(tester);
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('뺀 동 보기'));
+      await tapVisible(
+        tester,
+        find.text('통근이 더 짧은 동 ${chat.shorterRegions.length}곳'),
+      );
+      await tapVisible(tester, find.text('지도'));
+      final view = tester.widget<SeoulMapView>(find.byType(SeoulMapView));
+      final (_, region) = chat.shorterRegions.first;
+      view.onDong!(view.content.map.indexOf(region.district, region.name));
+      await tester.pumpAndSettle();
+      expect(find.byType(RegionReason), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('조건을 옮기지 않고 로그인해도 보고 있는 결과로 보고서를 연다', (tester) async {
+    final chat = await openReview(tester);
+    await settle(tester, chat.submitReview());
+    await tapVisible(tester, find.text('종합 분석 보고서 만들기'));
+    await tapVisible(tester, find.text('이미 가입한 회원으로 체험하기').hitTestable());
+    await tapVisible(tester, find.text('지금은 옮기지 않기'));
+    expect(find.text('PDF 저장 · 출력'), findsOneWidget);
+    expect(findKo('계정에 옮기지 않은 추천이라'), findsOneWidget);
   });
 
   testWidgets('결과를 본 뒤 고치면 같은 카드로 돌아가고 순위 변화를 알려 준다', (tester) async {
@@ -116,11 +189,11 @@ void main() {
 
   testWidgets('관심 동네를 고르면 그 안의 순위가 먼저 나온다', (tester) async {
     final chat = await openReview(tester);
-    chat.setCondition(ConditionKey.area, ['광진구']);
+    chat.setCondition(ConditionKey.area, ['관악구']);
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
     final first = tester.widget<RegionCard>(find.byType(RegionCard).first);
-    expect(first.region.district, '광진구');
+    expect(first.region.district, '관악구');
     expect(find.text('고른 지역 1위'), findsOneWidget);
 
     await tapVisible(tester, find.text('서울 전체에서'));
@@ -136,6 +209,23 @@ void main() {
     }
     await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
     expect(findKo('출근하는 곳을 골라 주세요'), findsWidgets);
+    expect(chat.phase, RecommendPhase.idle);
+  });
+
+  testWidgets('수입은 미뤄도 확인 카드에서 꼭 적게 한다', (tester) async {
+    await pumpApp(tester, location: '/chat/recommend');
+    final chat = chatOf(tester);
+    await tapVisible(tester, find.text('나중에 적을게요'));
+    expect(findKo('한 달 실수령액은 추천받을 때 꼭 필요해요'), findsWidgets);
+    // 생활비는 모른다고 할 수 있다.
+    expect(find.text('잘 모르겠어요'), findsOneWidget);
+    for (final answer in talk.skip(1)) {
+      await settle(tester, chat.send(answer));
+    }
+    await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
+    expect(findKo('한 달 실수령액을 적어 주세요'), findsWidgets);
+    // 위로 올라간 자리에서도 어느 칸이 비었는지 보인다.
+    expect(find.text('꼭 필요해요. 금액을 적어 주세요.'), findsOneWidget);
     expect(chat.phase, RecommendPhase.idle);
   });
 
@@ -194,8 +284,14 @@ void main() {
   testWidgets('정책 버튼은 누른 동네를 들고 도우미 챗봇으로 간다', (tester) async {
     await openReview(tester);
     await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
+    final region = tester
+        .widget<RegionCard>(find.byType(RegionCard).first)
+        .region;
     await tapVisible(tester, findKo('도우미 챗봇에서 정책 알아보기').first);
-    expect(findKo('사당1동 (동작구) 기준으로 봐요'), findsOneWidget);
+    expect(
+      findKo('${region.name} (${region.district}) 기준으로 봐요'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('챗봇이 답하지 못하면 직접 입력 카드로 끝까지 간다', (tester) async {

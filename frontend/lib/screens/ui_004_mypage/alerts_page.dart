@@ -368,7 +368,10 @@ class _MovingList extends StatelessWidget {
               onChanged: (checked) => notices.checkMoving(id, checked: checked),
             ),
         ],
-        const KoText('아직 못 챙긴 것은 비워 두어도 괜찮아요.', style: smallMuted),
+        const KoText(
+          '체크한 내용은 이 기기에만 저장돼요. 같은 이사일의 체크 기록은 이어져요. 아직 못 챙긴 것은 비워 두어도 괜찮아요.',
+          style: smallMuted,
+        ),
       ],
     );
   }

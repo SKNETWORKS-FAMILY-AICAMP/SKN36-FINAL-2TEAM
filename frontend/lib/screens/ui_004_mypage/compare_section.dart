@@ -47,6 +47,10 @@ class CompareSection extends StatelessWidget {
               : '추천받은 동네의 점수와 비용을 모았어요.',
           style: smallMuted,
         ),
+        if (target.reportNotice case final notice?) ...[
+          const SizedBox(height: 6),
+          KoText(notice, style: smallMuted),
+        ],
         const Divider(height: 28),
         LayoutBuilder(
           builder: (context, box) {
@@ -66,7 +70,7 @@ class CompareSection extends StatelessWidget {
         ),
         KoText(
           [
-            '금액과 점수는 모두 가상 값이에요.',
+            target.regions.sourceNote,
             if (target.isExample)
               '가상 인물의 예시라 생활비와 이사비는 넣지 않았어요.'
             else if (expenses == null)

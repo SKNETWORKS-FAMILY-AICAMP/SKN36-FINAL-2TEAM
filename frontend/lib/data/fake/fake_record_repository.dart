@@ -73,7 +73,12 @@ class FakeRecordRepository implements RecordRepository {
         name: person.name,
         title: person.title,
         description: person.description,
-        item: await _makeExample('person-$index', _now(), person.conditions),
+        item: await _makeExample(
+          'person-$index',
+          _now(),
+          person.conditions,
+          person.weights,
+        ),
       ),
   ];
 
@@ -109,9 +114,10 @@ class FakeRecordRepository implements RecordRepository {
   Future<PastRecommendation> _makeExample(
     String id,
     DateTime madeAt,
-    Map<ConditionKey, Object> values,
-  ) async {
-    final answers = Answers();
+    Map<ConditionKey, Object> values, [
+    Weights weights = Weights.standard,
+  ]) async {
+    final answers = Answers()..weights = weights;
     values.forEach((key, value) {
       answers.conditions[key] = ConditionField(value: value, confirmed: true);
     });
@@ -141,6 +147,7 @@ const _examples = [
   (2, '강남역', 45, 1000, 65, ['오피스텔', '빌라'], <String>[]),
 ];
 
+/// 지우는 서비스 소개 영상과 같은 조건이다.
 const _people = [
   (
     name: '지우',
@@ -148,12 +155,13 @@ const _people = [
     description: '27세 직장인 · 운동과 장보기가 편한 첫 독립을 준비해요.',
     conditions: <ConditionKey, Object>{
       ConditionKey.destination: '강남역',
-      ConditionKey.commute: 45,
+      ConditionKey.commute: 40,
       ConditionKey.deposit: 10000000,
-      ConditionKey.rent: 600000,
-      ConditionKey.housing: ['오피스텔'],
+      ConditionKey.rent: 650000,
+      ConditionKey.housing: ['오피스텔', '빌라', '단독·다가구'],
       ConditionKey.facilities: ['운동시설', '마트'],
     },
+    weights: Weights(housing: 25, commute: 55, infrastructure: 20),
   ),
   (
     name: '수현',
@@ -167,5 +175,6 @@ const _people = [
       ConditionKey.housing: ['오피스텔'],
       ConditionKey.facilities: ['스터디카페', '서점', '편의점'],
     },
+    weights: Weights.standard,
   ),
 ];

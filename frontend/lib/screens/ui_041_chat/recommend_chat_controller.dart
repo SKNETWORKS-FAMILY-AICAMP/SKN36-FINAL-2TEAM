@@ -31,6 +31,8 @@ enum RecommendPhase { idle, loading, ready, failed }
 enum ReviewProblem {
   place('출근하는 곳을 골라 주세요. 없으면 통근시간을 계산할 수 없어요.'),
   commute('희망 통근시간을 골라 주세요. 시간이 없으면 통근 점수를 계산할 수 없어요.'),
+  income('한 달 실수령액을 적어 주세요. 낼 수 있는 월세를 계산할 때 필요해요.'),
+  savingGoal('매달 저축할 돈을 적어 주세요. 저축하지 않으면 0을 적으면 돼요.'),
   depositRange('최소 보증금이 최대 보증금보다 커요. 다시 적어 주세요.'),
   sizeRange('전용면적 최소가 최대보다 커요. 다시 적어 주세요.'),
   sizeWithHouse('단독·다가구는 전용면적을 알 수 없어요. 전용면적을 비우거나 다른 집 종류를 함께 골라 주세요.'),
@@ -448,7 +450,7 @@ class RecommendChatController extends ChangeNotifier {
   }
 
   String _missingText(AnswerKey key, ReplyIntent intent) {
-    if (key == AnswerKey.destination) return placeLater;
+    if (requiredLater(key) case final later?) return later;
     if (intent != ReplyIntent.declined) {
       return '잘 모르는 항목은 미확인으로 두고 넘어갈게요. 질문이 끝나면 직접 고칠 수 있어요.';
     }
@@ -641,9 +643,7 @@ class RecommendChatController extends ChangeNotifier {
         if (answerWord(key, answers).isEmpty) key,
     ]);
     messages.add(ChatMessage.user(label ?? '이 항목은 나중에 입력할게요.'));
-    _say(
-      now == ChatQuestion.place ? placeLater : '괜찮아요. 모르는 값은 미확인으로 두고 계속할게요.',
-    );
+    _say(requiredLater(now.keys.firstOrNull) ?? '괜찮아요. 모르는 값은 미확인으로 두고 계속할게요.');
     await _work(_nextQuestion);
   }
 
@@ -842,6 +842,10 @@ class RecommendChatController extends ChangeNotifier {
     final size = answers.size ?? SizeRange.any;
     if (answers.destination == null) return ReviewProblem.place;
     if (answers.commuteMinutes == null) return ReviewProblem.commute;
+    if (answers.finance[FinanceKey.income] == null) return ReviewProblem.income;
+    if (answers.finance[FinanceKey.savingGoal] == null) {
+      return ReviewProblem.savingGoal;
+    }
     if ((answers.depositMinWon ?? 0) >
         (answers.depositWon ?? double.infinity)) {
       return ReviewProblem.depositRange;
@@ -1110,10 +1114,42 @@ class RecommendChatController extends ChangeNotifier {
   bool get showsChosenArea =>
       answers.districts.isNotEmpty && !wholeSeoul && !chosenAreaIsEmpty;
 
-  /// 카드로 보여 줄 세 곳. 구를 몇 개 고르든 합쳐서 순위를 매긴다.
-  List<RecommendedRegion> get visibleRegions => showsChosenArea
-      ? _inDistricts().take(3).toList()
-      : result?.top(onlyEligible: onlyEligible) ?? const [];
+  /// 지금 보는 범위의 순위 전체. 구를 몇 개 고르든 합쳐서 순위를 매긴다.
+  List<RecommendedRegion> get rankedRegions => showsChosenArea
+      ? _inDistricts()
+      : result?.top(onlyEligible: onlyEligible, count: result!.ranked.length) ??
+            const [];
+
+  /// 카드로 보여 줄 세 곳.
+  List<RecommendedRegion> get visibleRegions => rankedRegions.take(3).toList();
+
+  /// 지금 보는 범위 안의 순위를 부르는 말.
+  String rankText(int rank) => showsChosenArea ? '고른 지역 $rank위' : '$rank위';
+
+  /// 추천한 곳 가운데 통근이 가장 긴 곳보다 통근이 짧은데도 순위가 낮은 동.
+  /// 통근이 짧은 순서이고, 지금 보는 범위 안의 순위를 함께 준다.
+  List<(int rank, RecommendedRegion region)> get shorterRegions {
+    double? minutes(RecommendedRegion region) =>
+        region.detail?.commute.averageMinutes;
+    final longest = visibleRegions
+        .map((region) => minutes(region) ?? 0)
+        .fold(0.0, math.max);
+    return [
+      for (final (index, region) in rankedRegions.indexed.skip(3))
+        if ((minutes(region) ?? longest) < longest) (index + 1, region),
+    ]..sort((a, b) {
+      final byTime = minutes(a.$2)!.compareTo(minutes(b.$2)!);
+      return byTime != 0 ? byTime : a.$1.compareTo(b.$1);
+    });
+  }
+
+  /// 지금 보는 범위에 드는 동만 남긴 결과. 고른 지역만 볼 때 지도에 쓴다.
+  RecommendationResult get resultInScope => RecommendationResult(
+    id: result!.id,
+    ranked: _inScope(result!.ranked),
+    excluded: excludedRegions,
+    unverified: unverifiedRegions,
+  );
 
   List<RecommendedRegion> _inScope(List<RecommendedRegion>? regions) => [
     for (final region in regions ?? const <RecommendedRegion>[])
@@ -1142,13 +1178,18 @@ class RecommendChatController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 회원 --
 
-  /// 로그인을 마쳤을 때. [keepsConditions]는 지금 조건을 계정으로 옮길지다.
+  /// 로그인을 마쳤을 때. [keepsConditions]는 지금 조건과 예산을 계정으로 옮길지다.
   /// 비회원 때 본 결과는 옮기지 않고 같은 조건으로 다시 계산한다(결정 17번).
   Future<void> onSignedIn({required bool keepsConditions}) async {
     _guestSession.takeFound();
     await _guestSession.clear();
     await _loadMemberData();
     _keepsOffAccount = !keepsConditions;
+    if (keepsConditions) {
+      answers.finance = answers.finance.forAccount;
+      _beforeEdit?.finance = _beforeEdit!.finance.forAccount;
+      await _refreshPlan();
+    }
     if (phase == RecommendPhase.ready && !isEditing) {
       await _recommend(reason: '같은 조건으로 다시 계산하고 있어요');
     }
@@ -1177,22 +1218,27 @@ class RecommendChatController extends ChangeNotifier {
     await startOver();
   }
 
-  /// 보고 있는 추천을 최근 추천에 남긴다. 보는 범위를 바꾸면 그 모습으로 고친다.
-  Future<void> _record() async {
+  /// 지금 보고 있는 추천 한 건. 보여 줄 동네가 없으면 null이다.
+  PastRecommendation? get current {
     final now = result;
     final shown = visibleRegions;
-    if (!isMember || _keepsOffAccount || now == null || shown.isEmpty) return;
+    if (now == null || shown.isEmpty) return null;
+    return PastRecommendation(
+      id: now.id,
+      madeAt: _madeAt[now.id] ??= DateTime.now(),
+      answers: answers.copy(),
+      result: now,
+      shown: shown,
+      onlyEligible: onlyEligible,
+    );
+  }
+
+  /// 보고 있는 추천을 최근 추천에 남긴다. 보는 범위를 바꾸면 그 모습으로 고친다.
+  Future<void> _record() async {
+    final now = current;
+    if (!isMember || _keepsOffAccount || now == null) return;
     try {
-      await _repositories.records.save(
-        PastRecommendation(
-          id: now.id,
-          madeAt: _madeAt[now.id] ??= DateTime.now(),
-          answers: answers.copy(),
-          result: now,
-          shown: shown,
-          onlyEligible: onlyEligible,
-        ),
-      );
+      await _repositories.records.save(now);
       _recents = await _repositories.records.recents();
       _notify();
     } on DataException {

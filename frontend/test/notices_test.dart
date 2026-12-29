@@ -3,6 +3,7 @@ import 'package:escapehome/data/models/notice.dart';
 import 'package:escapehome/screens/ui_004_mypage/notice_controller.dart';
 import 'package:escapehome/screens/ui_004_mypage/notice_preview.dart';
 import 'package:escapehome/screens/ui_033_assistant/assistant_controller.dart';
+import 'package:escapehome/widgets/formatters.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -106,6 +107,7 @@ void main() {
     await tapVisible(tester, findKo('이사 방법과 예약 일정을 확인해요'));
     expect(notices.movingChecks, {'booking'});
     expect(findKo('이사 준비 4개 중 1개 확인'), findsOneWidget);
+    expect(findKo('이 기기에만 저장돼요'), findsOneWidget);
     await tapVisible(tester, find.text('이 종류 알림 끄기'));
     expect(notices.settings.enabled, isNot(contains(NoticeKind.moving)));
   });
@@ -143,7 +145,8 @@ void main() {
     await tapVisible(tester, find.text('기혼').last);
     expect(findKo('두 사람의 세전 연소득'), findsOneWidget);
     await tapVisible(tester, find.text('고친 내용 저장'));
-    expect(policy.info, {'marital': 'MARRIED'});
+    expect(policy.info!.answers, {'marital': 'MARRIED'});
+    expect(findKo('확인한 날짜 ${formatDate(DateTime.now())}'), findsOneWidget);
     await tapVisible(tester, find.text('모두 지우기'));
     await tapVisible(tester, find.text('추가 정보 지우기'));
     expect(policy.info, isNull);

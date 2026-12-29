@@ -21,6 +21,7 @@ class SeoulMapView extends StatefulWidget {
     required this.camera,
     required this.label,
     this.onPoint,
+    this.onDong,
     this.isInPage = false,
   });
 
@@ -30,6 +31,9 @@ class SeoulMapView extends StatefulWidget {
   /// 화면 읽기가 읽을 지도 설명.
   final String label;
   final ValueChanged<int>? onPoint;
+
+  /// 동을 누르면 [SeoulMap.dongs]의 순서를, 고른 것을 풀면 null을 준다.
+  final ValueChanged<int?>? onDong;
 
   /// 넘기는 페이지 안에 있는지. 위아래로 미는 손가락은 페이지에 넘긴다.
   final bool isInPage;
@@ -153,6 +157,7 @@ class _SeoulMapViewState extends State<SeoulMapView> {
     setState(() {
       _picked = !isKnown || isOpen || index == _picked ? null : index;
     });
+    widget.onDong?.call(_picked);
   }
 
   bool _isGoal(int index) {

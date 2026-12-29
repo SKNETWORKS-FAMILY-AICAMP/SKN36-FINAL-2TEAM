@@ -4,18 +4,23 @@ import '../app/theme.dart';
 import 'ko_text.dart';
 
 /// 앱의 모든 창. 제목 줄의 닫기 단추와 바깥 누르기, Esc로 닫을 수 있다.
+/// 창 안에서 내용을 바꿔 보는 창은 [keepsHeight]로 높이를 고정해 버튼 자리가 움직이지 않게 한다.
 Future<T?> showAppDialog<T>(
   BuildContext context, {
   required String title,
   required List<Widget> children,
   List<Widget> Function(BuildContext context)? actions,
   double maxWidth = 520,
+  bool keepsHeight = false,
 }) => showDialog<T>(
   context: context,
   builder: (context) => Dialog(
     insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
     child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
+      constraints: BoxConstraints(
+        maxWidth: maxWidth,
+        minHeight: keepsHeight ? double.infinity : 0,
+      ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
         child: Column(

@@ -9,8 +9,15 @@ import '../../widgets/formatters.dart';
 const greeting =
     '안녕하세요! 첫 독립을 함께 준비할 추천 챗봇이에요. 먼저 부담 없는 월세를 계산하고, 원하는 집과 생활 방식을 들은 뒤 서울 동네 3곳을 찾아드릴게요. 한 번에 하나씩 여쭤볼게요. 답은 언제든 이전 질문으로 돌아가 바꿀 수 있고, 마지막에 한 번에 확인해요.';
 
-/// 출근하는 곳은 추천에 꼭 필요해서, 비워 두면 언제 적는지 알려 준다.
-const placeLater = '괜찮아요. 출근하는 곳은 추천받을 때 꼭 필요해요. 정해지면 마지막 확인 카드에서 적어 주세요.';
+/// 추천에 꼭 필요한 답을 비워 두면 언제 적는지 알려 준다. 꼭 필요하지 않으면 null이다.
+String? requiredLater(AnswerKey? key) => switch (key) {
+  AnswerKey.destination =>
+    '괜찮아요. 출근하는 곳은 추천받을 때 꼭 필요해요. 정해지면 마지막 확인 카드에서 적어 주세요.',
+  AnswerKey.income => '괜찮아요. 한 달 실수령액은 추천받을 때 꼭 필요해요. 마지막 확인 카드에서 적어 주세요.',
+  AnswerKey.savingGoal =>
+    '괜찮아요. 매달 저축할 돈은 추천받을 때 꼭 필요해요. 마지막 확인 카드에서 적어 주세요. 저축하지 않으면 0을 적으면 돼요.',
+  _ => null,
+};
 
 /// 예산이 부족할 때 "집 조건 조정"과 "저축·지출 다시 보기"를 누르면 펼치는 답변.
 enum RentMenu { home, money }
@@ -54,10 +61,17 @@ String maxRentLine(int won) => won > 0
 String _askRent(Answers answers, RentPlan plan) {
   final rent = answers.rentWon;
   final kept = rent == null ? '' : ' 지금은 ${formatManwon(rent)}으로 적어 두었어요.';
-  // 시세를 받지 못했으면 그 말만 뺀다.
-  final market = plan.marketRentWon == 0
-      ? ''
-      : '비슷한 조건의 지난 월세 거래는 가운데 값이 ${formatManwon(plan.marketRentWon)}이에요.';
+  final near = '통근 ${answers.commuteMinutes}분 안의 동네';
+  final market = switch (plan) {
+    RentPlan(marketRentWon: final won?) =>
+      '$near에서 비슷한 조건의 지난 월세 거래는 가운데 값이 ${formatManwon(won)}이에요.',
+    RentPlan(noMarketReason: NoMarketReason.commuteUnknown) =>
+      '출근하는 곳과 통근시간을 다 듣지 못해서 시세와 견주지 못했어요.',
+    RentPlan(noMarketReason: NoMarketReason.fewTrades) =>
+      '$near에는 비슷한 조건의 거래가 적어서 시세와 견주지 못했어요.',
+    // 시세를 받지 못했으면 그 말만 뺀다.
+    _ => '',
+  };
   final maxRent = formatManwon(plan.maxRentWon);
   return switch (plan.level) {
     RentLevel.short =>
@@ -66,8 +80,10 @@ String _askRent(Answers answers, RentPlan plan) {
       '지금 수입과 지출, 저축 목표로는 월세로 쓸 돈이 남지 않아요. $market\n\n저축이나 지출을 다시 보거나, 생각하는 최대 월세를 말씀해 주세요.$kept',
     RentLevel.enough =>
       '원하는 집을 찾아볼 수 있는 예산이에요. $market\n\n계산으로는 월세 $maxRent까지 낼 수 있지만 다 쓸 필요는 없어요. 실제로 원하는 최대 월세는 어느 정도인가요?$kept',
+    RentLevel.noMarket =>
+      '계산으로는 월세 $maxRent까지 낼 수 있어요. $market\n\n다 쓸 필요는 없어요. 실제로 원하는 최대 월세는 어느 정도인가요?$kept',
     RentLevel.unknown =>
-      '수입이나 지출을 다 듣지 못해서 낼 수 있는 월세는 계산하지 못했어요. $market\n\n${plainQuestion(ChatQuestion.rent)}$kept',
+      '수입, 지출, 저축을 다 듣지 못해서 낼 수 있는 월세는 계산하지 못했어요. $market\n\n${plainQuestion(ChatQuestion.rent)}$kept',
   };
 }
 
@@ -96,11 +112,18 @@ List<String> _rentExamples(RentPlan plan, RentMenu? menu) {
   if (menu == RentMenu.money) {
     return const ['저축 목표를 바꿀게요', '지출을 바꿀게요', '다른 방법을 고를게요'];
   }
-  if (plan.marketRentWon == 0) return const [];
-  final near = (plan.marketRentWon / 100000).round() * 100000;
   final maxRent = plan.maxRentWon ?? 0;
-  final nearText = formatManwon(near);
   final maxText = formatManwon(maxRent);
+  final market = plan.marketRentWon;
+  if (market == null) {
+    return switch (plan.level) {
+      RentLevel.none => const ['저축이나 지출을 다시 볼게요'],
+      RentLevel.noMarket => ['$maxText까지 괜찮아요'],
+      _ => const ['60만 원이요', '50만 원이요'],
+    };
+  }
+  final near = (market / 100000).round() * 100000;
+  final nearText = formatManwon(near);
   return switch (plan.level) {
     RentLevel.short => const [
       '저렴한 동네 위주로 볼게요',
@@ -116,13 +139,14 @@ List<String> _rentExamples(RentPlan plan, RentMenu? menu) {
       '$nearText이면 좋겠어요',
       '$maxText까지 괜찮아요',
     ],
-    RentLevel.enough => ['$maxText까지 괜찮아요'],
+    RentLevel.enough || RentLevel.noMarket => ['$maxText까지 괜찮아요'],
   };
 }
 
 /// "잘 모르겠어요" 자리에 보여 줄 말. null이면 건너뛰기 버튼을 두지 않는다.
 String? skipLabel(ChatQuestion question) => switch (question) {
   ChatQuestion.place => '아직 정해지지 않았어요',
+  ChatQuestion.income || ChatQuestion.saving => '나중에 적을게요',
   // "꼭 필요한 곳은 없어요"가 같은 일을 한다.
   ChatQuestion.facilities => null,
   _ => '잘 모르겠어요',

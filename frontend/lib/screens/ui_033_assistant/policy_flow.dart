@@ -29,7 +29,7 @@ class PolicyFlow extends ChangeNotifier {
   SaveStep saveStep = SaveStep.once;
 
   /// 저장해 둔 답. 내 정보 화면에서 고치거나 지운다.
-  PolicyAnswers? info;
+  SavedPolicyInfo? info;
   Set<String> saved = {};
   final Map<String, Set<int>> _readyPapers = {};
   int _run = 0;
@@ -53,6 +53,9 @@ class PolicyFlow extends ChangeNotifier {
     for (final policy in [...?list?.possible, ...?list?.excluded])
       if (saved.contains(policy.id)) policy,
   ];
+
+  /// 저장한 지 1년이 지나 그대로인지 다시 물어야 하는지.
+  bool get isInfoOld => info?.isOldOn(DateTime.now()) ?? false;
 
   Set<int> get readyPapers => _readyPapers[selected?.id] ?? const {};
 
@@ -135,22 +138,23 @@ class PolicyFlow extends ChangeNotifier {
       saveInfo({for (final key in profileQuestions.keys) key: ?answers[key]});
 
   Future<void> saveInfo(PolicyAnswers values) async {
-    info = values;
+    info = await _repositories.profile.savePolicyInfo(values);
     saveStep = SaveStep.saved;
     for (final key in profileQuestions.keys) {
       final value = values[key];
       value == null ? answers.remove(key) : answers[key] = value;
     }
-    notifyListeners();
-    await _repositories.profile.savePolicyInfo(values);
     await _refresh();
   }
+
+  /// 저장한 답이 지금도 맞다고 한 것이다. 확인한 날짜만 오늘로 바뀐다.
+  Future<void> confirmInfo() => saveInfo(info!.answers);
 
   Future<void> deleteInfo() async {
     info = null;
     saveStep = SaveStep.once;
     notifyListeners();
-    await _repositories.profile.savePolicyInfo(null);
+    await _repositories.profile.deletePolicyInfo();
   }
 
   Future<void> onSignedIn() => _signingIn = _loadMember();
@@ -165,7 +169,9 @@ class PolicyFlow extends ChangeNotifier {
     if (stored != null) {
       saveStep = SaveStep.saved;
       // 방금 답한 것이 저장해 둔 것보다 먼저다.
-      stored.forEach((key, value) => answers.putIfAbsent(key, () => value));
+      stored.answers.forEach(
+        (key, value) => answers.putIfAbsent(key, () => value),
+      );
     }
     await _refresh();
   }

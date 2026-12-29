@@ -75,7 +75,7 @@ class _RegionAnalysisState extends State<RegionAnalysis> {
           ..._analysis(target.regions[_index]),
         const Divider(height: 40, color: AppColors.line),
         KoText(
-          '${target.isExample ? '인물·시세·시설 점수·출발 지점은 모두 가상 예시예요.' : '확인한 추천을 읽어 보여 드려요. 시세·시설 점수·출발 지점은 가상 예시예요.'}\n추천 비중: 주거비 ${weights.housing} · 통근 ${weights.commute} · 생활 ${weights.infrastructure}. 실제 집은 계약 전에 주소로 다시 확인해 주세요.',
+          '${target.isExample ? '인물은 가상이에요.' : '확인한 추천을 읽어 보여 드려요.'} ${target.regions.sourceNote}\n추천 비중: 주거비 ${weights.housing} · 통근 ${weights.commute} · 생활 ${weights.infrastructure}. 실제 집은 계약 전에 주소로 다시 확인해 주세요.',
           style: smallMuted,
         ),
       ],
@@ -212,7 +212,7 @@ class _RegionAnalysisState extends State<RegionAnalysis> {
         const Divider(height: 34, color: AppColors.line),
         CommuteSection(key: _commute, target: target, region: region),
         const Divider(height: 44, color: AppColors.line),
-        PriceSection(key: _price, target: target, region: region),
+        PriceSection(key: _price, region: region),
         const Divider(height: 44, color: AppColors.line),
         FacilitySection(key: _facility, target: target, region: region),
         const Divider(height: 44, color: AppColors.line),
