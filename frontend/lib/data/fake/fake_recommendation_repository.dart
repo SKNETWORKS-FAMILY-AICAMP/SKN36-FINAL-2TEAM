@@ -27,6 +27,9 @@ class FakeRecommendationRepository implements RecommendationRepository {
   int _sequence = 0;
 
   @override
+  bool get reportsStages => true;
+
+  @override
   Future<RecommendationResult> recommend(
     RecommendRequest request,
     Weights weights, {

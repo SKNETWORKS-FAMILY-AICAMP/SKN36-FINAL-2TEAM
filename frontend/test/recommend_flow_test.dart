@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:escapehome/data/models/conditions.dart';
 import 'package:escapehome/data/models/life_type.dart';
 import 'package:escapehome/data/models/recommendation.dart';
@@ -355,6 +357,55 @@ void main() {
     expect(chat.isReviewing, isTrue);
     expect(chat.answers.destination, isNotNull);
   });
+
+  testWidgets('가짜 결과에는 세 동만 실제 자료라는 안내가 남는다', (tester) async {
+    await openReview(tester);
+    await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
+    expect(findKo('도곡1동·남현동·신길7동만 실제 자료예요'), findsOneWidget);
+    expect(findKo('시험용 자료로 계산한 결과예요.'), findsNothing);
+  });
+
+  testWidgets('시험용 서버 결과에는 시험용 안내만 보인다', (tester) async {
+    await openReview(
+      tester,
+      repositories: fakeRepositories(recommendation: _FixtureRecommendation()),
+    );
+    await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
+    expect(findKo('시험용 자료로 계산한 결과예요.'), findsOneWidget);
+    expect(findKo('도곡1동·남현동·신길7동만 실제 자료예요'), findsNothing);
+  });
+
+  testWidgets('가짜 추천은 계산 단계를 보여 준다', (tester) async {
+    final held = _HeldRecommendation(reportsStages: true);
+    await openReview(
+      tester,
+      repositories: fakeRepositories(recommendation: held),
+    );
+    await tester.ensureVisible(find.text('이 조건으로 동네 찾기'));
+    await tester.tap(find.text('이 조건으로 동네 찾기'));
+    await tester.pump();
+    expect(find.text('동네 자료 불러오기'), findsOneWidget);
+    expect(find.text('조건에 맞는 동네를 찾고 있어요'), findsNothing);
+    held.done.complete(_sampleResult());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('서버 추천은 단계 체크 없이 찾는 중만 보여 준다', (tester) async {
+    final held = _HeldRecommendation(reportsStages: false);
+    await openReview(
+      tester,
+      repositories: fakeRepositories(recommendation: held),
+    );
+    await tester.ensureVisible(find.text('이 조건으로 동네 찾기'));
+    await tester.tap(find.text('이 조건으로 동네 찾기'));
+    await tester.pump();
+    expect(findKo('조건에 맞는 동네를 찾고 있어요'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
+    expect(find.text('동네 자료 불러오기'), findsNothing);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    held.done.complete(_sampleResult(fixture: true));
+    await tester.pumpAndSettle();
+  });
 }
 
 Future<RecommendChatController> _memberResults(WidgetTester tester) async {
@@ -386,6 +437,9 @@ class _FlakyRecommendation implements RecommendationRepository {
   bool broken = true;
 
   @override
+  bool get reportsStages => true;
+
+  @override
   Future<RecommendationResult> recommend(
     RecommendRequest request,
     Weights weights, {
@@ -393,5 +447,53 @@ class _FlakyRecommendation implements RecommendationRepository {
   }) async {
     if (broken) throw const DataException('요청을 처리하지 못했어요.');
     return _ok.recommend(request, weights, onStage: onStage);
+  }
+}
+
+RecommendationResult _sampleResult({bool fixture = false}) =>
+    RecommendationResult(
+      id: 'sample',
+      ranked: const [
+        RecommendedRegion(
+          itemId: '1162054500',
+          admCode: '1162054500',
+          district: '관악구',
+          name: '청림동',
+          overallRank: 2,
+          totalScore: 72.6,
+        ),
+      ],
+      excluded: const [],
+      unverified: const [],
+      usesFixtureData: fixture,
+    );
+
+class _FixtureRecommendation implements RecommendationRepository {
+  @override
+  bool get reportsStages => false;
+
+  @override
+  Future<RecommendationResult> recommend(
+    RecommendRequest request,
+    Weights weights, {
+    void Function(RecommendStage stage)? onStage,
+  }) async => _sampleResult(fixture: true);
+}
+
+class _HeldRecommendation implements RecommendationRepository {
+  _HeldRecommendation({required this.reportsStages});
+
+  @override
+  final bool reportsStages;
+  final done = Completer<RecommendationResult>();
+
+  @override
+  Future<RecommendationResult> recommend(
+    RecommendRequest request,
+    Weights weights, {
+    void Function(RecommendStage stage)? onStage,
+  }) {
+    if (reportsStages) onStage?.call(RecommendStage.loadRegions);
+    return done.future;
   }
 }

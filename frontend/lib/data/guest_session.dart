@@ -38,7 +38,7 @@ class GuestSession {
   static const keepFor = Duration(hours: 1);
 
   /// 보관하는 모양을 바꾸면 올린다. 다른 번호로 보관된 값은 지우고 새로 시작한다.
-  static const _formatVersion = 2;
+  static const _formatVersion = 3;
 
   final GuestStorage _storage;
   final DateTime Function() _now;
