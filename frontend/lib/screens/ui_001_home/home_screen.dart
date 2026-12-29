@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +6,7 @@ import '../../app/landing_look.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../data/models/conditions.dart';
+import '../../platform/screen_slide.dart';
 import 'home_choice.dart';
 import 'home_hero.dart';
 import 'service_film.dart';
@@ -20,10 +20,13 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _scroll = ScrollController();
+  late final _scroll = _LandingScroll(_onWheel);
   final _choicesKey = GlobalKey();
   late final AppLifecycleListener _lifecycle;
   bool _moving = false;
+
+  static const _moveTime = Duration(milliseconds: 720);
+  static const _moveCurve = Curves.easeInOutCubic;
 
   /// 사용자가 랜딩의 움직임을 멈췄는지.
   bool _isPaused = false;
@@ -64,6 +67,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  bool get _isMobile => MediaQuery.sizeOf(context).width < Breakpoints.mobile;
+
   /// 아래 화면이 시작하는 스크롤 위치.
   double get _choicesTop {
     final box = _choicesKey.currentContext!.findRenderObject()! as RenderBox;
@@ -78,29 +83,39 @@ class _HomeScreenState extends State<HomeScreen> {
     if (MediaQuery.disableAnimationsOf(context)) {
       return _scroll.jumpTo(offset);
     }
+    if (_moving || offset == _scroll.offset) return;
     _moving = true;
-    await _scroll.animateTo(
-      offset,
-      duration: const Duration(milliseconds: 720),
-      curve: Curves.easeInOutCubic,
-    );
+    final box = context.findRenderObject()! as RenderBox;
+    // 좁은 화면은 그릴 것이 적어 끊기지 않고, 아래쪽 메뉴까지 밀리므로 맡기지 않는다.
+    final isSlid =
+        !_isMobile &&
+        await slideScreen(
+          distance: offset - _scroll.offset,
+          headerHeight: box.localToGlobal(Offset.zero).dy,
+          duration: _moveTime,
+          curve: _moveCurve,
+          jump: () => _scroll.jumpTo(offset),
+        );
+    if (!mounted) return;
+    if (!isSlid) {
+      await _scroll.animateTo(offset, duration: _moveTime, curve: _moveCurve);
+    }
     // 트랙패드는 손을 뗀 뒤에도 신호를 보내므로 잠깐 더 막는다.
     await Future<void>.delayed(const Duration(milliseconds: 180));
     _moving = false;
   }
 
-  /// 두 화면 사이에서는 휠 한 번에 한 화면씩 옮긴다. 그 밖에는 평소처럼 스크롤한다.
-  void _onWheel(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent) return;
-    final down = event.scrollDelta.dy > 0;
+  /// 두 화면 사이에서는 휠 한 번에 한 화면씩 옮긴다. 옮기는 중에 더 굴린 휠은 버린다.
+  /// 여기서 처리했으면 true를 주고, 그 밖에는 평소처럼 스크롤하게 둔다.
+  bool _onWheel(double delta) {
+    if (_moving) return true;
+    if (_isMobile || delta == 0) return false;
+    final down = delta > 0;
     final top = _choicesTop;
     final offset = _scroll.offset;
     final between = down ? offset < top - 4 : offset > 4 && offset <= top + 4;
-    if (!_moving && !between) return;
-    // 안쪽에서 먼저 받으면 스크롤 화면이 같은 휠로 또 움직이지 않는다.
-    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
-      if (!_moving) _moveTo(down ? top : 0);
-    });
+    if (between) _moveTo(down ? top : 0);
+    return between;
   }
 
   Future<void> _openFilm() async {
@@ -112,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final look = LandingLook.at(DateTime.now());
-    final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.mobile;
+    final isMobile = _isMobile;
     final canMove =
         !_isPaused &&
         !_isHidden &&
@@ -120,10 +135,11 @@ class _HomeScreenState extends State<HomeScreen> {
         !MediaQuery.disableAnimationsOf(context);
     final chat = AppScope.of(context).recommendChat;
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        controller: _scroll,
-        child: Listener(
-          onPointerSignal: isMobile ? null : _onWheel,
+      // 스크롤 막대가 나타났다 사라지는 동안 웹은 화면 전체를 다시 그려 끊긴다.
+      builder: (context, constraints) => ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: SingleChildScrollView(
+          controller: _scroll,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -156,5 +172,42 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+}
+
+/// 휠을 [onWheel]에 먼저 물어보는 스크롤. 스크롤이 저절로 움직이는 동안에는 안쪽
+/// 화면이 휠을 받지 못해서, 이어 굴린 휠이 움직임을 끊지 않게 하려면 여기서 받아야 한다.
+class _LandingScroll extends ScrollController {
+  _LandingScroll(this.onWheel);
+
+  /// 휠을 처리했으면 true. 그러면 평소의 스크롤을 하지 않는다.
+  final bool Function(double delta) onWheel;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _LandingPosition(
+    onWheel: onWheel,
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+  );
+}
+
+class _LandingPosition extends ScrollPositionWithSingleContext {
+  _LandingPosition({
+    required this.onWheel,
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+
+  final bool Function(double delta) onWheel;
+
+  @override
+  void pointerScroll(double delta) {
+    if (!onWheel(delta)) super.pointerScroll(delta);
   }
 }
