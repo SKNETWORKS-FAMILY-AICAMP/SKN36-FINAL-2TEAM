@@ -24,7 +24,7 @@ from .integrations.kakao_local import KakaoLocalClient
 from .integrations.lifestyle_ai import LifestyleAIClient
 
 from .modules.account.rate_limit import LoginRateLimiter
-
+from .modules.recommendations.runtime import load_development_profile
 
 def create_app(
     settings: Settings | None = None,
@@ -33,6 +33,7 @@ def create_app(
 ) -> FastAPI:
 
     settings = settings or Settings.from_env()
+    development_profile = load_development_profile(settings)
 
     db_engine = (
         engine
@@ -134,6 +135,7 @@ def create_app(
 
     # 애플리케이션 설정
     app.state.settings = settings
+    app.state.recommendation_development_profile = development_profile
 
     # 데이터베이스 세션 팩토리
     app.state.session_factory = sessionmaker(

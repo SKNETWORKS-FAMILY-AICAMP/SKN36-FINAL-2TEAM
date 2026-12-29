@@ -56,7 +56,10 @@ class Settings:
     )
 
     model_timeout_seconds: float = 15.0
-
+    app_env: str = ""
+    recommendation_job_mode: str = "FIXTURE"
+    recommendation_development_config: str = field(default="", repr=False)
+    recommendation_evaluation_endpoint: str = field(default="", repr=False)
     @property
     def consent_version(self) -> str:
         return f"{self.terms_version}+{self.privacy_version}"
@@ -85,6 +88,18 @@ class Settings:
             raise ValueError(
                 "MODEL_TIMEOUT_SECONDS must be positive"
             )
+        if self.recommendation_job_mode not in {"FIXTURE", "DEVELOPMENT"}:
+            raise ValueError("Invalid RECOMMENDATION_JOB_MODE")
+
+        if self.recommendation_job_mode == "DEVELOPMENT":
+            if self.app_env != "development":
+                raise ValueError("Development recommendation requires APP_ENV=development")
+            if not all((
+                self.recommendation_development_config.strip(),
+                self.recommendation_evaluation_endpoint.strip(),
+                self.model_service_token.strip(),
+            )):
+                raise ValueError("Development recommendation configuration is incomplete")
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -142,5 +157,15 @@ class Settings:
             lifestyle_weight_endpoint=environ.get(
                 "LIFESTYLE_WEIGHT_ENDPOINT",
                 "",
+            ).strip(),
+            app_env=environ.get("APP_ENV", "").strip().lower(),
+            recommendation_job_mode=environ.get(
+                "RECOMMENDATION_JOB_MODE", "FIXTURE"
+            ).strip().upper(),
+            recommendation_development_config=environ.get(
+                "RECOMMENDATION_DEVELOPMENT_CONFIG", ""
+            ).strip(),
+            recommendation_evaluation_endpoint=environ.get(
+                "RECOMMENDATION_EVALUATION_ENDPOINT", ""
             ).strip(),
         )
