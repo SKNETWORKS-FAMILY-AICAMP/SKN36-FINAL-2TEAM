@@ -8,36 +8,35 @@ import '../../widgets/card_frame.dart';
 import '../../widgets/formatters.dart';
 import '../../widgets/ko_text.dart';
 import '../../widgets/more_section.dart';
-import 'analysis_target.dart';
 
 /// 보증금과 월세가 어느 금액대에 많은지. 전세는 따로 펼쳐 본다.
 class PriceSection extends StatelessWidget {
-  const PriceSection({super.key, required this.target, required this.region});
-  final AnalysisTarget target;
+  const PriceSection({super.key, required this.region});
   final RecommendedRegion region;
 
   @override
   Widget build(BuildContext context) {
     final detail = region.detail!;
+    final valueName = detail.isFictional ? '예시 대표값' : '가운데 값';
     final cards = [
       _PriceCard(
         key: ValueKey('deposit-${region.itemId}'),
         title: '${region.name}의 보증금은 어떤가요?',
         value: detail.depositWon,
-        unit: '예시 대표값',
+        unit: valueName,
         axis: '보증금',
         bins: detail.depositBins,
-        scale: _scale((detail) => detail.depositBins),
+        scale: _scale(detail.depositBins),
         detail: detail,
       ),
       _PriceCard(
         key: ValueKey('rent-${region.itemId}'),
         title: '${region.name}의 월세는 어떤가요?',
         value: detail.rentWon,
-        unit: '예시 대표값 / 월',
+        unit: '$valueName / 월',
         axis: '한 달 월세',
         bins: detail.rentBins,
-        scale: _scale((detail) => detail.rentBins),
+        scale: _scale(detail.rentBins),
         detail: detail,
       ),
     ];
@@ -63,7 +62,16 @@ class PriceSection extends StatelessWidget {
           title: '전세 금액 분포 보기',
           children: [
             KoText(
-              '신규 전세 계약의 가상 자료예요. 전세 보증금 그대로이며 월세로 바꾸어 계산하지 않아요.\n동 안의 전세 거래가 ${detail.leaseLocalTrades}건이라 주변 동네까지 넓혀 본 값이에요.',
+              [
+                detail.isFictional
+                    ? '신규 전세 계약의 가상 자료예요.'
+                    : '신규 전세 ${detail.leaseLocalTrades}건 · 2025년 11월~2026년 10월.',
+                '전세 보증금 그대로이며 월세로 바꾸어 계산하지 않아요.',
+                if (detail.isFictional)
+                  '\n동 안의 전세 거래가 ${detail.leaseLocalTrades}건이라 주변 동네까지 넓혀 본 값이에요.'
+                else if (detail.leaseLocalTrades < 30)
+                  '\n거래가 적어서 참고로만 봐 주세요.',
+              ].join(' ').replaceAll(' \n', '\n'),
               style: smallMuted,
             ),
             const SizedBox(height: 8),
@@ -75,13 +83,9 @@ class PriceSection extends StatelessWidget {
     );
   }
 
-  /// 세 동을 비교하기 쉽도록 같은 눈금을 쓴다.
-  int _scale(List<PriceBin> Function(RegionDetail detail) bins) => [
-    1,
-    for (final other in target.regions)
-      if (other.detail case final detail?)
-        for (final bin in bins(detail)) bin.count,
-  ].reduce(math.max);
+  /// 거래 수가 동마다 크게 달라서(수십 건~수백 건) 눈금을 동마다 맞춘다.
+  int _scale(List<PriceBin> bins) =>
+      [1, for (final bin in bins) bin.count].reduce(math.max);
 }
 
 class _PriceCard extends StatefulWidget {
@@ -122,7 +126,7 @@ class _PriceCardState extends State<_PriceCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const CardLabel('주거비 · 신규 월세 계약의 가상 분포'),
+        CardLabel('주거비 · 신규 월세 계약의 ${detail.isFictional ? '가상' : '실제'} 분포'),
         const SizedBox(height: 4),
         CardTitle(widget.title),
         const SizedBox(height: 8),
@@ -153,7 +157,7 @@ class _PriceCardState extends State<_PriceCard> {
           ),
           const SizedBox(height: 8),
           KoText(
-            '가로: ${widget.axis}(만 원) · 세로: 거래 수(건)\n세 동을 비교하기 쉽도록 같은 눈금을 사용해요.',
+            '가로: ${widget.axis}(만 원) · 세로: 거래 수(건)\n거래 수가 동마다 달라서 세로 눈금도 동마다 달라요.',
             style: smallMuted,
           ),
           const SizedBox(height: 10),
@@ -177,7 +181,7 @@ class _PriceCardState extends State<_PriceCard> {
         ],
         const SizedBox(height: 10),
         KoText(
-          '예시 기간 2026년 7~12월 · 신규 월세 계약 $total건\n전세 금액을 월세로 바꾼 자료가 아니에요.',
+          '${detail.isFictional ? '예시 기간 2026년 7~12월' : '2025년 11월~2026년 10월'} · 신규 월세 계약 $total건\n전세 금액을 월세로 바꾼 자료가 아니에요.',
           style: smallMuted,
         ),
         if (detail.isWidened)

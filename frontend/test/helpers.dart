@@ -28,6 +28,7 @@ AppRepositories fakeRepositories({
   ChatRepository? chat,
   PlanRepository? plan,
   RecommendationRepository? recommendation,
+  ProfileRepository? profile,
 }) {
   final auth = FakeAuthRepository();
   final assistant = FakeAssistantData();
@@ -41,7 +42,7 @@ AppRepositories fakeRepositories({
     places: const FakePlaceRepository(),
     plan: plan ?? FakePlanRepository(),
     policies: FakePolicyRepository(assistant),
-    profile: FakeProfileRepository(),
+    profile: profile ?? FakeProfileRepository(),
     recommendation:
         recommendation ??
         FakeRecommendationRepository(
@@ -191,6 +192,6 @@ Future<void> signIn(WidgetTester tester, {bool asNewcomer = true}) async {
     }
     await tapVisible(tester, find.text('동의하고 가입 끝내기'));
   }
-  final keep = find.text('이 조건을 옮기기');
+  final keep = find.text('동의하고 옮기기');
   if (keep.evaluate().isNotEmpty) await tapVisible(tester, keep);
 }

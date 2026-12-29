@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/app_scope.dart';
 import '../../app/theme.dart';
 import '../../data/models/recommendation.dart';
 import '../../widgets/app_dialog.dart';
@@ -55,14 +54,17 @@ class _ReportButton extends StatelessWidget {
   final RecommendChatController chat;
 
   Future<void> _open(BuildContext context) async {
-    final wasMember = AppScope.of(context).auth.isMember;
     if (!await ensureMember(context, const MemberOnly.report())) return;
     if (!context.mounted) return;
-    final item = chat.recentsInOrder
+    final kept = chat.recentsInOrder
         .where((item) => item.id == chat.result?.id)
         .firstOrNull;
-    if (item != null) return showReport(context, AnalysisTarget.mine(item));
-    if (wasMember) showNotice(context, '보고서를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    // 계정에 옮기지 않은 추천도 지금 보는 결과로 보고서를 만든다.
+    final item = kept ?? chat.current;
+    if (item == null) {
+      return showNotice(context, '보고서를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    }
+    return showReport(context, AnalysisTarget.mine(item, isKept: kept != null));
   }
 
   @override
@@ -92,7 +94,7 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CardFrame(
-    label: '가상 자료로 추천을 준비해요',
+    label: '예시 자료로 추천을 준비해요',
     title: chat.loadingReason ?? '조건에 맞춰 살펴보고 있어요',
     children: [
       for (final item in RecommendStage.values)
@@ -143,7 +145,7 @@ class _Results extends StatelessWidget {
     final answers = chat.answers;
     final weights = answers.weights;
     return CardFrame(
-      label: '서울 동네 비교 · 모든 숫자는 가상 값이에요',
+      label: '서울 동네 비교 · 도곡1동·남현동·신길7동만 실제 자료예요',
       title: '내 조건으로 살펴본 동네',
       children: [
         if (answers.districts.isNotEmpty && regions.isNotEmpty)
@@ -194,7 +196,8 @@ class _Results extends StatelessWidget {
           [
             '현재 비중 · 주거비 ${weights.housing} / 통근 ${weights.commute} / 생활 ${weights.infrastructure}',
             if (weights.infrastructure > 0) '생활 세부 · ${lifeLevelNote(answers)}',
-            if (chat.isMember) '보증금·월세는 신규 월세 계약의 가상 대표값이에요. 실제 매물이 아니에요.',
+            if (chat.isMember)
+              '보증금·월세는 신규 월세 계약의 가운데 값이에요. 실제 매물이 아니에요. ${regions.sourceNote}',
           ].join('\n'),
           style: smallMuted,
         ),
@@ -390,7 +393,10 @@ class _Excluded extends StatelessWidget {
     final count = chat.excludedRegions.length;
     if (chat.isMember && count == 0) {
       if (chat.result!.ranked.isEmpty) return const SizedBox.shrink();
-      return KoText('살펴본 동이 모두 희망 통근 $limit분 안에 들어와요.', style: smallMuted);
+      return _NoticeLine(
+        text: '살펴본 동이 모두 희망 통근 $limit분 안에 들어와요.',
+        actions: {'지도로 보기': () => showExcludedRegions(context, chat)},
+      );
     }
     return _NoticeLine(
       text: chat.isMember
@@ -398,33 +404,10 @@ class _Excluded extends StatelessWidget {
           : '희망 통근 $limit분 안에 드는 동네만 보여 드려요.',
       actions: {
         '희망 시간 바꾸기': chat.startEditing,
-        if (chat.isMember) '뺀 동 보기': () => _showExcluded(context, chat),
+        if (chat.isMember) '뺀 동 보기': () => showExcludedRegions(context, chat),
       },
     );
   }
-}
-
-Future<void> _showExcluded(BuildContext context, RecommendChatController chat) {
-  final limit = chat.answers.commuteMinutes!;
-  final wider = chat.widerCommute;
-  return showAppDialog<void>(
-    context,
-    title: '희망 통근을 넘어 뺀 동',
-    maxWidth: 860,
-    children: [
-      KoText(
-        '평균 통근시간이 희망한 $limit분보다 긴 ${chat.excludedRegions.length}개 동이에요. 순위에는 넣지 않았어요.',
-        style: dialogText,
-      ),
-      if (wider != null)
-        KoText(
-          '희망 시간을 ${wider.$1}분으로 늘리면 ${wider.$2}곳이 더 나와요.',
-          style: smallMuted,
-        ),
-      const SizedBox(height: 10),
-      ExcludedRegions(chat: chat),
-    ],
-  );
 }
 
 Future<void> _showUnverified(

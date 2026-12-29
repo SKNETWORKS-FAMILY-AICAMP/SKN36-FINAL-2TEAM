@@ -53,7 +53,7 @@ class RegionCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                inArea ? '고른 지역 $rank위' : '$rank위',
+                chat.rankText(rank),
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppColors.green,
@@ -126,12 +126,13 @@ class RegionCard extends StatelessWidget {
       if (request.depositMaxWon != null) '보증금',
       if (request.rentMaxWon != null) '월세',
     ];
+    final kind = detail.isFictional ? '예시' : '대표';
     return [
       const SizedBox(height: 8),
       ScoreBars(scores: detail.scores),
       const SizedBox(height: 12),
       KoText(
-        '예시 보증금 ${formatManwon(detail.depositWon)}\n예시 월세 ${formatManwon(detail.rentWon)}',
+        '$kind 보증금 ${formatManwon(detail.depositWon)}\n$kind 월세 ${formatManwon(detail.rentWon)}',
         style: const TextStyle(height: 1.6, fontWeight: FontWeight.w700),
       ),
       if (over.isNotEmpty)

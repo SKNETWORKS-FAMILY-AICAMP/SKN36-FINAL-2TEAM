@@ -19,6 +19,7 @@ Future<void> showReport(BuildContext context, AnalysisTarget target) {
     title: '종합 분석 보고서',
     page: _ReportPage(report),
     html: () => report.html,
+    notice: target.reportNotice,
     actions: (dialog) => [
       if (!target.isExample)
         OutlinedButton(
@@ -131,7 +132,7 @@ class _ReportPage extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 16),
-      for (final note in Report.notes)
+      for (final note in report.notes)
         KoText(note, style: _small.copyWith(fontSize: 10.5)),
     ],
   );

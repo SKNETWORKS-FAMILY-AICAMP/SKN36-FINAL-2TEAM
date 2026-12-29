@@ -8,7 +8,7 @@ import '../../widgets/card_frame.dart';
 import '../../widgets/input_fields.dart';
 import 'recommend_chat_controller.dart';
 
-/// 확인 카드의 독립 예산(UI-005·006). 모두 선택이며 빈칸과 0을 구분한다.
+/// 확인 카드의 독립 예산(UI-005·006). 실수령액과 저축할 돈만 꼭 받고, 빈칸과 0을 구분한다.
 class ReviewFinance extends StatelessWidget {
   const ReviewFinance({super.key, required this.chat});
   final RecommendChatController chat;
@@ -33,6 +33,11 @@ class ReviewFinance extends StatelessWidget {
                 helper: key == FinanceKey.initialExtra
                     ? '이사·중개·가구 비용 합계예요. 100만 원은 예시라 고치거나 지울 수 있어요.'
                     : null,
+                emptyError: switch (key) {
+                  FinanceKey.income => '꼭 필요해요. 금액을 적어 주세요.',
+                  FinanceKey.savingGoal => '꼭 필요해요. 저축하지 않으면 0을 적어 주세요.',
+                  _ => null,
+                },
               ),
           ],
         ),

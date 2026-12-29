@@ -27,6 +27,7 @@ class ReviewCard extends StatefulWidget {
 class ReviewCardState extends State<ReviewCard> {
   final _form = GlobalKey<FormState>();
   final _conditionsKey = GlobalKey();
+  final _financeKey = GlobalKey();
   final _lifeKey = GlobalKey();
   final _moreFields = ExpansibleController();
   final _lifeTune = ExpansibleController();
@@ -48,8 +49,7 @@ class ReviewCardState extends State<ReviewCard> {
       return;
     }
     setState(() => _problem = problem?.message ?? '표시된 칸을 고치거나 비워 주세요.');
-    final inLife = problem == ReviewProblem.lifeAllOff;
-    if (inLife) _lifeTune.expand();
+    if (problem == ReviewProblem.lifeAllOff) _lifeTune.expand();
     if (const [
       ReviewProblem.depositRange,
       ReviewProblem.sizeRange,
@@ -57,8 +57,13 @@ class ReviewCardState extends State<ReviewCard> {
     ].contains(problem)) {
       _moreFields.expand();
     }
+    final part = switch (problem) {
+      ReviewProblem.lifeAllOff => _lifeKey,
+      ReviewProblem.income || ReviewProblem.savingGoal => _financeKey,
+      _ => _conditionsKey,
+    };
     Scrollable.ensureVisible(
-      (inLife ? _lifeKey : _conditionsKey).currentContext!,
+      part.currentContext!,
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 250),
@@ -99,10 +104,10 @@ class ReviewCardState extends State<ReviewCard> {
             ],
           ),
           ReviewPart(
+            key: _financeKey,
             number: 2,
             title: '내 독립 예산',
-            optional: true,
-            description: '비워 두어도 추천받을 수 있어요. 생활비는 독립한 뒤에 들 관리비·공과금·식비·교통비를 어림잡아 더하고, 월세와 저축은 빼 주세요.',
+            description: '월 실수령액과 매달 저축할 돈은 꼭 필요해요. 저축하지 않으면 0을 적어 주세요. 나머지는 비워 두어도 돼요.\n생활비는 독립한 뒤에 들 관리비·공과금·식비·교통비를 어림잡아 더하고, 월세와 저축은 빼 주세요.',
             children: [ReviewFinance(chat: chat)],
           ),
           ReviewPart(
@@ -159,14 +164,12 @@ class ReviewPart extends StatelessWidget {
     required this.title,
     required this.description,
     required this.children,
-    this.optional = false,
   });
 
   final int number;
   final String title;
   final String description;
   final List<Widget> children;
-  final bool optional;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -193,7 +196,7 @@ class ReviewPart extends StatelessWidget {
               child: Semantics(
                 header: true,
                 child: KoText(
-                  optional ? '$title (선택)' : title,
+                  title,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,

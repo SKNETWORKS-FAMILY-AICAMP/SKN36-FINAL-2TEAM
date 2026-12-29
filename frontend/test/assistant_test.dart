@@ -1,5 +1,6 @@
 import 'package:escapehome/app/app_scope.dart';
 import 'package:escapehome/data/fake/fake_assistant_data.dart';
+import 'package:escapehome/data/fake/fake_member_repositories.dart';
 import 'package:escapehome/data/fake/fake_policy_repository.dart';
 import 'package:escapehome/data/models/contract.dart';
 import 'package:escapehome/data/models/policy.dart';
@@ -8,6 +9,7 @@ import 'package:escapehome/screens/ui_033_assistant/assistant_controller.dart';
 import 'package:escapehome/screens/ui_033_assistant/contract_flow.dart';
 import 'package:escapehome/screens/ui_033_assistant/visit_card.dart';
 import 'package:escapehome/screens/ui_041_chat/recommend_chat_controller.dart';
+import 'package:escapehome/widgets/formatters.dart';
 import 'package:escapehome/widgets/private_input.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -232,18 +234,45 @@ void main() {
       location: '/chat/assistant?topic=policy',
     );
     expect(assistant.task, HelpTask.policy);
+    // 비회원도 목록과 공식 사이트 안내는 보고, 내 답과 견주려면 로그인한다.
+    expect(find.text('공식 사이트 안내'), findsWidgets);
     await tapVisible(tester, find.text('해당하는지 확인하기').first);
+    expect(findKo('해당하는지 확인하려면 로그인해 주세요'), findsOneWidget);
+    expect(assistant.policy.selected, isNull);
+    await signIn(tester);
+    expect(assistant.policy.selected, isNotNull);
     await tapVisible(tester, find.text('확인 결과 보기'));
     expect(findKo('지원 여부는 신청을 받은 기관이'), findsOneWidget);
-    // 비회원의 답은 저장하지 않는다.
-    final save = find.widgetWithText(TextButton, '저장하기');
-    expect(tester.widget<TextButton>(save).onPressed, isNull);
+    await tapVisible(tester, find.widgetWithText(TextButton, '저장하기'));
+    expect(findKo('1년이 지나면 그대로인지 다시 물어요'), findsOneWidget);
+    await tapVisible(tester, find.text('동의하고 저장하기'));
+    expect(findKo('확인한 날짜 ${formatDate(DateTime.now())}'), findsOneWidget);
     await tapVisible(tester, find.text('필요한 서류 보기'));
     expect(findKo('모두 내는 서류'), findsOneWidget);
     await tapVisible(tester, find.byType(CheckboxListTile).first);
     expect(findKo('중 1가지 준비했어요'), findsOneWidget);
     await tapVisible(tester, find.text('체크리스트 PDF 저장 · 출력'));
     expect(find.text('신청 준비 체크리스트'), findsWidgets);
+  });
+
+  testWidgets('저장한 지 1년이 지난 답은 그대로인지 다시 묻는다', (tester) async {
+    var today = DateTime.now().subtract(const Duration(days: 400));
+    final profile = FakeProfileRepository(now: () => today);
+    await profile.savePolicyInfo({'marital': 'SINGLE'});
+    today = DateTime.now();
+    await pumpApp(
+      tester,
+      location: '/chat/assistant?topic=policy',
+      repositories: fakeRepositories(profile: profile),
+    );
+    final policy = assistantOf(tester).policy;
+    await tapVisible(tester, find.text('해당하는지 확인하기').first);
+    await signIn(tester, asNewcomer: false);
+    expect(findKo('저장한 답이 지금도 그대로인가요?'), findsOneWidget);
+    await tapVisible(tester, find.text('그대로예요'));
+    expect(findKo('저장한 답이 지금도 그대로인가요?'), findsNothing);
+    expect(policy.info!.answers, {'marital': 'SINGLE'});
+    expect(policy.isInfoOld, isFalse);
   });
 
   testWidgets('관심 정책은 로그인한 뒤에 저장한다', (tester) async {

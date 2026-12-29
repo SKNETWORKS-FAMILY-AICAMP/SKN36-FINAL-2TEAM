@@ -1,7 +1,7 @@
-import 'dart:math';
-
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'snow_flake.dart';
 
 /// [isRunning]인 동안만 흐르는 시간(초). 멈추면 그 자리에 선다.
 abstract class _ClockState<T extends StatefulWidget> extends State<T>
@@ -59,7 +59,7 @@ class Snowfall extends StatefulWidget {
 }
 
 class _SnowfallState extends _ClockState<Snowfall> {
-  late List<_Flake> _flakes = _Flake.make(widget.count);
+  late List<Flake> _flakes = Flake.make(widget.count);
 
   @override
   bool get isRunning => widget.isRunning;
@@ -67,7 +67,7 @@ class _SnowfallState extends _ClockState<Snowfall> {
   @override
   void didUpdateWidget(Snowfall oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.count != oldWidget.count) _flakes = _Flake.make(widget.count);
+    if (widget.count != oldWidget.count) _flakes = Flake.make(widget.count);
   }
 
   @override
@@ -81,59 +81,11 @@ class _SnowfallState extends _ClockState<Snowfall> {
   );
 }
 
-/// 눈송이 하나. 자리와 속도는 화면 크기에 대한 비율이다.
-class _Flake {
-  const _Flake({
-    required this.x,
-    required this.y,
-    required this.radius,
-    required this.speed,
-    required this.phase,
-    required this.isCrystal,
-  });
-
-  final double x;
-  final double y;
-  final double radius;
-  final double speed;
-  final double phase;
-  final bool isCrystal;
-
-  static List<_Flake> make(int count) {
-    // 화면을 다시 그려도 눈송이가 튀지 않게 늘 같은 자리에서 시작한다.
-    final random = Random(1);
-    return [
-      for (var i = 0; i < count; i++)
-        _Flake(
-          x: random.nextDouble(),
-          y: random.nextDouble(),
-          radius: i % 9 == 0
-              ? 4.6 + random.nextDouble() * 2.4
-              : 1.3 + random.nextDouble() * 2.6,
-          speed: 0.045 + random.nextDouble() * 0.06,
-          phase: random.nextDouble() * 7,
-          isCrystal: i % 18 == 0,
-        ),
-    ];
-  }
-
-  Offset at(double time, Size size) {
-    const span = 1.05;
-    final fallen = y + speed * time;
-    // 바닥에 닿으면 다른 자리의 하늘에서 다시 내린다.
-    final sway = sin(time * 0.7 + phase) * 0.009;
-    return Offset(
-      ((x + (fallen ~/ span) * 0.37) % 1 + sway) * size.width,
-      (fallen % span - 0.03) * size.height,
-    );
-  }
-}
-
 class _SnowPainter extends CustomPainter {
   const _SnowPainter(this.flakes, this.clock, this.color)
     : super(repaint: clock);
 
-  final List<_Flake> flakes;
+  final List<Flake> flakes;
   final ValueNotifier<double> clock;
   final Color color;
 
@@ -164,20 +116,10 @@ class _SnowPainter extends CustomPainter {
 
   static Path _makeCrystal() {
     final path = Path();
-    for (var i = 0; i < 6; i++) {
-      final turn = i * pi / 3;
-      Offset spot(double x, double y) =>
-          Offset(x * cos(turn) - y * sin(turn), x * sin(turn) + y * cos(turn));
-      final branch = spot(4, 0);
-      for (final end in [spot(6.4, 2.6), spot(6.4, -2.6)]) {
-        path
-          ..moveTo(branch.dx, branch.dy)
-          ..lineTo(end.dx, end.dy);
-      }
-      final tip = spot(7, 0);
+    for (final (from, to) in Flake.crystalLines) {
       path
-        ..moveTo(0, 0)
-        ..lineTo(tip.dx, tip.dy);
+        ..moveTo(from.dx, from.dy)
+        ..lineTo(to.dx, to.dy);
     }
     return path;
   }
@@ -192,7 +134,10 @@ class Floating extends StatefulWidget {
   const Floating({
     super.key,
     required this.isRunning,
-    required this.delay,
+    this.delay = 0,
+    this.height = 7,
+    this.isVisible = true,
+    this.hiddenDrop = 0,
     required this.child,
   });
 
@@ -200,6 +145,15 @@ class Floating extends StatefulWidget {
 
   /// 여러 개가 한꺼번에 움직이지 않게 어긋나는 시간(초).
   final double delay;
+
+  /// 떠오르는 높이.
+  final double height;
+
+  /// false면 자리는 그대로 두고 서서히 감춘다.
+  final bool isVisible;
+
+  /// 감출 때 아래로 내려가는 거리. 자식 높이에 대한 비율이다.
+  final double hiddenDrop;
   final Widget child;
 
   @override
@@ -208,7 +162,7 @@ class Floating extends StatefulWidget {
 
 class _FloatingState extends _ClockState<Floating> {
   static const _seconds = 6;
-  static const _height = 7.0;
+  static const _fade = Duration(milliseconds: 400);
 
   @override
   bool get isRunning => widget.isRunning;
@@ -220,10 +174,18 @@ class _FloatingState extends _ClockState<Floating> {
       final turn = (time + widget.delay) / _seconds % 1;
       final up = Curves.easeInOut.transform(1 - (turn * 2 - 1).abs());
       return Transform.translate(
-        offset: Offset(0, -_height * up),
+        offset: Offset(0, -widget.height * up),
         child: child,
       );
     },
-    child: widget.child,
+    child: AnimatedSlide(
+      offset: Offset(0, widget.isVisible ? 0 : widget.hiddenDrop),
+      duration: _fade,
+      child: AnimatedOpacity(
+        opacity: widget.isVisible ? 1 : 0,
+        duration: _fade,
+        child: widget.child,
+      ),
+    ),
   );
 }

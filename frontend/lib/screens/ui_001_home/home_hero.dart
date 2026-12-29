@@ -5,11 +5,10 @@ import 'package:video_player/video_player.dart';
 
 import '../../app/landing_look.dart';
 import '../../app/theme.dart';
-import '../../widgets/app_dialog.dart';
+import '../../platform/landing_motion.dart';
 import '../../widgets/ko_text.dart';
 import 'landing_film.dart';
 import 'landing_marks.dart';
-import 'landing_motion.dart';
 
 /// 랜딩 위 화면: 집 앞에서 인사하는 단지와 한지, 서비스 한 줄 소개.
 class HomeHero extends StatefulWidget {
@@ -21,6 +20,7 @@ class HomeHero extends StatefulWidget {
     required this.isPaused,
     required this.onPause,
     required this.onStart,
+    required this.onFilm,
   });
 
   final LandingLook look;
@@ -33,6 +33,7 @@ class HomeHero extends StatefulWidget {
   final bool isPaused;
   final VoidCallback onPause;
   final VoidCallback onStart;
+  final VoidCallback onFilm;
 
   @override
   State<HomeHero> createState() => _HomeHeroState();
@@ -116,8 +117,8 @@ class _HomeHeroState extends State<HomeHero> {
                   color: look.snow,
                 ),
               ),
-              _greeting(frame),
               ..._bubbles(width, isMobile),
+              _greeting(frame),
               Positioned(
                 left: isMobile ? 20 : max(44, (width - 1510) / 2),
                 top: isMobile ? 30 : 0,
@@ -129,6 +130,7 @@ class _HomeHeroState extends State<HomeHero> {
                   child: _Copy(
                     look: look,
                     onStart: widget.onStart,
+                    onFilm: widget.onFilm,
                     width: width,
                   ),
                 ),
@@ -181,14 +183,12 @@ class _HomeHeroState extends State<HomeHero> {
       child: IgnorePointer(
         child: FractionalTranslation(
           translation: const Offset(-0.5, -0.5),
-          child: AnimatedSlide(
-            offset: Offset(0, isShown ? 0 : 0.18),
-            duration: const Duration(milliseconds: 350),
-            child: AnimatedOpacity(
-              opacity: isShown ? 1 : 0,
-              duration: const Duration(milliseconds: 350),
-              child: GreetingBubble(scale: max(scale * 1.05, 15 / 31)),
-            ),
+          child: Floating(
+            isRunning: widget.isMoving,
+            height: 0,
+            isVisible: isShown,
+            hiddenDrop: 0.18,
+            child: GreetingBubble(scale: max(scale * 1.05, 15 / 31)),
           ),
         ),
       ),
@@ -211,27 +211,30 @@ class _HomeHeroState extends State<HomeHero> {
       double? right,
       required double top,
       double delay = 0,
+      bool isVisible = true,
       required Widget child,
     }) => Positioned(
       left: left == null ? null : art.left + art.width * left,
       right: right == null ? null : width - art.right + art.width * right,
       top: art.top + art.height * top,
-      child: Floating(isRunning: widget.isMoving, delay: delay, child: child),
+      child: Floating(
+        isRunning: widget.isMoving,
+        delay: delay,
+        isVisible: isVisible,
+        child: child,
+      ),
     );
     return [
       at(
         left: isMobile ? 0 : -0.05,
         top: isMobile ? 0.18 : 0.11,
         // 휴대폰에서는 단지가 날아가는 길과 겹쳐서 그동안 숨긴다.
-        child: AnimatedOpacity(
-          opacity: isMobile && _film.isFlying ? 0 : 1,
-          duration: const Duration(milliseconds: 400),
-          child: SpeechBubble(
-            icon: Icons.location_on,
-            text: '동네 3곳 비교',
-            size: size,
-            tailOnRight: true,
-          ),
+        isVisible: !(isMobile && _film.isFlying),
+        child: SpeechBubble(
+          icon: Icons.location_on,
+          text: '동네 3곳 비교',
+          size: size,
+          tailOnRight: true,
         ),
       ),
       at(
@@ -331,9 +334,15 @@ class _AreaClipper extends CustomClipper<Rect> {
 }
 
 class _Copy extends StatelessWidget {
-  const _Copy({required this.look, required this.onStart, required this.width});
+  const _Copy({
+    required this.look,
+    required this.onStart,
+    required this.onFilm,
+    required this.width,
+  });
   final LandingLook look;
   final VoidCallback onStart;
+  final VoidCallback onFilm;
   final double width;
 
   @override
@@ -386,11 +395,7 @@ class _Copy extends StatelessWidget {
               style: _large(isMobile),
             ),
             OutlinedButton.icon(
-              onPressed: () => showInfoDialog(
-                context,
-                title: '서비스 영상',
-                message: '영상은 준비 중이에요. 화면이 다 만들어지면 이 자리에서 볼 수 있어요.',
-              ),
+              onPressed: onFilm,
               icon: const Icon(Icons.play_arrow_rounded, size: 22),
               label: const Text('서비스 영상 보기'),
               style: _large(isMobile).merge(landingOutlined(look)),

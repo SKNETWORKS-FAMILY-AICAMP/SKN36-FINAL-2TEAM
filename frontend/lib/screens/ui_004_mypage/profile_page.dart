@@ -337,8 +337,8 @@ class _PolicyInfoState extends State<_PolicyInfo> {
 
   @override
   Widget build(BuildContext context) {
-    final info = widget.flow.info;
-    if (info == null) {
+    final saved = widget.flow.info;
+    if (saved == null) {
       return const HelpBox(
         children: [
           KoText('저장한 정책 추가 정보가 없어요.', style: helpStrong),
@@ -349,6 +349,7 @@ class _PolicyInfoState extends State<_PolicyInfo> {
         ],
       );
     }
+    final info = saved.answers;
     final draft = _draft;
     final choices = _choices(draft ?? info);
     return Column(
@@ -366,6 +367,11 @@ class _PolicyInfoState extends State<_PolicyInfo> {
               () => value == null ? draft.remove(key) : draft[key] = value,
             ),
           ),
+        const SizedBox(height: 8),
+        KoText(
+          '확인한 날짜 ${formatDate(saved.checkedOn)} · 1년이 지나면 그대로인지 다시 물어요. 내가 지우거나 탈퇴하면 지워져요.',
+          style: smallMuted,
+        ),
         const SizedBox(height: 14),
         Wrap(
           spacing: 8,

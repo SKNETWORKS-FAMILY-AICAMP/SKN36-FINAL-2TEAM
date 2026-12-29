@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:escapehome/data/guest_session.dart';
 import 'package:escapehome/data/models/conditions.dart';
+import 'package:escapehome/data/models/finance.dart';
 import 'package:escapehome/data/models/life_type.dart';
 import 'package:escapehome/data/models/recommendation.dart';
 import 'package:escapehome/data/repositories.dart';
@@ -136,6 +137,33 @@ void main() {
       await chat.submitReview();
       expect(storage.text, isNull);
     });
+  });
+
+  test('가입할 때 수입·생활비·저축은 옮기고 모은 돈·비상금은 옮기지 않는다', () async {
+    final guest = session();
+    addTearDown(guest.dispose);
+    final repositories = fakeRepositories();
+    final chat = RecommendChatController(repositories, guest);
+    await talkThrough(chat);
+    chat.setFinance(
+      chat.answers.finance
+          .withValue(FinanceKey.savings, 15000000)
+          .withValue(FinanceKey.reserve, 1000000),
+    );
+    await chat.submitReview();
+    await repositories.auth.completeSignUp();
+    await chat.onSignedIn(keepsConditions: true);
+    for (final finance in [
+      chat.answers.finance,
+      (await repositories.records.recents()).single.answers.finance,
+    ]) {
+      expect(finance[FinanceKey.income], 2500000);
+      expect(finance[FinanceKey.expenses], 800000);
+      expect(finance[FinanceKey.savingGoal], 500000);
+      expect(finance[FinanceKey.savings], isNull);
+      expect(finance[FinanceKey.reserve], isNull);
+    }
+    expect(chat.reviewProblem, isNull);
   });
 
   group('삭제', () {

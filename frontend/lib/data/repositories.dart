@@ -300,10 +300,11 @@ abstract interface class ProfileRepository {
   Future<void> saveBasicInfo(Map<String, String> info);
 
   /// 저장하기를 고른 정책 답. 저장한 적이 없으면 null이다.
-  Future<PolicyAnswers?> policyInfo();
+  Future<SavedPolicyInfo?> policyInfo();
 
-  /// null이면 지운다.
-  Future<void> savePolicyInfo(PolicyAnswers? info);
+  /// 확인한 날은 저장하는 쪽이 오늘로 적는다. 같은 답을 다시 저장해도 날짜가 바뀐다.
+  Future<SavedPolicyInfo> savePolicyInfo(PolicyAnswers answers);
+  Future<void> deletePolicyInfo();
   Future<Set<String>> savedPolicies();
   Future<void> setPolicySaved(String id, {required bool saved});
 }
@@ -326,7 +327,7 @@ abstract interface class NoticeRepository {
   Future<void> setDone(String id, {required bool done});
   Future<List<PolicyDeadline>> policyDeadlines();
 
-  /// 이사일마다 따로 남긴 준비 목록.
+  /// 이사일마다 따로 남긴 준비 목록. 서버로 보내지 않고 기기에만 둔다(12-28 결정).
   Future<Set<String>> movingChecks(DateTime movingDate);
   Future<void> setMovingCheck(
     DateTime movingDate,

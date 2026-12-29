@@ -89,7 +89,13 @@ class _ManualCardState extends State<ManualCard> {
             ),
             OutlinedButton(
               onPressed: chat.busy ? null : chat.skipQuestion,
-              child: Text(chat.isAskingAgain ? '그대로 두기' : '모르는 항목은 건너뛰기'),
+              child: Text(
+                chat.isAskingAgain
+                    ? '그대로 두기'
+                    : requiredLater(_question.keys.firstOrNull) == null
+                    ? '모르는 항목은 건너뛰기'
+                    : '나중에 적기',
+              ),
             ),
             if (chat.step > 0)
               OutlinedButton(

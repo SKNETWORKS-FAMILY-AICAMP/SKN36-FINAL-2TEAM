@@ -149,9 +149,9 @@ class Report {
     return over.isEmpty ? '희망 금액을 넘지 않아요' : '${over.join(', ')} 높아요';
   }
 
-  static const notes = [
+  List<String> get notes => [
     commuteExplanation,
-    '금액·점수·시설은 모두 가상 값이고, 실제 매물·시세·정책과 다를 수 있어요. 계약 전에는 집 주소로 다시 확인해 주세요.',
+    '${regions.sourceNote} 실제 매물·시세·정책과 다를 수 있어요. 계약 전에는 집 주소로 다시 확인해 주세요.',
   ];
 
   String get html {

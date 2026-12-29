@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/landing_look.dart';
 import '../../app/theme.dart';
+import '../../platform/landing_motion.dart';
 import '../../widgets/ko_text.dart';
 import 'landing_marks.dart';
-import 'landing_motion.dart';
 
 /// 랜딩 아래 화면: 두 챗봇을 나란히 두고 고르게 한다(하단 A안, 12-24 확정).
 class HomeChoices extends StatelessWidget {

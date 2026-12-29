@@ -16,6 +16,7 @@ Future<void> showA4Dialog(
   required String title,
   required Widget page,
   required String Function() html,
+  String? notice,
   List<Widget> Function(BuildContext context)? actions,
 }) => showDialog<void>(
   context: context,
@@ -28,6 +29,7 @@ Future<void> showA4Dialog(
         title: title,
         page: page,
         html: html,
+        notice: notice,
         actions: actions?.call(context) ?? const [],
       ),
     ),
@@ -39,11 +41,15 @@ class _A4View extends StatefulWidget {
     required this.title,
     required this.page,
     required this.html,
+    required this.notice,
     required this.actions,
   });
   final String title;
   final Widget page;
   final String Function() html;
+
+  /// 종이 위에 보여 주는 안내. 인쇄물에는 들어가지 않는다.
+  final String? notice;
   final List<Widget> actions;
 
   @override
@@ -111,6 +117,12 @@ class _A4ViewState extends State<_A4View> {
           ],
         ),
       ),
+      if (widget.notice case final notice?)
+        Container(
+          color: AppColors.notice,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+          child: KoText(notice, style: const TextStyle(fontSize: 13.5)),
+        ),
       Flexible(
         child: ColoredBox(
           color: AppColors.soft,

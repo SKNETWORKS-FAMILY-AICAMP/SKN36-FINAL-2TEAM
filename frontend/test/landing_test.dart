@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:escapehome/app/landing_look.dart';
 import 'package:escapehome/screens/ui_001_home/landing_film.dart';
+import 'package:escapehome/screens/ui_001_home/service_film.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'helpers.dart';
@@ -13,7 +15,7 @@ import 'helpers.dart';
 class FakeVideoPlatform extends VideoPlayerPlatform {
   FakeVideoPlatform({this.isBroken = false});
 
-  final bool isBroken;
+  bool isBroken;
   final opened = <String>[];
   final playing = <int>{};
   final muted = <int>{};
@@ -67,7 +69,7 @@ class FakeVideoPlatform extends VideoPlayerPlatform {
 
   @override
   Future<void> setVolume(int playerId, double volume) async {
-    if (volume == 0) muted.add(playerId);
+    volume == 0 ? muted.add(playerId) : muted.remove(playerId);
   }
 
   @override
@@ -241,6 +243,120 @@ void main() {
         .jumpTo(0);
     await run(tester);
     expect(platform.playing, hasLength(1));
+  });
+
+  group('서비스 영상', () {
+    Future<void> openFilm(WidgetTester tester) async {
+      await tester.tap(find.text('서비스 영상 보기'));
+      await run(tester, 600);
+    }
+
+    testWidgets('소리와 함께 틀고, 보는 동안 랜딩 영상은 쉰다', (tester) async {
+      final platform = useFakeVideo();
+      await openMovingLanding(tester, webSize);
+      expect(platform.playing, {1});
+
+      await openFilm(tester);
+      expect(platform.opened.last, 'service_film.mp4');
+      expect(platform.playing, {2}, reason: '랜딩 영상은 멈춘다');
+      expect(platform.muted, isNot(contains(2)));
+
+      await tester.tap(find.byTooltip('창 닫기'));
+      await run(tester, 600);
+      expect(platform.playing, {1}, reason: '닫으면 소리가 남지 않고 랜딩이 이어진다');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('멈추고, 소리를 끄고, 끝나면 처음부터 다시 본다', (tester) async {
+      final platform = useFakeVideo();
+      await pumpApp(tester);
+      await openFilm(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await run(tester);
+      expect(platform.playing, isEmpty, reason: '창을 열면 재생 버튼에 초점이 있다');
+      await tester.tap(find.byTooltip('영상 재생'));
+      await run(tester);
+      expect(platform.playing, {1});
+
+      await tester.tap(find.byTooltip('소리 끄기'));
+      await run(tester);
+      expect(platform.muted, {1});
+      await tester.tap(find.byTooltip('소리 켜기'));
+      await run(tester);
+      expect(platform.muted, isEmpty);
+
+      platform.finish();
+      await run(tester);
+      expect(find.text('0:05 / 0:05'), findsOneWidget);
+      await tester.tap(find.byTooltip('처음부터 다시 보기'));
+      await run(tester);
+      expect(platform.playing, {1});
+      expect(platform.position, Duration.zero);
+    });
+
+    testWidgets('막대를 눌러 원하는 곳으로 옮긴다', (tester) async {
+      final platform = useFakeVideo();
+      await pumpApp(tester);
+      await openFilm(tester);
+      await tester.tap(find.byType(Slider));
+      await run(tester);
+      expect(platform.position.inMilliseconds, closeTo(2500, 50));
+    });
+
+    testWidgets('웹에서는 재생하는 동안 화면을 다시 그리지 않는다', (tester) async {
+      final platform = useFakeVideo();
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: ServiceFilm(usesBrowserControls: true)),
+        ),
+      );
+      await run(tester);
+      expect(platform.playing, {1});
+      expect(find.byType(VideoPlayer), findsOneWidget);
+      expect(find.byType(Slider), findsNothing);
+
+      platform.position = const Duration(seconds: 2);
+      // 재생 위치가 바뀌는 0.1초보다 길게 기다려도 그릴 것이 없어야 한다.
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('틀 수 없으면 알리고, 다시 열면 직접 눌러 튼다', (tester) async {
+      final platform = useFakeVideo(isBroken: true);
+      await pumpApp(tester);
+      await openFilm(tester);
+      expect(findKo('영상을 틀지 못했어요.'), findsOneWidget);
+
+      platform.isBroken = false;
+      await tester.tap(find.text('다시 불러오기'));
+      await run(tester);
+      expect(findKo('영상을 틀지 못했어요.'), findsNothing);
+      expect(platform.playing, isEmpty);
+      await tester.tap(find.byTooltip('영상 재생'));
+      await run(tester);
+      expect(platform.playing, {2});
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final size in const [
+      Size(1920, 1080),
+      webSize,
+      mobileSize,
+      Size(320, 568),
+      Size(844, 390),
+    ]) {
+      testWidgets('$size에서 창이 넘치지 않는다', (tester) async {
+        useFakeVideo();
+        await pumpApp(tester, size: size);
+        await tester.ensureVisible(find.text('서비스 영상 보기'));
+        await openFilm(tester);
+        final film = tester.getSize(find.byType(ServiceFilm));
+        expect(film.width, lessThan(size.width));
+        expect(find.byTooltip('영상 멈추기').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('동작 줄이기를 켜면 영상을 받지 않고 버튼도 없다', (tester) async {

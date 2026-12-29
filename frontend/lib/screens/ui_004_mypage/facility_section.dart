@@ -74,11 +74,14 @@ class FacilitySection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('분류별 가상 점수', style: smallMuted),
-            Text('100점 기준', style: smallMuted),
+            Text(
+              detail.isFictional ? '분류별 가상 점수' : '분류별 점수',
+              style: smallMuted,
+            ),
+            const Text('100점 기준', style: smallMuted),
           ],
         ),
         const SizedBox(height: 6),
@@ -109,12 +112,12 @@ class FacilitySection extends StatelessWidget {
           children: [
             KoText(
               isTuned
-                  ? '일곱 막대는 생활의 세부 예시예요. ‘중요하게 봄’은 보통의 두 배로 더하고 ‘빼고 봄’은 넣지 않아서 생활 종합이 나와요.'
-                  : '일곱 막대는 생활의 세부 예시예요. 생활 종합은 자료가 있는 시설을 모두 같은 비중으로 평균한 값이라, 일곱 막대의 평균과는 조금 달라요.',
+                  ? '일곱 막대는 생활의 세부 점수예요. ‘중요하게 봄’은 보통의 두 배로 더하고 ‘빼고 봄’은 넣지 않아서 생활 종합이 나와요.'
+                  : '일곱 막대는 생활의 세부 점수예요. 생활 종합은 자료가 있는 시설을 모두 같은 비중으로 평균한 값이라, 일곱 막대의 평균과는 조금 달라요.',
               style: smallMuted,
             ),
-            const KoText(
-              '자료가 없는 시설은 0점으로 계산하지 않고 뺐어요. 실제 거리·시설 자료로 계산한 결과는 아니에요.',
+            KoText(
+              '자료가 없는 시설은 0점으로 계산하지 않고 뺐어요. ${detail.isFictional ? '실제 거리·시설 자료로 계산한 결과는 아니에요.' : '가장 가까운 시설까지 걷는 거리로 계산했어요.'}',
               style: smallMuted,
             ),
           ],
@@ -123,7 +126,9 @@ class FacilitySection extends StatelessWidget {
           title: '시설 ${detail.facilities.length}종의 세부 점수·개수 보기',
           children: [
             SmallTable(
-              head: const ['시설', '예시 개수', '예시 점수'],
+              head: detail.isFictional
+                  ? const ['시설', '예시 개수', '예시 점수']
+                  : const ['시설', '동 안의 개수', '점수'],
               rows: [
                 for (final facility in detail.facilities)
                   [

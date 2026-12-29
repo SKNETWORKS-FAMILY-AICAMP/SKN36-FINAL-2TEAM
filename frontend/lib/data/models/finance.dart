@@ -17,6 +17,14 @@ enum FinanceKey {
   final String hint;
 }
 
+/// 가입할 때 동의를 받고 계정으로 옮기는 예산 칸(12-28 결정).
+/// 회원 추천에 필요한 값만 옮기고 모은 돈과 비상금은 옮기지 않는다.
+const financeForAccount = [
+  FinanceKey.income,
+  FinanceKey.expenses,
+  FinanceKey.savingGoal,
+];
+
 /// 예산 입력값(원). null은 "모름"이고 0과 다르다.
 class FinanceInput {
   const FinanceInput([this.values = const {}, this.expenseByItem = const {}]);
@@ -40,6 +48,10 @@ class FinanceInput {
     // 합계를 직접 고치면 항목별 금액과 맞지 않으므로 비운다.
     key == FinanceKey.expenses ? const {} : expenseByItem,
   );
+
+  /// 계정으로 옮기지 않는 모은 돈과 비상금을 뺀 값.
+  FinanceInput get forAccount =>
+      withValue(FinanceKey.savings, null).withValue(FinanceKey.reserve, null);
 
   FinanceInput withExpenseItem(String name, int? won) {
     final items = {
@@ -97,24 +109,41 @@ enum RentLevel {
   /// 월세로 쓸 돈이 남지 않는다.
   none,
 
+  /// 낼 수 있는 월세는 알지만 견줄 시세가 없다. 부족하거나 충분하다고 말하지 않는다.
+  noMarket,
+
   /// 낼 수 있는 월세가 시세 가운데 값보다 적다.
   short,
   enough,
 }
 
+/// 시세와 견주지 못한 까닭.
+enum NoMarketReason {
+  /// 출근하는 곳이나 희망 통근시간을 모른다.
+  commuteUnknown,
+
+  /// 희망 통근시간 안에 비슷한 조건의 거래가 적다.
+  fewTrades,
+}
+
 /// 낼 수 있는 월세와 비슷한 조건의 시세를 견준 결과.
-/// 부족·충분 두 단계만 쓴다(12-26 결정). 나누는 기준은 서버가 정한다.
+/// 부족·충분 두 단계만 쓴다(12-26 결정). 희망 통근시간 안의 동네하고만 견주고,
+/// 견줄 수 없으면 서울 전체와 견주는 대신 까닭을 준다(12-28 결정).
 class RentPlan {
   const RentPlan({
     required this.level,
-    required this.marketRentWon,
+    this.marketRentWon,
+    this.noMarketReason,
     this.maxRentWon,
   });
 
   /// 아직 계산하기 전이거나 서버가 답하지 못했을 때.
-  static const unknown = RentPlan(level: RentLevel.unknown, marketRentWon: 0);
+  static const unknown = RentPlan(level: RentLevel.unknown);
 
   final RentLevel level;
-  final int marketRentWon;
+
+  /// 견줄 시세가 없으면 null이고 0원이 아니다.
+  final int? marketRentWon;
+  final NoMarketReason? noMarketReason;
   final int? maxRentWon;
 }

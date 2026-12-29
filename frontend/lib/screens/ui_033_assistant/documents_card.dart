@@ -70,7 +70,7 @@ class DocumentsCard extends StatelessWidget {
               child: const Text('공식 사이트 안내'),
             ),
             TextButton(
-              onPressed: () => assistant.openPolicy(policy.id),
+              onPressed: () => checkPolicy(context, assistant, policy),
               child: const Text('조건 다시 확인하기'),
             ),
             TextButton(
