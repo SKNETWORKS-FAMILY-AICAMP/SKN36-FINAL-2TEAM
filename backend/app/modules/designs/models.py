@@ -122,16 +122,48 @@ class LifestyleProfile(Base):
 
 class RecommendationWeights(Base):
     __tablename__ = "preference_weights"
+
     __table_args__ = (
-        UniqueConstraint("revision_id", "version", name="uq_preference_weights_version"),
-        CheckConstraint("version >= 1", name="ck_preference_weights_version"),
+        UniqueConstraint(
+            "revision_id",
+            "version",
+            name="uq_preference_weights_version",
+        ),
+        CheckConstraint(
+            "version >= 1",
+            name="ck_preference_weights_version",
+        ),
         {"schema": "design"},
     )
 
-    weight_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
-    revision_id: Mapped[UUID] = mapped_column(ForeignKey("design.design_revisions.revision_id", ondelete="CASCADE"))
+    weight_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        primary_key=True,
+        default=uuid4,
+    )
+
+    revision_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "design.design_revisions.revision_id",
+            ondelete="CASCADE",
+        ),
+    )
+
     version: Mapped[int]
-    weights: Mapped[dict] = mapped_column(JSON().with_variant(JSONB(), "postgresql"))
+
+    weights: Mapped[dict] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+    )
+
     lifestyle_profile_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("design.lifestyle_profiles.profile_id", ondelete="SET NULL"),
+        ForeignKey(
+            "design.lifestyle_profiles.profile_id",
+            ondelete="SET NULL",
+        ),
+    )
+
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=True,
     )

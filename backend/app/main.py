@@ -15,13 +15,9 @@ from .api.router import router
 from .config import Settings
 from .db.session import build_engine
 
-from .integrations.budget_model import (
-    BudgetLimitModelClient,
-)
-
-from .integrations.recommendation_model import (
-    RecommendationModelClient,
-)
+from .integrations.budget_model import BudgetLimitModelClient
+from .integrations.recommendation_model import RecommendationModelClient
+from .integrations.lifestyle_model import LifestyleModelClient
 
 from .integrations.kakao import KakaoClient
 from .integrations.kakao_local import KakaoLocalClient
@@ -59,17 +55,19 @@ def create_app(
                 ) as model_client,
             ):
 
-                # 기존 외부 API Client
+                # 카카오 로그인 API Client
                 app.state.kakao = KakaoClient(
                     settings,
                     client,
                 )
 
+                # 카카오 주소 및 장소 검색 API Client
                 app.state.kakao_local = KakaoLocalClient(
                     client,
                     settings.kakao_local_api_key,
                 )
 
+                # 기존 생활 유형 분석 Client
                 app.state.lifestyle_ai = LifestyleAIClient(
                     client,
                     settings.openai_api_key,
@@ -86,8 +84,7 @@ def create_app(
                             settings.model_timeout_seconds
                         ),
                     )
-                    if settings.recommendation_chat_mode
-                    == "MODEL"
+                    if settings.recommendation_chat_mode == "MODEL"
                     else None
                 )
 
@@ -105,6 +102,24 @@ def create_app(
                     else None
                 )
 
+                # API-106 대화 기반 생활 유형 및 가중치 분석 Provider
+                app.state.lifestyle_model_provider = (
+                    LifestyleModelClient(
+                        model_client,
+                        settings.lifestyle_classification_endpoint,
+                        settings.lifestyle_weight_endpoint,
+                        settings.model_service_token,
+                        timeout_seconds=(
+                            settings.model_timeout_seconds
+                        ),
+                    )
+                    if (
+                        settings.lifestyle_classification_endpoint
+                        and settings.lifestyle_weight_endpoint
+                    )
+                    else None
+                )
+
                 yield
 
         finally:
@@ -117,26 +132,34 @@ def create_app(
         lifespan=lifespan,
     )
 
+    # 애플리케이션 설정
     app.state.settings = settings
 
+    # 데이터베이스 세션 팩토리
     app.state.session_factory = sessionmaker(
         bind=db_engine
     )
 
+    # 로그인 요청 제한
     app.state.login_limiter = LoginRateLimiter(
         settings.login_limit_per_minute
     )
 
+    # 회원 탈퇴 재인증 요청 제한
     app.state.deletion_reauth_limiter = LoginRateLimiter(
         settings.login_limit_per_minute
     )
 
+    # 챗봇 메시지 요청 제한
     app.state.chat_message_limiter = LoginRateLimiter(30)
 
+    # 비회원 API 요청 제한
     app.state.guest_limiter = LoginRateLimiter(30)
 
+    # 공통 예외 처리 등록
     register_error_handlers(app)
 
+    # CORS 설정
     if settings.allowed_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -159,6 +182,7 @@ def create_app(
             ],
         )
 
+    # 전체 API Router 등록
     app.include_router(router)
 
     return app

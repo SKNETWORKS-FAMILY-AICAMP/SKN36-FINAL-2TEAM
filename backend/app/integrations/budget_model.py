@@ -1,48 +1,17 @@
 
-from typing import Literal
-
 import httpx
 
 from ..api.errors import ApiError
-
 from ..modules.designs.budget_limit_schemas import (
     BudgetLimitInput,
     BudgetLimitResult,
 )
-
-from ..modules.designs.schemas import DesignInput
-
 from .model_http import ModelHttpClient
+from .model_tool import ToolResult
 
 
-ToolStatus = Literal[
-    "OK",
-    "PARTIAL",
-    "NO_DATA",
-    "NEEDS_INPUT",
-    "REJECTED",
-    "ERROR",
-]
-
-
-class ToolWarning(DesignInput):
-    code: str
-    message: str
-
-
-class ToolError(DesignInput):
-    code: str
-    message: str
-    retryable: bool
-
-
-class BudgetToolResponse(DesignInput):
+class BudgetToolResponse(ToolResult[BudgetLimitResult]):
     """R1-T01 내부 ToolResult 응답 계약."""
-
-    status: ToolStatus
-    data: BudgetLimitResult | None
-    warnings: list[ToolWarning]
-    error: ToolError | None
 
 
 def invalid_budget_response() -> ApiError:
@@ -98,7 +67,6 @@ def unwrap_budget_result(
     """모델 내부 상태를 백엔드 계산 결과로 변환한다."""
 
     if response.status in {"OK", "PARTIAL"}:
-
         if (
             response.error is not None
             or response.data is None

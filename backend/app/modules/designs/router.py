@@ -18,7 +18,19 @@ from .schemas import (
 from .budget_limit_schemas import (
     BudgetLimitCalculationResponse,
 )
+from .lifestyle_schemas import (
+    DraftQuestionsRequest,
+    DraftQuestionsResponse,
+    DraftAnalyzeRequest,
+    DraftAnalyzeResponse,
+)
 
+from . import lifestyle_chat
+
+from .lifestyle_schemas import (
+    ChatLifestyleAnalyzeRequest,
+    ChatLifestyleAnalyzeResponse,
+)
 
 router = APIRouter(
     prefix="/designs",
@@ -167,29 +179,118 @@ def list_design_revisions(
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
-@router.post("/{design_id}/lifestyle/questions", operation_id="getLifestyleQuestions",
-             responses={404: {"model": ErrorResponse}})
+@router.post(
+    "/{design_id}/lifestyle/questions",
+    operation_id="getLifestyleQuestions",
+    responses={
+        code: {"model": ErrorResponse}
+        for code in (404, 409)
+    },
+)
 def get_lifestyle_questions(
-    design_id: UUID, body: QuestionsRequest, request: Request, response: Response,
-    db: DatabaseSession, user: CurrentUser,
-) -> SuccessResponse[QuestionsResponse]:
-    data = lifestyle.get_questions(db, user.user_id, design_id, body)
+    design_id: UUID,
+    body: QuestionsRequest | DraftQuestionsRequest,
+    request: Request,
+    response: Response,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> SuccessResponse[
+    DraftQuestionsResponse | QuestionsResponse
+]:
+    data = lifestyle.get_questions(
+        db,
+        user.user_id,
+        design_id,
+        body,
+    )
+
     response.headers["Cache-Control"] = "no-store"
-    return SuccessResponse(data=data, meta=response_meta(request))
+
+    return SuccessResponse(
+        data=data,
+        meta=response_meta(request),
+    )
 
 
-@router.post("/{design_id}/lifestyle/analyze", operation_id="analyzeLifestyle",
-             responses={code: {"model": ErrorResponse} for code in (404, 502)})
+@router.post(
+    "/{design_id}/lifestyle/analyze",
+    operation_id="analyzeLifestyle",
+    responses={
+        code: {"model": ErrorResponse}
+        for code in (404, 409, 429, 502, 504)
+    },
+)
 def analyze_lifestyle(
-    design_id: UUID, body: AnalyzeRequest | AnalyzeConditions, request: Request, response: Response,
-    db: DatabaseSession, user: CurrentUser,
-) -> SuccessResponse[AnalyzeResponse | ConditionsResponse]:
-    if isinstance(body, AnalyzeConditions):
-        data = lifestyle.analyze_conditions(db, user.user_id, design_id, body)
+    design_id: UUID,
+    body: (
+        AnalyzeRequest
+        | AnalyzeConditions
+        | DraftAnalyzeRequest
+        | ChatLifestyleAnalyzeRequest
+    ),
+    request: Request,
+    response: Response,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> SuccessResponse[
+    AnalyzeResponse
+    | ConditionsResponse
+    | DraftAnalyzeResponse
+    | ChatLifestyleAnalyzeResponse
+]:
+
+    if isinstance(body, ChatLifestyleAnalyzeRequest):
+
+        provider = getattr(
+            request.app.state,
+            "lifestyle_model_provider",
+            None,
+        )
+
+        data = lifestyle_chat.analyze_chat_lifestyle(
+            db,
+            user.user_id,
+            design_id,
+            body,
+            provider,
+        )
+
+    elif isinstance(body, DraftAnalyzeRequest):
+
+        data = lifestyle.analyze_draft_lifestyle(
+            db,
+            user.user_id,
+            design_id,
+            body,
+            request.app.state.lifestyle_ai,
+        )
+
+    elif isinstance(body, AnalyzeConditions):
+
+        data = lifestyle.analyze_conditions(
+            db,
+            user.user_id,
+            design_id,
+            body,
+        )
+
     else:
-        data = lifestyle.analyze_lifestyle(db, user.user_id, design_id, body, request.app.state.lifestyle_ai)
+
+        data = lifestyle.analyze_lifestyle(
+            db,
+            user.user_id,
+            design_id,
+            body,
+            request.app.state.lifestyle_ai,
+        )
+
     response.headers["Cache-Control"] = "no-store"
-    return SuccessResponse(data=data, meta=response_meta(request))
+
+    return SuccessResponse(
+        data=data,
+        meta=response_meta(request),
+    )
+
 
 
 @router.put("/{design_id}/weights", operation_id="updateWeights", responses=write_errors)

@@ -9,6 +9,13 @@ from .schemas import (
     ProfileUpdate, UserResponse,
 )
 
+from ..designs.lifestyle_schemas import (
+    LatestWeightsResponse,
+)
+
+from ..designs.weight_history import (
+    get_latest_weights,
+)
 
 router = APIRouter(
     prefix="/users",
@@ -69,3 +76,26 @@ def delete_current_user(
     clear_refresh_cookie(response)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=DeletionAccepted(), meta=response_meta(request))
+
+@router.get(
+    "/me/weights/latest",
+    operation_id="getLatestWeights",
+)
+def get_current_user_latest_weights(
+    request: Request,
+    response: Response,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> SuccessResponse[LatestWeightsResponse]:
+
+    data = get_latest_weights(
+        db,
+        user.user_id,
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return SuccessResponse(
+        data=data,
+        meta=response_meta(request),
+    )
