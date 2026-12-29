@@ -15,6 +15,9 @@ from .schemas import (
     DesignResponse, DesignRevisionList, DesignRevisionResponse, ExpensesResponse, ExpensesUpdate, HousingResponse,
     HousingUpdate, LocationResponse, LocationUpdate, MissingExpensesResponse,
 )
+from .budget_limit_schemas import (
+    BudgetLimitCalculationResponse,
+)
 
 
 router = APIRouter(
@@ -59,7 +62,12 @@ def update_design(design_id: UUID, body: DesignPatch, request: Request, response
     return SuccessResponse(data=DesignResponse(design=draft), meta=response_meta(request))
 
 
-@router.put("/{design_id}/expenses", operation_id="replaceExpenses", responses=write_errors)
+@router.put(
+    "/{design_id}/expenses",
+    operation_id="replaceExpenses",
+    responses=write_errors,
+    response_model_exclude_none=True,
+)
 def replace_expenses(design_id: UUID, body: ExpensesUpdate, request: Request, response: Response,
                      db: DatabaseSession, user: CurrentUser) -> SuccessResponse[ExpensesResponse]:
     data = service.replace_expenses(db, user.user_id, design_id, body)
@@ -94,12 +102,47 @@ def check_missing_expenses(design_id: UUID, request: Request, response: Response
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
-@router.post("/{design_id}/calculate", operation_id="calculateDesign", responses=write_errors)
-def calculate_design(design_id: UUID, body: CalculateDesign, request: Request, response: Response,
-                     db: DatabaseSession, user: CurrentUser) -> SuccessResponse[CalculationResponse]:
-    data = service.calculate_design(db, user.user_id, design_id, body)
+
+@router.post(
+    "/{design_id}/calculate",
+    operation_id="calculateDesign",
+    responses={
+        **write_errors,
+        502: {"model": ErrorResponse},
+        504: {"model": ErrorResponse},
+    },
+)
+def calculate_design(
+    design_id: UUID,
+    body: CalculateDesign,
+    request: Request,
+    response: Response,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> SuccessResponse[
+    CalculationResponse | BudgetLimitCalculationResponse
+]:
+    provider = getattr(
+        request.app.state,
+        "budget_limit_provider",
+        None,
+    )
+
+    data = service.calculate_design(
+        db,
+        user.user_id,
+        design_id,
+        body,
+        provider=provider,
+    )
+
     response.headers["Cache-Control"] = "no-store"
-    return SuccessResponse(data=data, meta=response_meta(request))
+
+    return SuccessResponse(
+        data=data,
+        meta=response_meta(request),
+    )
+
 
 
 @router.post("/{design_id}/revisions", status_code=201, operation_id="confirmDesignRevision", responses=write_errors)

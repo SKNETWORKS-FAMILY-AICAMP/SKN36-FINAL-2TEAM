@@ -1,8 +1,13 @@
 from ...api.errors import ApiError
 from ..designs import calculations
 from ..designs.schemas import Housing, HousingWithRent, Location
+from ..designs.expenses import prepare_expense_records
+
 from ..designs.service import (
-    calculate_budget_preview, normalize_design_housing, normalize_design_location, validated_expense_total,
+    calculate_budget_preview,
+    normalize_design_housing,
+    normalize_design_location,
+    validated_expense_total,
 )
 from ..designs.weights import normalize_weights
 from ..recommendations.ranking import FIXTURE_WARNING, CandidateEvaluation, evaluate_candidates, selected_candidates
@@ -14,19 +19,55 @@ from .schemas import GuestCalculationResult, GuestDraft, GuestRecommendation, Gu
 DISTRICT_NAMES = {code: name for code, name, _ in DISTRICTS}
 
 
+
 def calculate(draft: GuestDraft) -> GuestCalculationResult:
+
     if not calculations.HOUSING_LEASE_TIERS:
-        raise ApiError(503, "FINANCE_DATA_UNAVAILABLE", "예산 계산 자료를 불러올 수 없습니다.")
+        raise ApiError(
+            503,
+            "FINANCE_DATA_UNAVAILABLE",
+            "예산 계산 자료를 불러올 수 없습니다.",
+        )
+
     try:
-        validated_expense_total(draft.expenses)
-        if draft.housing is not None and draft.housing.rent_limit_won is not None:
-            draft = draft.model_copy(update={"housing": _normalized_housing(draft.housing)})
+        records, _ = prepare_expense_records(
+            expenses=draft.expenses,
+            monthly_expenses_won=draft.monthly_expenses_won,
+        )
+
+        if (
+            draft.housing is not None
+            and draft.housing.rent_limit_won is not None
+        ):
+            draft = draft.model_copy(
+                update={
+                    "housing": _normalized_housing(draft.housing)
+                }
+            )
+
     except ApiError as error:
-        raise ApiError(422, "INVALID_INPUT", error.message) from None
-    expenses = {row.category: row.monthly_amount for row in draft.expenses}
-    _, budget = calculate_budget_preview(draft, draft, expenses)
-    return GuestCalculationResult(calculation=budget, formula_version=calculations.FORMULA_VERSION,
-                                  data_version=calculations.DATA_VERSION)
+        raise ApiError(
+            422,
+            "INVALID_INPUT",
+            error.message,
+        ) from None
+
+    expenses = {
+        row["category"]: row["monthly_amount"]
+        for row in records
+    }
+
+    _, budget = calculate_budget_preview(
+        draft,
+        draft,
+        expenses,
+    )
+
+    return GuestCalculationResult(
+        calculation=budget,
+        formula_version=calculations.FORMULA_VERSION,
+        data_version=calculations.DATA_VERSION,
+    )
 
 
 def recommend(body: GuestRecommendation) -> GuestRecommendationResult:

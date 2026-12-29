@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from .schemas import HousingType
 
 
-FORMULA_VERSION = "v21-budget-2"
+FORMULA_VERSION = "v21-budget-3"
 DATA_VERSION = "seoul-brokerage-2021-12-30"
 BROKERAGE_SOURCE = "https://land.seoul.go.kr/land/broker/brokerageCommission.do"
 
@@ -20,11 +20,11 @@ HOUSING_LEASE_TIERS = (
 
 @dataclass(frozen=True)
 class BudgetInputs:
-    assets: int
+    assets: int | None
     monthly_income: int
     monthly_expenses: int
     savings_goal: int
-    reserve: int
+    reserve: int | None
     deposit: int
     rent: int
     housing_types: tuple[HousingType, ...]
@@ -35,27 +35,68 @@ class BudgetInputs:
 @dataclass(frozen=True)
 class BudgetAmounts:
     monthly_balance: int
-    max_deposit: int
+    max_deposit: int | None
     brokerage_fee: int
     initial_cost: int
-    shortfall: int
+    shortfall: int | None
     preparation_months: int | None
 
 
+
 def calculate_budget(inputs: BudgetInputs) -> BudgetAmounts:
-    monthly_balance = inputs.monthly_income - inputs.monthly_expenses - inputs.savings_goal
-    fee = brokerage_fee(inputs.deposit, inputs.rent, inputs.housing_types)
-    initial_cost = inputs.deposit + fee + inputs.other_initial_cost
-    shortfall = max(0, initial_cost + inputs.reserve - inputs.assets)
+    monthly_balance = (
+        inputs.monthly_income
+        - inputs.monthly_expenses
+        - inputs.savings_goal
+    )
+
+    fee = brokerage_fee(
+        inputs.deposit,
+        inputs.rent,
+        inputs.housing_types,
+    )
+
+    initial_cost = (
+        inputs.deposit
+        + fee
+        + inputs.other_initial_cost
+    )
+
+    # 자산 또는 비상금이 없으면 자금 관련 결과는 미확인 처리한다.
+    max_deposit = None
+    shortfall = None
+    months = None
+
+    if inputs.assets is not None and inputs.reserve is not None:
+        available_cash = (
+            inputs.assets
+            - inputs.reserve
+            - inputs.other_initial_cost
+        )
+
+        max_deposit = max_affordable_deposit(
+            available_cash,
+            inputs.rent,
+            inputs.housing_types,
+        )
+
+        shortfall = max(
+            0,
+            initial_cost + inputs.reserve - inputs.assets,
+        )
+
+        months = preparation_months(
+            shortfall,
+            inputs.pre_move_monthly_savings,
+        )
+
     return BudgetAmounts(
         monthly_balance=monthly_balance,
-        max_deposit=max_affordable_deposit(
-            inputs.assets - inputs.reserve - inputs.other_initial_cost, inputs.rent, inputs.housing_types,
-        ),
+        max_deposit=max_deposit,
         brokerage_fee=fee,
         initial_cost=initial_cost,
         shortfall=shortfall,
-        preparation_months=preparation_months(shortfall, inputs.pre_move_monthly_savings),
+        preparation_months=months,
     )
 
 
