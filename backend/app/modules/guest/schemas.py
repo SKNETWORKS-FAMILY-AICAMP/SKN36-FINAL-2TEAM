@@ -4,13 +4,20 @@ from pydantic import BaseModel, Field
 
 from ..account.schemas import AgeBand
 from ..designs.lifestyle_schemas import Weights
-from ..designs.schemas import Budget, BudgetDraft, BudgetOptions, DesignInput, Expense, Location
+from ..designs.schemas import Budget, BudgetDraft, BudgetOptions, DesignInput, Expense, Location, Won
 from ..recommendations.schemas import Scope, Warning
 
 
 class GuestDraft(BudgetDraft, BudgetOptions):
     age_band: AgeBand | None = None
-    expenses: Annotated[list[Expense], Field(max_length=20)] = Field(default_factory=list)
+
+    expenses: Annotated[
+        list[Expense],
+        Field(max_length=20),
+    ] = Field(default_factory=list)
+
+    monthly_expenses_won: Won | None = None
+
     location: Location | None = None
     weights: Weights | None = None
 

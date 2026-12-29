@@ -98,13 +98,15 @@ class DesignPatch(VersionedInput):
 
 
 class ExpensesUpdate(VersionedInput):
-    expenses: list[Expense]
+    expenses: list[Expense] | None = None
+    monthly_expenses_won: Won | None = None
 
 
 class ExpensesResponse(BaseModel):
     expenses: list[Expense]
     total_won: Won
     version: int
+    monthly_expenses_won: Won | None = None
 
 
 class Coordinate(DesignInput):
@@ -151,11 +153,11 @@ class HousingWithRent(Housing):
 
 
 class HousingUpdate(VersionedInput):
-    housing: HousingWithRent
+    housing: Housing
 
 
 class HousingResponse(BaseModel):
-    housing: HousingWithRent
+    housing: Housing
     version: int
 
 
@@ -179,6 +181,7 @@ class DesignRevisionData(BaseModel):
 
 class DesignDetail(DesignResponse):
     expenses: list[Expense] = Field(default_factory=list)
+    monthly_expenses_won: Won | None = None
     location: Location | None = None
     housing: Housing | None = None
     active_revision: DesignRevisionData | None
@@ -205,7 +208,12 @@ class BudgetOptions(DesignInput):
 
 
 class CalculateDesign(VersionedInput, BudgetOptions):
-    pass
+    mode: Literal["LIMITS", "FINAL"] = "FINAL"
+
+    breakdown_confirmed: bool = Field(
+        default=False,
+        strict=True,
+    )
 
 
 class BudgetDraft(DesignInput):
@@ -217,15 +225,28 @@ class BudgetDraft(DesignInput):
     housing: Housing | None = None
 
 
+
 class Budget(BaseModel):
     available_monthly_rent: Won
-    max_deposit: Won
+    max_deposit: Won | None
+
     initial_cost: Won
     preparation_months: int | None
+
     brokerage_fee: Won
-    shortfall_won: Won
+    shortfall_won: Won | None
+
+    # 사용자 희망 조건과 계산된 가용 예산을 분리한다.
+    target_deposit_won: Won | None = None
+    target_monthly_rent_won: Won | None = None
+
+    # 적자 상태를 표현하기 위해 음수도 허용한다.
+    monthly_balance_before_rent_won: int | None = None
+    monthly_balance_after_rent_won: int | None = None
+
     data_status: Literal["ESTIMATED"] = "ESTIMATED"
     warnings: list[str]
+
 
 
 class CalculationResponse(BaseModel):
@@ -237,6 +258,11 @@ class CalculationResponse(BaseModel):
 
 class ConfirmDesignRevision(VersionedInput):
     calculation_id: UUID
+
+    budget_overrun_confirmed: bool = Field(
+        default=False,
+        strict=True,
+    )
 
 
 class DesignRevisionResponse(BaseModel):

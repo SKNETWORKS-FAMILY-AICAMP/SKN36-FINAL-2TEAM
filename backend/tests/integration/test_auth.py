@@ -565,25 +565,132 @@ def test_design_update_validation_does_not_change_the_draft(client):
     }
 
 
-def test_housing_rent_limit_required_for_writes_and_legacy_housing_readable(client):
+
+def test_housing_draft_allows_missing_rent_limit(client):
     headers = bearer(login(client)["tokens"])
-    design_id = client.post(DESIGNS, headers=headers, json={"title": "기존 주거 조건"}).json()["data"]["design"]["design_id"]
-    path = f"{DESIGNS}/{design_id}"
-    old_housing = {"min_deposit": 0, "max_deposit": 10_000_000, "housing_types": ["MULTI_FAMILY"]}
-    with client.app.state.session_factory.begin() as db:
-        db.get(Design, UUID(design_id)).housing = old_housing
 
-    assert client.get(path, headers=headers).json()["data"]["housing"] == old_housing
-    invalid = [old_housing] + [{**old_housing, "rent_limit_won": value} for value in (None, -1, "600000", True)]
-    for housing in invalid:
-        response = client.put(f"{path}/housing-conditions", headers=headers, json={"version": 1, "housing": housing})
-        assert response.status_code == 422 and response.json()["error"]["code"] == "INVALID_INPUT"
-    assert client.get(path, headers=headers).json()["data"]["housing"] == old_housing
+    # 독립생활 설계 생성
+    created = client.post(
+        DESIGNS,
+        headers=headers,
+        json={"title": "주거 조건 초안"},
+    )
 
-    saved = {**old_housing, "rent_limit_won": 0}
-    response = client.put(f"{path}/housing-conditions", headers=headers, json={"version": 1, "housing": saved})
-    assert response.status_code == 200 and response.json()["data"] == {"version": 2, "housing": saved}
-    assert client.get(path, headers=headers).json()["data"]["housing"] == saved
+    assert created.status_code == 201
+
+    design = created.json()["data"]["design"]
+    version = design["version"]
+    path = f"{DESIGNS}/{design['design_id']}"
+    housing_path = f"{path}/housing-conditions"
+
+    draft_housing = {
+        "min_deposit": 0,
+        "max_deposit": 10_000_000,
+        "housing_types": ["MULTI_FAMILY"],
+    }
+
+    # 희망 월세 없이 초안 저장
+    response = client.put(
+        housing_path,
+        headers=headers,
+        json={
+            "version": version,
+            "housing": draft_housing,
+        },
+    )
+
+    assert response.status_code == 200
+    version += 1
+
+    assert response.json()["data"] == {
+        "version": version,
+        "housing": draft_housing,
+    }
+
+    # 저장된 주거 조건 조회
+    response = client.get(path, headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["data"]["housing"] == draft_housing
+
+    # 명시적 null 입력은 미입력과 동일하게 처리
+    response = client.put(
+        housing_path,
+        headers=headers,
+        json={
+            "version": version,
+            "housing": {
+                **draft_housing,
+                "rent_limit_won": None,
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["version"] == version
+
+    # 잘못된 월세 입력 차단
+    for invalid_rent in (-1, "600000", True):
+        response = client.put(
+            housing_path,
+            headers=headers,
+            json={
+                "version": version,
+                "housing": {
+                    **draft_housing,
+                    "rent_limit_won": invalid_rent,
+                },
+            },
+        )
+
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "INVALID_INPUT"
+
+    # 실제 0원과 미입력 상태 구분
+    confirmed_housing = {
+        **draft_housing,
+        "rent_limit_won": 0,
+    }
+
+    response = client.put(
+        housing_path,
+        headers=headers,
+        json={
+            "version": version,
+            "housing": confirmed_housing,
+        },
+    )
+
+    assert response.status_code == 200
+    version += 1
+
+    assert response.json()["data"] == {
+        "version": version,
+        "housing": confirmed_housing,
+    }
+
+    # 희망 월세 확정 후 조회
+    response = client.get(path, headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["data"]["housing"] == confirmed_housing
+
+    # 희망 월세를 다시 미입력 상태로 변경
+    response = client.put(
+        housing_path,
+        headers=headers,
+        json={
+            "version": version,
+            "housing": {
+                **draft_housing,
+                "rent_limit_won": None,
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["version"] == version + 1
+    assert response.json()["data"]["housing"] == draft_housing
 
 
 def test_design_update_checks_owner_and_version_before_business_validation(client):
@@ -800,23 +907,102 @@ def test_calculate_v21_budget_and_save_snapshot_for_current_version(client):
     assert all("대출 월 납부액" not in warning for warning in actual_loan["warnings"])
 
 
-def create_confirmation_draft(client, headers, *, missing_telecom=False):
-    draft = client.post(DESIGNS, headers=headers, json={
-        "title": "확정 테스트", "assets": 10_000_000, "monthly_income": 2_500_000, "income_type": "ACTUAL",
-    })
+def create_confirmation_draft(
+    client,
+    headers,
+    *,
+    missing_telecom=False,
+    with_location=True,
+):
+    draft = client.post(
+        DESIGNS,
+        headers=headers,
+        json={
+            "title": "확정 테스트",
+            "assets": 10_000_000,
+            "monthly_income": 2_500_000,
+            "income_type": "ACTUAL",
+        },
+    )
+
     assert draft.status_code == 201
-    path = f"{DESIGNS}/{draft.json()['data']['design']['design_id']}"
-    assert client.patch(path, headers=headers, json={
-        "version": 1, "emergency_reserve_won": 0, "savings_goal_won": 0,
-    }).status_code == 200
-    expenses = [{"category": code, "monthly_amount": 0} for code in ("FOOD", "TRANSPORT", "TELECOM")]
-    assert client.put(f"{path}/expenses", headers=headers, json={
-        "version": 2, "expenses": expenses[:-1] if missing_telecom else expenses,
-    }).status_code == 200
-    assert client.put(f"{path}/housing-conditions", headers=headers, json={
-        "version": 3, "housing": {"max_deposit": 12_000_000, "rent_limit_won": 400_000, "housing_types": ["APARTMENT"]},
-    }).status_code == 200
-    return path, 4
+
+    design_id = draft.json()["data"]["design"]["design_id"]
+    path = f"{DESIGNS}/{design_id}"
+
+    assert client.patch(
+        path,
+        headers=headers,
+        json={
+            "version": 1,
+            "emergency_reserve_won": 0,
+            "savings_goal_won": 0,
+        },
+    ).status_code == 200
+
+    expenses = [
+        {
+            "category": code,
+            "monthly_amount": 0,
+        }
+        for code in (
+            "FOOD",
+            "TRANSPORT",
+            "TELECOM",
+        )
+    ]
+
+    assert client.put(
+        f"{path}/expenses",
+        headers=headers,
+        json={
+            "version": 2,
+            "expenses": (
+                expenses[:-1]
+                if missing_telecom
+                else expenses
+            ),
+        },
+    ).status_code == 200
+
+    housing = client.put(
+        f"{path}/housing-conditions",
+        headers=headers,
+        json={
+            "version": 3,
+            "housing": {
+                "max_deposit": 12_000_000,
+                "rent_limit_won": 400_000,
+                "housing_types": ["APARTMENT"],
+            },
+        },
+    )
+
+    assert housing.status_code == 200
+
+    version = housing.json()["data"]["version"]
+
+    if with_location:
+        saved = client.put(
+            f"{path}/location",
+            headers=headers,
+            json={
+                "version": version,
+                "location": {
+                    "destination": {
+                        "longitude": 127.03,
+                        "latitude": 37.5,
+                    },
+                    "max_commute_minutes": 40,
+                },
+            },
+        )
+
+        assert saved.status_code == 200
+
+        version = saved.json()["data"]["version"]
+
+    return path, version
 
 
 def test_confirm_rejects_superseded_calculation_and_retry_keeps_same_revision(client):
@@ -836,7 +1022,8 @@ def test_confirm_rejects_superseded_calculation_and_retry_keeps_same_revision(cl
 
     stale = client.post(revisions, headers=owner, json={"version": version, "calculation_id": first["calculation_id"]})
     assert stale.status_code == 409 and stale.json()["error"]["code"] == "VERSION_CONFLICT"
-    body = {"version": version, "calculation_id": latest["calculation_id"]}
+    body = {"version": version, "calculation_id": latest["calculation_id"],
+            "budget_overrun_confirmed": True}
     assert client.post(revisions, headers=other, json=body).status_code == 404
     assert client.get(revisions, headers=other).status_code == 404
     saved = client.post(revisions, headers=owner, json=body)
@@ -860,7 +1047,8 @@ def test_confirm_rejects_superseded_calculation_and_retry_keeps_same_revision(cl
     # A later confirmation keeps the original result and does not revive it when the old request is retried.
     assert client.patch(path, headers=owner, json={"version": version, "assets": 11_000_000}).status_code == 200
     newer = client.post(calculate, headers=owner, json={"version": version + 1}).json()["data"]
-    saved = client.post(revisions, headers=owner, json={"version": version + 1, "calculation_id": newer["calculation_id"]})
+    saved = client.post(revisions, headers=owner, json={"version": version + 1, "calculation_id": newer["calculation_id"],
+                                                                       "budget_overrun_confirmed": True})
     assert saved.status_code == 201
     next_revision = saved.json()["data"]["revision"]
     assert next_revision["revision_no"] == 2
@@ -889,10 +1077,20 @@ def test_confirm_requires_basic_expenses_even_when_calculation_can_estimate(clie
     assert "expenses.TELECOM" in rejected.json()["error"]["message"]
     assert client.get(f"{path}/revisions", headers=headers).json()["data"]["items"] == []
     assert client.patch(path, headers=headers, json={"version": version, "emergency_reserve_won": None}).status_code == 200
-    missing_reserve = client.post(f"{path}/revisions", headers=headers, json={
-        "version": version + 1, "calculation_id": calculated.json()["data"]["calculation_id"],
+    recalculated = client.post(
+        f"{path}/calculate", headers=headers, json={"version": version + 1},
+    )
+    assert recalculated.status_code == 200, recalculated.text
+    rejected = client.post(f"{path}/revisions", headers=headers, json={
+        "version": version + 1,
+        "calculation_id": recalculated.json()["data"]["calculation_id"],
     })
-    assert missing_reserve.status_code == 422 and "emergency_reserve_won" in missing_reserve.json()["error"]["message"]
+    assert rejected.status_code == 422
+    assert rejected.json()["error"]["code"] == "INCOMPLETE_DESIGN"
+    message = rejected.json()["error"]["message"]
+    assert "expenses.TELECOM" in message
+    assert "emergency_reserve_won" not in message
+    assert client.get(f"{path}/revisions", headers=headers).json()["data"]["items"] == []
 
 
 def create_lifestyle_revision(client, headers):
@@ -900,6 +1098,7 @@ def create_lifestyle_revision(client, headers):
     calculation = client.post(f"{path}/calculate", headers=headers, json={"version": version}).json()["data"]
     confirmed = client.post(f"{path}/revisions", headers=headers, json={
         "version": version, "calculation_id": calculation["calculation_id"],
+        "budget_overrun_confirmed": True,
     })
     assert confirmed.status_code == 201
     return path, version, confirmed.json()["data"]["revision"]["revision_id"]
@@ -907,7 +1106,11 @@ def create_lifestyle_revision(client, headers):
 
 def test_extracted_conditions_require_explicit_save_and_weights_do_not_change_budget(client):
     owner, other = (bearer(login(client, kakao_id)["tokens"]) for kakao_id in ("123", "456"))
-    path, version = create_confirmation_draft(client, owner)
+    path, version = create_confirmation_draft(
+        client,
+        owner,
+        with_location=False,
+    )
     original = client.get(path, headers=owner).json()["data"]
     before = client.post(f"{path}/calculate", headers=owner, json={"version": version}).json()["data"]
     question = client.post(f"{path}/lifestyle/questions", headers=owner, json={"mode": "conditions"})
@@ -940,6 +1143,7 @@ def test_extracted_conditions_require_explicit_save_and_weights_do_not_change_bu
     assert client.put(f"{path}/location", headers=owner, json={
         "version": version,
         "location": {"region_selections": [{"region_code": "11620", "region_level": "SIGUNGU"}],
+                     "destination": {"longitude": 127.03, "latitude": 37.5},
                      "max_commute_minutes": proposed["commute_limit_min"]},
     }).status_code == 200
     assert client.post(endpoint, headers=owner, json=body).status_code == 409
@@ -954,6 +1158,7 @@ def test_extracted_conditions_require_explicit_save_and_weights_do_not_change_bu
     assert budget["calculation_id"] != before["calculation_id"]
     confirmed = client.post(f"{path}/revisions", headers=owner, json={
         "version": current, "calculation_id": budget["calculation_id"],
+        "budget_overrun_confirmed": True,
     })
     assert confirmed.status_code == 201
     revision = confirmed.json()["data"]["revision"]
@@ -1078,6 +1283,7 @@ def prepare_recommendation(client, owner, *, location_input=None):
     calculation = client.post(f"{path}/calculate", headers=owner, json={"version": version}).json()["data"]
     confirmed = client.post(f"{path}/revisions", headers=owner, json={
         "version": version, "calculation_id": calculation["calculation_id"],
+        "budget_overrun_confirmed": True,
     })
     assert confirmed.status_code == 201
     revision_id = confirmed.json()["data"]["revision"]["revision_id"]
@@ -1203,7 +1409,8 @@ def test_report_worker_preserves_snapshot_and_enforces_report_sources(client):
     revised = client.post(f"{design}/calculate", headers=owner, json={"version": new_version}).json()["data"]
     assert revised["calculation"] != content["calculation"]
     confirmed = client.post(f"{design}/revisions", headers=owner,
-                            json={"version": new_version, "calculation_id": revised["calculation_id"]})
+                            json={"version": new_version, "calculation_id": revised["calculation_id"],
+                                  "budget_overrun_confirmed": True})
     assert confirmed.status_code == 201
     assert client.get(path, headers=owner, params={"version": 1}).json()["data"] == saved
 
@@ -1306,6 +1513,7 @@ def test_guest_preview_recalculates_through_member_apis_only_after_consent(clien
     assert {key: calculated[key] for key in preview} == preview
     confirmation = client.post(f"{path}/revisions", headers=owner, json={
         "version": version, "calculation_id": calculated["calculation_id"],
+        "budget_overrun_confirmed": True,
     })
     assert confirmation.status_code == 201
     revision_id = confirmation.json()["data"]["revision"]["revision_id"]
@@ -1808,3 +2016,668 @@ def test_failed_recommendation_retry_uses_same_snapshot_and_does_not_duplicate(c
     assert client.get(f"{url}/{new_job['job_id']}/items", headers=owner).status_code == 200
     assert client.get(job_path, headers=owner).json()["data"]["job"] == failed
     assert client.post(f"{url}/{new_job['job_id']}/retry", headers=owner).status_code == 409
+
+
+@pytest.mark.parametrize(
+    "monthly_expenses_won",
+    [0, 1_400_000],
+)
+def test_direct_monthly_expenses(
+    client,
+    monthly_expenses_won,
+):
+    headers = bearer(login(client)["tokens"])
+
+    path, version = create_confirmation_draft(
+        client, headers
+    )
+
+    # 생활비 합계 직접 저장
+    response = client.put(
+        f"{path}/expenses",
+        headers=headers,
+        json={
+            "version": version,
+            "monthly_expenses_won": monthly_expenses_won,
+        },
+    )
+
+    assert response.status_code == 200
+
+    version += 1
+    saved = response.json()["data"]
+
+    assert saved["version"] == version
+    assert saved["total_won"] == monthly_expenses_won
+    assert saved["monthly_expenses_won"] == monthly_expenses_won
+    assert saved["expenses"] == []
+
+    # 상세 조회 검증
+    detail = client.get(
+        path, headers=headers
+    ).json()["data"]
+
+    assert detail["monthly_expenses_won"] == monthly_expenses_won
+    assert detail["expenses"] == []
+
+    # 세부 지출 누락 검사
+    response = client.post(
+        f"{path}/missing-expenses/check",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["is_complete"] is True
+
+    # 동일 입력 재저장 시 버전 유지
+    response = client.put(
+        f"{path}/expenses",
+        headers=headers,
+        json={
+            "version": version,
+            "monthly_expenses_won": monthly_expenses_won,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["version"] == version
+
+    # 기존 예산 계산 로직과 연동 검증
+    response = client.post(
+        f"{path}/calculate",
+        headers=headers,
+        json={"version": version},
+    )
+
+    assert response.status_code == 200, response.text
+
+    budget = response.json()["data"]["calculation"]
+
+    assert budget["available_monthly_rent"] == (
+        2_500_000 - monthly_expenses_won
+    )
+
+
+def test_direct_monthly_expenses_invalid_input(client):
+    headers = bearer(login(client)["tokens"])
+
+    created = client.post(
+        DESIGNS,
+        headers=headers,
+        json={"title": "생활비 입력 검증"},
+    )
+
+    assert created.status_code == 201
+
+    design = created.json()["data"]["design"]
+    path = f"{DESIGNS}/{design['design_id']}"
+
+    invalid_cases = [
+        {},
+        {"monthly_expenses_won": None},
+        {"monthly_expenses_won": -1},
+        {"monthly_expenses_won": True},
+        {"monthly_expenses_won": "1000000"},
+        {
+            "monthly_expenses_won": 1_000_000,
+            "expenses": [
+                {
+                    "category": "FOOD",
+                    "monthly_amount": 400_000,
+                }
+            ],
+        },
+    ]
+
+    for fields in invalid_cases:
+        response = client.put(
+            f"{path}/expenses",
+            headers=headers,
+            json={
+                "version": design["version"],
+                **fields,
+            },
+        )
+
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "INVALID_INPUT"
+
+    # 실패한 요청으로 기존 설계가 변경되지 않아야 한다.
+    detail = client.get(
+        path, headers=headers
+    ).json()["data"]
+
+    assert detail["design"]["version"] == design["version"]
+    assert detail["expenses"] == []
+    assert "monthly_expenses_won" not in detail
+
+
+class IntegrationBudgetLimitProvider:
+    """상한 계산 API 통합 테스트용 Provider."""
+
+    def calculate(self, payload):
+        from backend.app.modules.designs.budget_limit_schemas import (
+            BudgetLimitResult,
+        )
+
+        assert payload.monthly_income_won == 3_000_000
+        assert payload.monthly_expenses_won == 1_400_000
+        assert payload.monthly_savings_won == 600_000
+        assert payload.assets_won is None
+        assert payload.emergency_reserve_won is None
+
+        return BudgetLimitResult(
+            calculated_rent_limit_won=1_000_000,
+            calculated_deposit_limit_won=None,
+            raw_monthly_surplus_won=1_000_000,
+            effective_monthly_living_expenses_won=1_400_000,
+            living_expense_source="DIRECT",
+            monthly_shortfall_won=0,
+            initial_funding_shortfall_won=None,
+            missing_fields=[
+                "assets_won",
+                "initial_cost_won",
+                "emergency_reserve_won",
+            ],
+            formula_version="2.6",
+        )
+
+
+def test_calculate_budget_limits_without_housing(
+    client, monkeypatch
+):
+    monkeypatch.setattr(
+        client.app.state,
+        "budget_limit_provider",
+        IntegrationBudgetLimitProvider(),
+        raising=False,
+    )
+
+    headers = bearer(login(client)["tokens"])
+
+    created = client.post(
+        DESIGNS,
+        headers=headers,
+        json={
+            "title": "상한 계산 테스트",
+            "monthly_income": 3_000_000,
+        },
+    )
+
+    assert created.status_code == 201
+
+    design = created.json()["data"]["design"]
+    design_id = design["design_id"]
+    path = f"{DESIGNS}/{design_id}"
+
+    updated = client.patch(
+        path,
+        headers=headers,
+        json={
+            "version": 1,
+            "savings_goal_won": 600_000,
+        },
+    )
+
+    assert updated.status_code == 200
+
+    saved = client.put(
+        f"{path}/expenses",
+        headers=headers,
+        json={
+            "version": 2,
+            "monthly_expenses_won": 1_400_000,
+        },
+    )
+
+    assert saved.status_code == 200
+
+    body = {
+        "version": 3,
+        "mode": "LIMITS",
+    }
+
+    response = client.post(
+        f"{path}/calculate",
+        headers=headers,
+        json=body,
+    )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()["data"]
+    calculation = data["calculation"]
+
+    assert data["mode"] == "LIMITS"
+    assert data["formula_version"] == "2.6"
+
+    assert calculation["calculated_rent_limit_won"] == 1_000_000
+    assert calculation["calculated_deposit_limit_won"] is None
+
+    # DB 스냅샷 저장 검증
+    with client.app.state.session_factory() as db:
+        snapshot = db.get(
+            DesignCalculation,
+            (UUID(design_id), 3),
+        )
+
+        assert snapshot is not None
+        assert snapshot.input["mode"] == "LIMITS"
+        assert snapshot.calculation == calculation
+
+    # 동일 입력 재요청 시 계산 ID 유지
+    repeated = client.post(
+        f"{path}/calculate",
+        headers=headers,
+        json=body,
+    )
+
+    assert repeated.status_code == 200
+
+    assert (
+        repeated.json()["data"]["calculation_id"]
+        == data["calculation_id"]
+    )
+
+    # 상한 계산만으로 설계 확정할 수 없다.
+    confirmation = client.post(
+        f"{path}/revisions",
+        headers=headers,
+        json={
+            "version": 3,
+            "calculation_id": data["calculation_id"],
+        },
+    )
+
+    assert confirmation.status_code == 422
+
+    assert (
+        confirmation.json()["error"]["code"]
+        == "INCOMPLETE_DESIGN"
+    )
+
+    # 이전 설계 버전 사용 차단
+    stale = client.post(
+        f"{path}/calculate",
+        headers=headers,
+        json={
+            "version": 2,
+            "mode": "LIMITS",
+        },
+    )
+
+    assert stale.status_code == 409
+
+
+def test_budget_limit_provider_unavailable(
+    client, monkeypatch
+):
+    monkeypatch.setattr(
+        client.app.state,
+        "budget_limit_provider",
+        None,
+        raising=False,
+    )
+
+    headers = bearer(login(client)["tokens"])
+
+    created = client.post(
+        DESIGNS,
+        headers=headers,
+        json={
+            "title": "모델 서비스 연결 실패",
+            "monthly_income": 3_000_000,
+        },
+    )
+
+    assert created.status_code == 201
+
+    design = created.json()["data"]["design"]
+
+    response = client.post(
+        f"{DESIGNS}/{design['design_id']}/calculate",
+        headers=headers,
+        json={
+            "version": design["version"],
+            "mode": "LIMITS",
+        },
+    )
+
+    assert response.status_code == 503
+
+    assert (
+        response.json()["error"]["code"]
+        == "BUDGET_PROVIDER_UNAVAILABLE"
+    )
+
+    with client.app.state.session_factory() as db:
+        snapshot = db.get(
+            DesignCalculation,
+            (
+                UUID(design["design_id"]),
+                design["version"],
+            ),
+        )
+
+        assert snapshot is None
+
+
+@pytest.mark.parametrize(
+    "assets, reserve",
+    [
+        (None, 0),
+        (10_000_000, None),
+        (None, None),
+        (0, 0),
+    ],
+)
+def test_final_budget_optional_assets(
+    client,
+    assets,
+    reserve,
+):
+    headers = bearer(login(client)["tokens"])
+
+    path, version = create_confirmation_draft(
+        client, headers
+    )
+
+    updated = client.patch(
+        path,
+        headers=headers,
+        json={
+            "version": version,
+            "assets": assets,
+            "emergency_reserve_won": reserve,
+        },
+    )
+
+    assert updated.status_code == 200
+    version = updated.json()["data"]["design"]["version"]
+
+    response = client.post(
+        f"{path}/calculate",
+        headers=headers,
+        json={
+            "version": version,
+            "mode": "FINAL",
+        },
+    )
+
+    assert response.status_code == 200, response.text
+
+    budget = response.json()["data"]["calculation"]
+
+    assert budget["available_monthly_rent"] == 2_500_000
+    assert budget["target_deposit_won"] == 12_000_000
+    assert budget["target_monthly_rent_won"] == 400_000
+
+    assert budget["monthly_balance_before_rent_won"] == 2_500_000
+    assert budget["monthly_balance_after_rent_won"] == 2_100_000
+
+    assert budget["brokerage_fee"] == 208_000
+    assert budget["initial_cost"] == 12_208_000
+
+    if assets is None or reserve is None:
+        assert budget["max_deposit"] is None
+        assert budget["shortfall_won"] is None
+        assert budget["preparation_months"] is None
+
+    else:
+        assert budget["max_deposit"] == 0
+        assert budget["shortfall_won"] == 12_208_000
+
+
+def test_final_budget_recalculate_after_rent_change(client):
+    headers = bearer(login(client)["tokens"])
+
+    path, version = create_confirmation_draft(
+        client, headers
+    )
+
+    calculate_url = f"{path}/calculate"
+
+    first = client.post(
+        calculate_url,
+        headers=headers,
+        json={"version": version},
+    )
+
+    assert first.status_code == 200
+
+    first_data = first.json()["data"]
+
+    # 희망 월세 변경
+    updated = client.put(
+        f"{path}/housing-conditions",
+        headers=headers,
+        json={
+            "version": version,
+            "housing": {
+                "housing_types": ["APARTMENT"],
+                "max_deposit": 12_000_000,
+                "rent_limit_won": 600_000,
+            },
+        },
+    )
+
+    assert updated.status_code == 200
+
+    new_version = updated.json()["data"]["version"]
+    assert new_version == version + 1
+
+    detail = client.get(
+        path, headers=headers
+    ).json()["data"]
+
+    assert detail["design"]["calculation_stale"] is True
+
+    # 변경 이전 버전으로 계산하는 요청은 거부
+    stale = client.post(
+        calculate_url,
+        headers=headers,
+        json={"version": version},
+    )
+
+    assert stale.status_code == 409
+
+    # 최신 버전으로 재계산
+    second = client.post(
+        calculate_url,
+        headers=headers,
+        json={
+            "version": new_version,
+            "mode": "FINAL",
+        },
+    )
+
+    assert second.status_code == 200
+
+    second_data = second.json()["data"]
+    budget = second_data["calculation"]
+
+    assert (
+        second_data["calculation_id"]
+        != first_data["calculation_id"]
+    )
+
+    assert budget["target_monthly_rent_won"] == 600_000
+
+    # 희망 월세만 변경되었으므로 가용 월세 자체는 동일하다.
+    assert budget["available_monthly_rent"] == (
+        first_data["calculation"]["available_monthly_rent"]
+    )
+
+    assert budget["monthly_balance_after_rent_won"] == 1_900_000
+    assert budget["brokerage_fee"] == 288_000
+
+    detail = client.get(
+        path, headers=headers
+    ).json()["data"]
+
+    assert detail["design"]["calculation_stale"] is False
+
+
+def test_guest_calculation_with_direct_expenses(client):
+    draft, _ = guest_example()
+
+    draft.pop("expenses")
+
+    draft.update({
+        "monthly_expenses_won": 430_000,
+        "assets": None,
+        "emergency_reserve_won": None,
+    })
+
+    response = client.post(
+        "/api/v1/guest/designs/calculate",
+        json={"input": draft},
+    )
+
+    assert response.status_code == 200, response.text
+
+    budget = response.json()["data"]["calculation"]
+
+    assert budget["available_monthly_rent"] == 1_770_000
+    assert budget["max_deposit"] is None
+    assert budget["shortfall_won"] is None
+
+    assert budget["monthly_balance_after_rent_won"] == 1_270_000
+
+    # 비회원 데이터는 DB에 저장하지 않는다.
+    with client.app.state.session_factory() as db:
+        assert db.scalar(select(Design).limit(1)) is None
+        assert db.scalar(
+            select(DesignCalculation).limit(1)
+        ) is None
+
+
+def test_confirm_revision_with_optional_assets(client):
+    headers = bearer(login(client)["tokens"])
+    path, version = create_confirmation_draft(client, headers)
+
+    updated = client.patch(path, headers=headers, json={
+        "version": version, "assets": None, "emergency_reserve_won": None,
+    })
+    assert updated.status_code == 200, updated.text
+    version = updated.json()["data"]["design"]["version"]
+
+    saved = client.put(f"{path}/expenses", headers=headers, json={
+        "version": version, "monthly_expenses_won": 1_400_000,
+    })
+    assert saved.status_code == 200, saved.text
+    version = saved.json()["data"]["version"]
+
+    calculated = client.post(f"{path}/calculate", headers=headers, json={"version": version})
+    assert calculated.status_code == 200, calculated.text
+    data = calculated.json()["data"]
+    assert data["calculation"]["max_deposit"] is None
+    assert data["calculation"]["shortfall_won"] is None
+
+    confirmed = client.post(f"{path}/revisions", headers=headers, json={
+        "version": version, "calculation_id": data["calculation_id"],
+    })
+    assert confirmed.status_code == 201, confirmed.text
+    revision = confirmed.json()["data"]["revision"]
+    assert revision["input"]["assets"] is None
+    assert revision["input"]["emergency_reserve_won"] is None
+    assert revision["calculation"]["max_deposit"] is None
+
+    detail = client.get(path, headers=headers).json()["data"]
+    assert detail["design"]["status"] == "CONFIRMED"
+    assert detail["active_revision"]["revision_id"] == revision["revision_id"]
+
+
+@pytest.mark.parametrize("location, missing_field", [
+    ({}, "location.destination"),
+    ({"max_commute_minutes": 40}, "location.destination"),
+    ({"destination": {"longitude": 127.03, "latitude": 37.5}}, "location.max_commute_minutes"),
+])
+def test_confirm_revision_requires_commute_conditions(client, location, missing_field):
+    headers = bearer(login(client)["tokens"])
+    path, version = create_confirmation_draft(client, headers, with_location=False)
+
+    saved = client.put(f"{path}/location", headers=headers, json={
+        "version": version, "location": location,
+    })
+    assert saved.status_code == 200, saved.text
+    version = saved.json()["data"]["version"]
+
+    calculated = client.post(f"{path}/calculate", headers=headers, json={"version": version})
+    assert calculated.status_code == 200, calculated.text
+
+    rejected = client.post(f"{path}/revisions", headers=headers, json={
+        "version": version,
+        "calculation_id": calculated.json()["data"]["calculation_id"],
+        "budget_overrun_confirmed": True,
+    })
+    assert rejected.status_code == 422, rejected.text
+    error = rejected.json()["error"]
+    assert error["code"] == "INCOMPLETE_DESIGN"
+    assert missing_field in error["message"]
+    assert client.get(f"{path}/revisions", headers=headers).json()["data"]["items"] == []
+
+
+def test_confirm_revision_requires_budget_overrun_ack(client):
+    headers = bearer(login(client)["tokens"])
+    path, version = create_confirmation_draft(client, headers)
+
+    calculated = client.post(f"{path}/calculate", headers=headers, json={"version": version})
+    assert calculated.status_code == 200, calculated.text
+    body = {"version": version, "calculation_id": calculated.json()["data"]["calculation_id"]}
+    url = f"{path}/revisions"
+
+    # 초과 확인이 없거나 False이면 확정하지 않는다.
+    for fields in ({}, {"budget_overrun_confirmed": False}):
+        rejected = client.post(url, headers=headers, json={**body, **fields})
+        assert rejected.status_code == 422, rejected.text
+        assert rejected.json()["error"]["code"] == "BUDGET_CONFIRMATION_REQUIRED"
+
+    # 문자열 또는 숫자로 전달된 확인값은 허용하지 않는다.
+    for invalid_value in ("true", 1):
+        invalid = client.post(url, headers=headers, json={**body, "budget_overrun_confirmed": invalid_value})
+        assert invalid.status_code == 422, invalid.text
+        assert invalid.json()["error"]["code"] == "INVALID_INPUT"
+
+    assert client.get(url, headers=headers).json()["data"]["items"] == []
+    confirmed = client.post(url, headers=headers, json={**body, "budget_overrun_confirmed": True})
+    assert confirmed.status_code == 201, confirmed.text
+    revision = confirmed.json()["data"]["revision"]
+    assert revision["input"]["budget_overrun_confirmed"] is True
+
+
+def test_confirm_revision_rejects_different_target_conditions(client):
+    headers = bearer(login(client)["tokens"])
+    path, version = create_confirmation_draft(client, headers)
+
+    calculated = client.post(f"{path}/calculate", headers=headers, json={
+        "version": version, "target_deposit_won": 5_000_000, "target_monthly_rent_won": 300_000,
+    })
+    assert calculated.status_code == 200, calculated.text
+
+    rejected = client.post(f"{path}/revisions", headers=headers, json={
+        "version": version,
+        "calculation_id": calculated.json()["data"]["calculation_id"],
+        "budget_overrun_confirmed": True,
+    })
+    assert rejected.status_code == 422, rejected.text
+    assert rejected.json()["error"]["code"] == "FINAL_CONDITIONS_MISMATCH"
+    assert client.get(f"{path}/revisions", headers=headers).json()["data"]["items"] == []
+
+
+def test_confirm_revision_with_confirmed_expense_breakdown(client):
+    headers = bearer(login(client)["tokens"])
+    path, version = create_confirmation_draft(client, headers, missing_telecom=True)
+
+    calculated = client.post(f"{path}/calculate", headers=headers, json={
+        "version": version, "breakdown_confirmed": True,
+    })
+    assert calculated.status_code == 200, calculated.text
+
+    confirmed = client.post(f"{path}/revisions", headers=headers, json={
+        "version": version,
+        "calculation_id": calculated.json()["data"]["calculation_id"],
+        "budget_overrun_confirmed": True,
+    })
+    assert confirmed.status_code == 201, confirmed.text
+    assert confirmed.json()["data"]["revision"]["input"]["breakdown_confirmed"] is True
