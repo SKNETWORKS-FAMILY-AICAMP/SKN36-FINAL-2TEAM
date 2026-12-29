@@ -45,8 +45,36 @@ def retry_for_job(db: Session, job_id: UUID) -> RecommendationJob | None:
     return db.scalar(select(RecommendationJob).where(RecommendationJob.retry_of == job_id))
 
 
-def next_job_for_update(db: Session, expired_at: datetime) -> RecommendationJob | None:
-    return db.scalar(select(RecommendationJob).where(or_(
-        RecommendationJob.status == "QUEUED",
-        and_(RecommendationJob.status == "RUNNING", RecommendationJob.started_at <= expired_at),
-    )).order_by(RecommendationJob.created_at, RecommendationJob.job_id).limit(1).with_for_update(skip_locked=True))
+def next_job_for_update(
+    db: Session, expired_at: datetime, *, job_mode: str = "FIXTURE"
+) -> RecommendationJob | None:
+    execution_mode = RecommendationJob.snapshot["execution_mode"].as_string()
+    contract_version = RecommendationJob.snapshot["job_contract_version"].as_string()
+
+    if job_mode == "FIXTURE":
+        mode_filter = and_(
+            execution_mode.is_(None),
+            contract_version.is_(None),
+        )
+        status_filter = or_(
+            RecommendationJob.status == "QUEUED",
+            and_(
+                RecommendationJob.status == "RUNNING",
+                RecommendationJob.started_at <= expired_at,
+            ),
+        )
+    elif job_mode == "DEVELOPMENT":
+        mode_filter = execution_mode == "MOCK"
+        # 장시간 모델 실행 중 다른 Worker가 재선점하지 않도록 차단한다.
+        status_filter = RecommendationJob.status == "QUEUED"
+    else:
+        raise ValueError("Unsupported recommendation job mode")
+
+    query = (
+        select(RecommendationJob)
+        .where(mode_filter, status_filter)
+        .order_by(RecommendationJob.created_at, RecommendationJob.job_id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+    return db.scalar(query)

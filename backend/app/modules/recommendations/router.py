@@ -24,8 +24,10 @@ RequestKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=1,
 def preview_candidates(
     body: CandidateRequest, request: Request, response: Response, db: DatabaseSession, user: CurrentUser,
 ) -> SuccessResponse[CandidateResponse]:
-    data = service.preview_candidates(db, user.user_id, body.revision_id)
-    response.headers["Cache-Control"] = "no-store"
+    data = service.preview_candidates(
+        db, user.user_id, body.revision_id,
+        development_profile=request.app.state.recommendation_development_profile,
+    )
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
@@ -34,8 +36,10 @@ def create_recommendation(
     body: RecommendationRequest, request: Request, response: Response, db: DatabaseSession, user: CurrentUser,
     key: RequestKey = None,
 ) -> SuccessResponse[JobResponse]:
-    job = service.create_recommendation(db, user.user_id, body, key)
-    response.headers["Cache-Control"] = "no-store"
+    job = service.create_recommendation(
+        db, user.user_id, body, key,
+        development_profile=request.app.state.recommendation_development_profile,
+    )
     return SuccessResponse(data=JobResponse(job=job), meta=response_meta(request))
 
 
@@ -70,6 +74,9 @@ def get_recommendation_item(
 def retry_recommendation(
     job_id: UUID, request: Request, response: Response, db: DatabaseSession, user: CurrentUser, key: RequestKey = None,
 ) -> SuccessResponse[JobResponse]:
-    job = service.retry_recommendation(db, user.user_id, job_id, key)
+    job = service.retry_recommendation(
+        db, user.user_id, job_id, key,
+        development_profile=request.app.state.recommendation_development_profile,
+    )
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=JobResponse(job=job), meta=response_meta(request))

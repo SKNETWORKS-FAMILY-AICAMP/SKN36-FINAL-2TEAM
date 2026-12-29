@@ -10,9 +10,12 @@ from .config import Settings
 from .db.session import build_engine
 from .integrations.kakao import KakaoClient
 from .modules.account.deletion import process_next_deletion
+from .modules.recommendations.lease import recover_expired_development_jobs
+from .modules.recommendations.runtime import (
+    build_development_executor, load_development_profile,
+)
 from .modules.recommendations.service import process_next_recommendation
 from .modules.reports.worker import process_next_report
-
 
 logger = getLogger(__name__)
 
@@ -20,34 +23,61 @@ logger = getLogger(__name__)
 def main(*, fail_next_recommendation: bool = False) -> None:
     basicConfig(level="INFO")
     settings = Settings.from_env()
+    profile = load_development_profile(settings)
     engine = build_engine(settings.database_url)
     sessions = sessionmaker(engine)
+
     try:
-        with httpx.Client(timeout=5.0) as client:
+        with (
+            httpx.Client(timeout=5.0) as client,
+            httpx.Client(timeout=settings.model_timeout_seconds, trust_env=False) as model_client,
+        ):
             kakao = KakaoClient(settings, client)
+            executor = build_development_executor(settings, model_client, profile)
+            logger.info("Recommendation worker mode: %s", settings.recommendation_job_mode)
+
             while True:
+                # 회원 탈퇴 작업
                 try:
                     with sessions() as db:
                         processed = process_next_deletion(db, kakao)
                 except SQLAlchemyError:
                     logger.warning("Account deletion worker could not process the queue. Retrying.")
                     processed = False
+
+                # 추천 작업 및 만료된 Lease 복구
                 try:
                     with sessions() as db:
-                        recommended = process_next_recommendation(db, fail_once=fail_next_recommendation)
+                        if settings.recommendation_job_mode == "DEVELOPMENT":
+                            recovered = recover_expired_development_jobs(db)
+                            if recovered:
+                                logger.warning("Expired recommendation jobs: %s", recovered)
+
+                        recommended = process_next_recommendation(
+                            db,
+                            fail_once=fail_next_recommendation,
+                            executor=executor,
+                            job_mode=settings.recommendation_job_mode,
+                            session_factory=sessions,
+                        )
+
                     if recommended:
                         fail_next_recommendation = False
                 except SQLAlchemyError:
                     logger.warning("Recommendation worker could not process the queue. Retrying.")
                     recommended = False
+
+                # 보고서 생성 작업
                 try:
                     with sessions() as db:
                         reported = process_next_report(db)
                 except SQLAlchemyError:
                     logger.warning("Report worker could not process the queue. Retrying.")
                     reported = False
+
                 if not processed and not recommended and not reported:
                     sleep(2)
+
     except KeyboardInterrupt:
         return
     finally:
@@ -56,6 +86,8 @@ def main(*, fail_next_recommendation: bool = False) -> None:
 
 if __name__ == "__main__":
     parser = ArgumentParser()
-    parser.add_argument("--fail-next-recommendation", action="store_true",
-                        help="Fail one api_design_v3 recommendation so its retry can be tested.")
+    parser.add_argument(
+        "--fail-next-recommendation", action="store_true",
+        help="Fail one recommendation so its retry can be tested.",
+    )
     main(fail_next_recommendation=parser.parse_args().fail_next_recommendation)
