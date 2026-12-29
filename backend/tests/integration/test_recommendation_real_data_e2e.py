@@ -16,9 +16,9 @@ from backend.app.modules.recommendations.model_contract import RecommendationEva
 from backend.app.modules.recommendations.models import RecommendationJob
 from backend.app.modules.recommendations.runtime import build_development_executor, load_development_profile
 from backend.app.modules.recommendations.service import process_next_recommendation
-from backend.tests.integration.test_auth import (
-    bearer, client, login, prepare_recommendation, run_recommendation_job,
-    signing_key, start_report_recommendation,
+from backend.tests.integration._support import (
+    bearer, login, prepare_recommendation, run_recommendation_job,
+    start_report_recommendation,
 )
 
 

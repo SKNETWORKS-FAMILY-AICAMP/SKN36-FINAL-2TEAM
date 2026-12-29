@@ -22,26 +22,29 @@ RequestKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=1,
 
 @router.post("/candidates", operation_id="previewCandidates", responses={503: {"model": ErrorResponse}})
 def preview_candidates(
-    body: CandidateRequest, request: Request, response: Response, db: DatabaseSession, user: CurrentUser,
+    body: CandidateRequest, request: Request, response: Response,
+    db: DatabaseSession, user: CurrentUser,
 ) -> SuccessResponse[CandidateResponse]:
     data = service.preview_candidates(
         db, user.user_id, body.revision_id,
         development_profile=request.app.state.recommendation_development_profile,
     )
+    response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
 @router.post("", status_code=202, operation_id="createRecommendation", responses=job_errors)
 def create_recommendation(
-    body: RecommendationRequest, request: Request, response: Response, db: DatabaseSession, user: CurrentUser,
+    body: RecommendationRequest, request: Request, response: Response,
+    db: DatabaseSession, user: CurrentUser,
     key: RequestKey = None,
 ) -> SuccessResponse[JobResponse]:
     job = service.create_recommendation(
         db, user.user_id, body, key,
         development_profile=request.app.state.recommendation_development_profile,
     )
+    response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=JobResponse(job=job), meta=response_meta(request))
-
 
 @router.get("/{job_id}", operation_id="getRecommendationJob")
 def get_recommendation_job(
