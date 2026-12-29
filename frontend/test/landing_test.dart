@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:escapehome/app/landing_look.dart';
 import 'package:escapehome/screens/ui_001_home/landing_film.dart';
 import 'package:escapehome/screens/ui_001_home/service_film.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -243,6 +244,29 @@ void main() {
         .jumpTo(0);
     await run(tester);
     expect(platform.playing, hasLength(1));
+  });
+
+  testWidgets('휠을 연달아 굴려도 중간에 서지 않고 다음 화면까지 간다', (tester) async {
+    useFakeVideo();
+    await openMovingLanding(tester, webSize);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(tester.getCenter(find.byType(Scrollable).first));
+
+    Future<void> roll(double delta) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.sendEventToBinding(mouse.scroll(Offset(0, delta)));
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      await run(tester, 1200);
+    }
+
+    await roll(100);
+    expect(position.pixels, position.maxScrollExtent);
+    await roll(-100);
+    expect(position.pixels, 0);
   });
 
   group('서비스 영상', () {
