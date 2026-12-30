@@ -10,11 +10,11 @@ import '../../widgets/input_fields.dart';
 import '../../widgets/sign_in.dart';
 import '../ui_004_mypage/analysis_target.dart';
 import '../ui_004_mypage/report_dialog.dart';
-import 'recommend_chat_controller.dart';
 import 'excluded_regions.dart';
+import 'life_type_dialog.dart';
+import 'recommend_chat_controller.dart';
 import 'region_card.dart';
 import 'review_finance.dart';
-import 'review_weights.dart';
 
 /// UI-013 추천 진행과 UI-014 추천 결과.
 class ResultsSection extends StatelessWidget {
@@ -70,20 +70,32 @@ class _ReportButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
-    child: Wrap(
-      spacing: 12,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        FilledButton(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final button = FilledButton(
           onPressed: () => _open(context),
           child: const Text('종합 분석 보고서 만들기'),
-        ),
-        const KoText(
+        );
+        const description = KoText(
           '예상 금액, 통근시간, 생활시설, 정책을 A4 한 장에 모아 드려요. PDF로 저장하거나 출력할 수 있어요.',
           style: smallMuted,
-        ),
-      ],
+        );
+        if (box.maxWidth >= 520) {
+          return Row(
+            children: [
+              button,
+              const SizedBox(width: 14),
+              const Expanded(child: description),
+            ],
+          );
+        }
+        return Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [button, description],
+        );
+      },
     ),
   );
 }
@@ -176,14 +188,18 @@ class _Results extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (chat.isMember)
-              FilterChip(
-                label: const Text('내 조건 안에서만 보기'),
-                selected: chat.onlyEligible,
-                onSelected: (_) => chat.toggleOnlyEligible(),
+              _EligibleSwitch(
+                value: chat.onlyEligible,
+                onChanged: (_) => chat.toggleOnlyEligible(),
               ),
             OutlinedButton(
               onPressed: chat.startEditing,
               child: const Text('조건·비중 바꾸기'),
+            ),
+            OutlinedButton(
+              onPressed: () =>
+                  showLifeTypeDialog(context, chat, initialShowAll: true),
+              child: const Text('다른 유형 보기'),
             ),
           ],
         ),
@@ -200,6 +216,7 @@ class _Results extends StatelessWidget {
           Padding(padding: const EdgeInsets.only(top: 10), child: KoText(note)),
         const SizedBox(height: 16),
         _Cards(chat: chat, regions: regions),
+        if (regions.isNotEmpty) const SizedBox(height: 14),
         if (regions.isNotEmpty) _ReportButton(chat: chat),
         if (regions.isNotEmpty)
           const KoText('실제 매물은 직방, 다방 같은 부동산 앱에서 확인해 주세요.', style: smallMuted),
@@ -215,7 +232,8 @@ class _Results extends StatelessWidget {
         KoText(
           [
             '현재 비중 · 주거비 ${weights.housing} / 통근 ${weights.commute} / 생활 ${weights.infrastructure}',
-            if (weights.infrastructure > 0) '생활 세부 · ${lifeLevelNote(answers)}',
+            if (weights.infrastructure > 0 && answers.lifeType != null)
+              '생활유형 · ${answers.lifeType!.label} 가중치로 계산했어요.',
             if (chat.isMember)
               '보증금·월세는 신규 월세 계약의 가운데 값이에요. 실제 매물이 아니에요. ${regions.sourceNote}',
           ].join('\n'),
@@ -228,8 +246,8 @@ class _Results extends StatelessWidget {
             children: [FinanceResult(chat: chat)],
           ),
         ],
-        const SizedBox(height: 8),
-        TextButton(
+        const SizedBox(height: 12),
+        OutlinedButton(
           onPressed: () => _askRestart(context, chat),
           child: const Text('처음부터 다시 하기'),
         ),
@@ -239,8 +257,11 @@ class _Results extends StatelessWidget {
 
   /// 유형을 반영했는지, 그래서 순서가 바뀌었는지 알려 준다.
   String? _lifeTypeNote(List<RecommendedRegion> regions) {
-    final groups = chat.answers.typeGroupsInUse;
-    if (groups.isEmpty || chat.answers.weights.infrastructure == 0) return null;
+    final lifeType = chat.answers.lifeType;
+    if (lifeType == null || chat.answers.weights.infrastructure == 0) {
+      return null;
+    }
+    final groups = lifeType.emphasizedGroups;
     final before = chat.previousRanks;
     final same =
         regions.isNotEmpty &&
@@ -248,9 +269,12 @@ class _Results extends StatelessWidget {
     final after = !chat.lifeTypeChanged || before == null
         ? ''
         : same
-        ? ' 보이는 동네와 순위는 지난 결과와 같아요. 더 크게 반영하려면 비중에서 ‘생활’을 올려 보세요.'
+        ? ' 보이는 동네와 순위는 지난 결과와 같아요. 더 크게 반영하려면 우선순위에서 ‘생활’을 올려 보세요.'
         : ' 지난 결과와 순위가 달라진 동네가 있어요.';
-    return '생활유형 ${chat.answers.lifeType!.label}에 맞춰 ${withObject(groups.join(', '))} 더 중요하게 봤어요.$after';
+    final detail = groups.isEmpty
+        ? '일곱 생활 분류를 고르게 봤어요.'
+        : '${withObject(groups.join(', '))} 더 중요하게 봤어요.';
+    return '생활유형 ${lifeType.label}에 맞춰 $detail$after';
   }
 }
 
@@ -262,32 +286,55 @@ class _Cards extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final cards = [
+      if (regions.isEmpty) return const SizedBox.shrink();
+      final isRow = constraints.maxWidth >= 620;
+      List<Widget> buildCards({required bool alignBottom}) => [
         for (final (index, region) in regions.indexed)
           RegionCard(
             key: ValueKey('region-${region.admCode}'),
             chat: chat,
             region: region,
             rank: index + 1,
+            alignActionsBottom: alignBottom,
           ),
       ];
-      if (constraints.maxWidth < 620) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final card in cards)
-              Padding(padding: const EdgeInsets.only(bottom: 14), child: card),
-          ],
+      if (!isRow) {
+        final cards = buildCards(alignBottom: false);
+        return DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border.symmetric(
+              horizontal: BorderSide(color: AppColors.line),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, card) in cards.indexed) ...[
+                if (index > 0) const Divider(height: 1, color: AppColors.line),
+                card,
+              ],
+            ],
+          ),
         );
       }
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+      final cards = buildCards(alignBottom: true);
+      return DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border.symmetric(
+            horizontal: BorderSide(color: AppColors.line),
+          ),
+        ),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < 3; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
+                if (i > 0)
+                  const VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    color: AppColors.line,
+                  ),
                 Expanded(
                   child: i < cards.length ? cards[i] : const SizedBox.shrink(),
                 ),
@@ -297,6 +344,55 @@ class _Cards extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+class _EligibleSwitch extends StatelessWidget {
+  const _EligibleSwitch({required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: value ? AppColors.selectedCard : AppColors.paper,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(4),
+      side: BorderSide(color: value ? AppColors.green : AppColors.buttonBorder),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(4),
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 36,
+              child: FittedBox(
+                child: Switch(
+                  value: value,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: AppColors.green,
+                  inactiveThumbColor: AppColors.muted,
+                  inactiveTrackColor: AppColors.switchTrack,
+                  onChanged: onChanged,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '내 조건 안에서만 보기',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: value ? AppColors.deepGreen : AppColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
@@ -351,7 +447,7 @@ class _ScopeSwitch extends StatelessWidget {
       : names.join('·');
 }
 
-/// 옅은 바탕에 한 줄 안내와 글자 버튼.
+/// 옅은 바탕에 한 줄 안내와 테두리 버튼.
 class _NoticeLine extends StatelessWidget {
   const _NoticeLine({required this.text, required this.actions});
   final String text;
@@ -361,18 +457,32 @@ class _NoticeLine extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     margin: const EdgeInsets.only(top: 12),
-    padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
     decoration: BoxDecoration(
       color: AppColors.notice,
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(4),
     ),
     child: Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
+      runSpacing: 8,
       children: [
         KoText(text),
         for (final MapEntry(key: label, value: onPressed) in actions.entries)
-          TextButton(onPressed: onPressed, child: Text(label)),
+          OutlinedButton(
+            onPressed: onPressed,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.paper,
+              minimumSize: const Size(44, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              textStyle: const TextStyle(
+                fontFamily: 'Pretendard',
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: Text(label),
+          ),
       ],
     ),
   );

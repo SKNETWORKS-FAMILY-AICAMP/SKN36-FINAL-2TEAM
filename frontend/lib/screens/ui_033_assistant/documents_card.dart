@@ -103,10 +103,10 @@ class DocumentsCard extends StatelessWidget {
         ] else if (list == null)
           const LinearProgressIndicator(semanticsLabel: '불러오는 중')
         else
-          TwoColumns(
+          LinePickList(
             children: [
               for (final policy in [...list.possible, ...list.excluded])
-                PickTile(
+                LinePickTile(
                   title: policy.name,
                   note:
                       '${policy.isOpen ? '상시 신청' : '2026년 모집 끝남'} · 서류 ${policy.papers.length}가지',

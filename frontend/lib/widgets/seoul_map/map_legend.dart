@@ -48,18 +48,22 @@ Map<int, DongEntry> mapEntriesOf(
   return entries;
 }
 
-/// 지도 색의 뜻. 지도에 나온 색만 적는다.
+/// 지도 색의 뜻. [vertical]이면 오른쪽 설명 칸의 세로 목록으로 보여 준다(번호 17).
 class MapLegend extends StatelessWidget {
   const MapLegend({
     super.key,
     required this.content,
     required this.limit,
     this.showsCount = false,
+    this.vertical = false,
+    this.showsMissingDong = false,
   });
 
   final MapContent content;
   final int limit;
   final bool showsCount;
+  final bool vertical;
+  final bool showsMissingDong;
 
   @override
   Widget build(BuildContext context) {
@@ -72,37 +76,46 @@ class MapLegend extends StatelessWidget {
     };
     int count(MapKind kind) =>
         content.entries.values.where((entry) => entry.kind == kind).length;
-    return Wrap(
-      spacing: 16,
-      runSpacing: 6,
-      children: [
-        _Key(content.goal.name, _box(MapLook.pin)),
-        for (final MapEntry(key: kind, value: name) in names.entries)
-          if (count(kind) > 0)
-            _Key(
-              showsCount ? '$name ${count(kind)}곳' : name,
-              _box(
-                MapLook.of(kind),
-                line: kind == MapKind.top ? MapLook.topLine : null,
-              ),
-            ),
-        if (content.focus != null) ...[
+    final missingCount = content.map.dongs.length - content.entries.length;
+    final keys = <Widget>[
+      _Key(content.goal.name, _box(MapLook.pin)),
+      for (final MapEntry(key: kind, value: name) in names.entries)
+        if (count(kind) > 0)
           _Key(
-            '지하철역',
-            Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: MapLook.stationLine, width: 2),
-              ),
+            showsCount ? '$name ${count(kind)}곳' : name,
+            _box(
+              MapLook.of(kind),
+              line: kind == MapKind.top ? MapLook.topLine : null,
             ),
           ),
-          _Key('고른 길(노선 색)', _bar(MapLook.line('2호선', isRail: true))),
-          _Key('다른 길', _bar(MapLook.otherRoute)),
-        ],
+      if (showsMissingDong && missingCount > 0)
+        _Key('이번 예시에 없는 동', _box(MapLook.land, line: MapLook.border)),
+      if (content.focus != null) ...[
+        _Key(
+          '지하철역',
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: MapLook.stationLine, width: 2),
+            ),
+          ),
+        ),
+        _Key('고른 길(노선 색)', _bar(MapLook.line('2호선', isRail: true))),
+        _Key('다른 길', _bar(MapLook.otherRoute)),
       ],
-    );
+    ];
+    if (vertical) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final item in keys)
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: item),
+        ],
+      );
+    }
+    return Wrap(spacing: 16, runSpacing: 6, children: keys);
   }
 
   Widget _box(Color color, {Color? line}) => Container(
@@ -110,8 +123,8 @@ class MapLegend extends StatelessWidget {
     height: 14,
     decoration: BoxDecoration(
       color: color,
-      borderRadius: BorderRadius.circular(4),
-      border: line == null ? null : Border.all(color: line, width: 2),
+      borderRadius: BorderRadius.circular(3),
+      border: line == null ? null : Border.all(color: line, width: 1.5),
     ),
   );
 

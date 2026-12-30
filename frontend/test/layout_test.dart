@@ -44,6 +44,7 @@ void main() {
         ..showFinance();
       await tester.pumpAndSettle();
       await settle(tester, chat.submitReview());
+      await settle(tester, chat.confirmLifeTypeAndRecommend());
 
       // 비회원 결과 다음에는 회원 결과와 고치는 화면도 그린다.
       await repositories.auth.completeSignUp();

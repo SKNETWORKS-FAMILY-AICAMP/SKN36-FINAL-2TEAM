@@ -3,8 +3,65 @@ import 'package:material_ui/material_ui.dart';
 import '../app/theme.dart';
 import 'ko_text.dart';
 
-/// 앱의 모든 창. 제목 줄의 닫기 단추와 바깥 누르기, Esc로 닫을 수 있다.
-/// 창 안에서 내용을 바꿔 보는 창은 [keepsHeight]로 높이를 고정해 버튼 자리가 움직이지 않게 한다.
+/// 목업 v8.40의 붓터치 X 닫기 단추(누르는 영역 44 × 44).
+class DialogCloseButton extends StatelessWidget {
+  const DialogCloseButton({super.key, this.onPressed});
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onPressed ?? () => Navigator.pop(context),
+    tooltip: '창 닫기',
+    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+    padding: const EdgeInsets.all(12),
+    icon: const CustomPaint(
+      size: Size.square(20),
+      painter: _BrushClosePainter(),
+    ),
+  );
+}
+
+class _BrushClosePainter extends CustomPainter {
+  const _BrushClosePainter();
+
+  static final Path _brushX = _buildPath();
+
+  static Path _buildPath() {
+    final first = Path()
+      ..moveTo(3.2, 4.6)
+      ..cubicTo(4.0, 3.2, 5.6, 3.3, 6.7, 4.5)
+      ..relativeCubicTo(4.0, 4.4, 8.3, 9.0, 14.0, 14.7)
+      ..relativeCubicTo(0.5, 0.5, 0.3, 1.2, -0.4, 1.1)
+      ..cubicTo(15.6, 17.0, 8.5, 11.3, 3.5, 6.3)
+      ..cubicTo(3.0, 5.8, 2.9, 5.2, 3.2, 4.6)
+      ..close();
+    final second = Path()
+      ..moveTo(20.3, 3.3)
+      ..relativeCubicTo(0.7, -0.3, 1.2, 0.3, 0.8, 1.0)
+      ..cubicTo(17.3, 9.7, 11.5, 15.8, 6.4, 20.2)
+      ..relativeCubicTo(-1.2, 1.0, -2.7, 1.0, -3.2, -0.1)
+      ..relativeCubicTo(-0.3, -0.7, 0.0, -1.3, 0.6, -1.9)
+      ..cubicTo(9.0, 13.6, 15.0, 8.0, 20.3, 3.3)
+      ..close();
+    return Path()
+      ..addPath(first, Offset.zero)
+      ..addPath(second, Offset.zero);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..save()
+      ..scale(size.width / 24, size.height / 24)
+      ..drawPath(_brushX, Paint()..color = AppColors.closeInk)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _BrushClosePainter oldDelegate) => false;
+}
+
+/// 앱의 모든 창. 제목 줄의 붓터치 닫기 단추와 바깥 누르기, Esc로 닫을 수 있다.
 Future<T?> showAppDialog<T>(
   BuildContext context, {
   required String title,
@@ -14,6 +71,7 @@ Future<T?> showAppDialog<T>(
   bool keepsHeight = false,
 }) => showDialog<T>(
   context: context,
+  barrierColor: AppColors.dialogBarrier,
   builder: (context) => Dialog(
     insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
     child: ConstrainedBox(
@@ -43,11 +101,7 @@ Future<T?> showAppDialog<T>(
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                  tooltip: '창 닫기',
-                ),
+                const DialogCloseButton(),
               ],
             ),
             const SizedBox(height: 8),

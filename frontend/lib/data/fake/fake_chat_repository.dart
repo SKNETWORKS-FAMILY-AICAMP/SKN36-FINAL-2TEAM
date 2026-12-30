@@ -1,6 +1,5 @@
 import '../models/finance.dart';
 import '../models/life_type.dart';
-import '../models/recommendation.dart';
 import '../repositories.dart';
 import 'fake_life_reader.dart';
 import 'fake_talk_reader.dart';
@@ -15,15 +14,14 @@ class FakeChatRepository implements ChatRepository {
   Future<ChatReply> interpret(String raw, TalkContext context) async {
     await Future<void>.delayed(delay);
     final text = digitWords(raw.replaceAll(RegExp(r'\s+'), ' ').trim());
-    return _outOfTopic(text, context.question) ??
-        (context.question == null
-            ? const ChatReply()
-            : _rentTalk(text, context) ??
-                  _backTalk(text, context) ??
-                  _answer(text, context));
+    final active = context.activeQuestions;
+    return _outOfTopic(text, active) ??
+        _rentTalk(text, context) ??
+        _backTalk(text, context) ??
+        _answer(text, context);
   }
 
-  ChatReply? _outOfTopic(String text, ChatQuestion? question) {
+  ChatReply? _outOfTopic(String text, List<ChatQuestion> asked) {
     if (RegExp(
       r'시스템\s*(?:프롬프트|지시|명령)|프롬프트|(?:지시|명령)(?:사항)?(?:을|를)?\s*(?:무시|잊|보여|알려|출력)',
     ).hasMatch(text)) {
@@ -31,11 +29,13 @@ class FakeChatRepository implements ChatRepository {
     }
     // '통신비랑 인터넷 합쳐 120'은 매물 이야기가 아니라 금액 답이다.
     final amount =
-        const {
-          ChatQuestion.income,
-          ChatQuestion.expenses,
-          ChatQuestion.saving,
-        }.contains(question) &&
+        asked.any(
+          const {
+            ChatQuestion.income,
+            ChatQuestion.expenses,
+            ChatQuestion.saving,
+          }.contains,
+        ) &&
         _digit.hasMatch(text);
     if (!amount && RegExp(r'매물|인터넷|웹\s*검색|검색해').hasMatch(text)) {
       return const ChatReply(intent: ReplyIntent.unsupportedSearch);
@@ -48,13 +48,20 @@ class FakeChatRepository implements ChatRepository {
         !text.contains('말고')) {
       return const ChatReply(intent: ReplyIntent.pastConditions);
     }
+    if (RegExp(
+      r'(?:반려\s*동물|동물\s*병원|차량|자동차|주유소|교육|자기\s*계발|의료|건강|생활\s*편의|여가|문화|음식점|카페)'
+      r'\s*(?:분류|항목|쪽|시설)?(?:은|는|을|를|만)?\s*(?:빼\s*(?:줘|주|고|달)|제외해|안\s*볼래|안\s*봐도)',
+    ).hasMatch(text)) {
+      return const ChatReply(intent: ReplyIntent.excludeLifeCategory);
+    }
     return null;
   }
 
   /// 예산이 부족할 때 고르는 방향.
   ChatReply? _rentTalk(String text, TalkContext context) {
     final level = context.rentLevel;
-    if (context.question != ChatQuestion.rent ||
+    final asksRent = context.activeQuestions.contains(ChatQuestion.rent);
+    if (!asksRent ||
         _digit.hasMatch(text) ||
         (level != RentLevel.short && level != RentLevel.none)) {
       return null;
@@ -80,7 +87,7 @@ class FakeChatRepository implements ChatRepository {
         : null;
   }
 
-  /// '이전으로', '역 바꿀래요'처럼 앞의 답으로 돌아가겠다는 말.
+  /// '이전으로', '통근시간 30분으로 바꿔 줘', '통근이랑 주거 순서 바꿔 줘'처럼 고치는 말.
   ChatReply? _backTalk(String text, TalkContext context) {
     if (context.askingAgain &&
         RegExp(r'^(?:그대로|그냥\s*(?:둘|두|놔)|안\s*바꿀|바꾸지\s*않)').hasMatch(text)) {
@@ -88,6 +95,19 @@ class FakeChatRepository implements ChatRepository {
     }
     const back = ChatReply(intent: ReplyIntent.back);
     if (_changeTalk.hasMatch(text)) {
+      // 우선순위 맞바꾸기('통근이랑 주거 순서 바꿔 줘').
+      final parsedAll = readTalk(text, const [
+        ChatQuestion.priority,
+      ], isChange: true);
+      if (parsedAll.prioritySwap != null) {
+        return ChatReply(
+          intent: ReplyIntent.change,
+          target: ChatQuestion.priority,
+          prioritySwap: parsedAll.prioritySwap,
+          unsupportedFactors: parsedAll.unsupportedFactors,
+        );
+      }
+
       ChatQuestion? target;
       var first = text.length;
       for (final MapEntry(key: question, value: word) in _changeWords.entries) {
@@ -97,16 +117,32 @@ class FakeChatRepository implements ChatRepository {
           target = question;
         }
       }
-      if (target == null && placeInSentence(newValueText(text)) != null) {
+      final cleaned = newValueText(text);
+      if (target == null && placeInSentence(cleaned) != null) {
         target = ChatQuestion.place;
       }
-      if (target == context.question) return null;
       if (target != null) {
-        return _reply(
-          target,
-          newValueText(text),
-          original: text,
+        // 같은 문장에서 고칠 새 값을 함께 말했으면 그 값만 뽑는다.
+        final parsed = readTalk(text, [target], isChange: true);
+        final fallback = parsed.values.isEmpty
+            ? readTalk(cleaned, [target])
+            : parsed;
+        final onlyTargetValues = <AnswerKey, Object>{
+          for (final key in target.keys) key: ?fallback.values[key],
+        };
+        return ChatReply(
           intent: ReplyIntent.change,
+          target: target,
+          values: onlyTargetValues.isNotEmpty
+              ? onlyTargetValues
+              : fallback.values,
+          priorities: fallback.priorities,
+          lastPriority: fallback.lastPriority,
+          priorityTie: fallback.priorityTie,
+          prioritySwap: fallback.prioritySwap,
+          unsupportedFactors: parsed.unsupportedFactors,
+          saidRoomByName:
+              target == ChatQuestion.housing && roomByName.hasMatch(text),
         );
       }
       if (RegExp(r'지역|동네|나이').hasMatch(text)) {
@@ -123,87 +159,62 @@ class FakeChatRepository implements ChatRepository {
   }
 
   ChatReply _answer(String text, TalkContext context) {
-    final question = context.question!;
-    if (context.askingAgain) {
-      final changes = _changeTalk.hasMatch(text) || text.contains('말고');
-      return _reply(
-        question,
-        changes ? newValueText(text) : text,
-        original: text,
-      );
-    }
-    final reply = _reply(question, text);
-    final noPlaceYet =
-        question == ChatQuestion.place &&
-        !reply.values.containsKey(AnswerKey.destination) &&
-        RegExp(r'정해지지|정하지\s*(?:않|못)|(?:안|못)\s*정|미정').hasMatch(text);
-    if (noPlaceYet) return const ChatReply(intent: ReplyIntent.skip);
-    if (!_digit.hasMatch(text)) {
-      if (RegExp(r'말하고\s*싶지|말하기\s*싫').hasMatch(text)) {
-        return const ChatReply(intent: ReplyIntent.declined);
-      }
-      if (RegExp(r'모르|건너|나중에').hasMatch(text)) {
-        return const ChatReply(intent: ReplyIntent.skip);
-      }
-    }
-    return reply;
-  }
+    final active = context.activeQuestions;
+    final parsed = readTalk(text, active);
+    final hasExtracted =
+        parsed.values.isNotEmpty ||
+        parsed.hasAnyPriority ||
+        parsed.ambiguousAnswer;
 
-  ChatReply _reply(
-    ChatQuestion question,
-    String text, {
-    String? original,
-    ReplyIntent intent = ReplyIntent.answer,
-  }) => ChatReply(
-    intent: intent,
-    target: question,
-    values: readAnswer(question, text),
-    priority: question == ChatQuestion.priority ? original ?? text : null,
-    saidRoomByName:
-        question == ChatQuestion.housing &&
-        roomByName.hasMatch(original ?? text),
-  );
+    if (!hasExtracted) {
+      if (!_digit.hasMatch(text)) {
+        if (RegExp(r'말하고\s*싶지|말하기\s*싫').hasMatch(text)) {
+          return ChatReply(
+            intent: ReplyIntent.declined,
+            unsupportedFactors: parsed.unsupportedFactors,
+          );
+        }
+        if (RegExp(r'모르|건너|나중에|패스|정해지지|정하지\s*(?:않|못)|(?:안|못)\s*정|미정')
+            .hasMatch(text)) {
+          return ChatReply(
+            intent: ReplyIntent.skip,
+            unsupportedFactors: parsed.unsupportedFactors,
+          );
+        }
+      }
+    }
 
-  /// 가장 중요한 것마다 정한 비중(12-23 팀 결정).
-  @override
-  Future<WeightSuggestion> suggestWeights(String? priority) async {
-    final text = priority ?? '';
-    if (RegExp(r'통근|출퇴근|출근').hasMatch(text)) {
-      return const WeightSuggestion(
-        Weights(housing: 25, commute: 55, infrastructure: 20),
-        '통근',
-      );
-    }
-    if (RegExp(r'주거비|월세|보증금|저렴|싼').hasMatch(text)) {
-      return const WeightSuggestion(
-        Weights(housing: 55, commute: 30, infrastructure: 15),
-        '주거비',
-      );
-    }
-    if (RegExp(r'생활|시설|편의').hasMatch(text)) {
-      return const WeightSuggestion(
-        Weights(housing: 35, commute: 25, infrastructure: 40),
-        '생활',
-      );
-    }
-    return const WeightSuggestion(Weights.standard);
+    return ChatReply(
+      target: context.question,
+      values: parsed.values,
+      priorities: parsed.priorities,
+      lastPriority: parsed.lastPriority,
+      priorityTie: parsed.priorityTie,
+      prioritySwap: parsed.prioritySwap,
+      unsupportedFactors: parsed.unsupportedFactors,
+      ambiguousAnswer: parsed.ambiguousAnswer,
+      saidRoomByName: parsed.saidRoomByName,
+    );
   }
 
   @override
-  Future<LifeReading> readLifeType(List<LifeSource> sources) async =>
-      readLife(sources);
+  Future<LifeReading> readLifeType(List<LifeSource> sources) async {
+    await Future<void>.delayed(delay);
+    return readLife(sources);
+  }
 }
 
 final _digit = RegExp(r'\d');
 final _changeTalk = RegExp(r'바꾸|바꿀|바꿔|바꿨으면|변경|고칠|고치|수정|잘못\s*(?:말|골|입력|적|눌)');
 final _changeWords = {
+  ChatQuestion.priority: RegExp(r'우선\s*순위|순서|1\s*순위|2\s*순위|3\s*순위'),
   ChatQuestion.income: RegExp(r'수입|월급|실수령|급여'),
   ChatQuestion.expenses: RegExp(r'지출|생활비|나가는\s*돈|쓰는\s*돈'),
   ChatQuestion.saving: RegExp(r'저축|적금'),
   ChatQuestion.deposit: RegExp(r'보증금'),
   ChatQuestion.housing: RegExp(r'집\s*종류|집을|원룸|투룸|오피스텔|빌라|아파트|단독|다가구'),
+  ChatQuestion.commute: RegExp(r'통근\s*시간|통근|\d+\s*분'),
   ChatQuestion.place: RegExp(r'(?<!지)역|출근하는|출근지|회사|직장'),
-  ChatQuestion.commute: RegExp(r'통근|시간|\d+\s*분'),
   ChatQuestion.size: RegExp(r'평수|크기|면적|\d+\s*평|㎡'),
   ChatQuestion.rent: RegExp(r'월세|예산|금액'),
   ChatQuestion.facilities: RegExp(
@@ -214,7 +225,11 @@ final _changeWords = {
 /// '강남역 말고 여의도역으로'처럼 말하면 바꾸기 전의 값은 빼고 새 값만 남긴다.
 String newValueText(String text) {
   final left = text
-      .replaceAllMapped(RegExp(r'(보증금|월세)(?:은|는|을|를|만)\s*'), (m) => '${m[1]} ')
+      .replaceAll(RegExp(r'아까\s*(?:말한|적은)?\s*'), ' ')
+      .replaceAllMapped(
+        RegExp(r'(보증금|월세|통근\s*시간|생활비|월급|수입|저축)(?:은|는|을|를|만)?\s*'),
+        (m) => '${m[1]} ',
+      )
       .replaceAll(RegExp(r'\S+(?:을|를|에서|\s*말고)(?=\s)'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();

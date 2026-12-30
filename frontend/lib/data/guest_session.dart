@@ -11,13 +11,15 @@ import 'models/recommendation.dart';
 
 /// 비회원이 실수로 나갔을 때 되살릴 내용.
 ///
-/// 정한 값(챗봇이 뽑아 아직 확인하지 않은 값 포함), 진행 단계, 추천 결과만 둔다. 대화 원문은 두지 않으므로,
-/// '가장 중요한 것'은 말한 문장 대신 고를 수 있는 세 가지 가운데 하나일 때만 남긴다.
+/// 정한 값(챗봇이 뽑아 아직 확인하지 않은 값 포함), 진행 단계, 추천 결과만 둔다.
+/// 대화 원문은 기기에 남기지 않는다.
 class GuestSnapshot {
   const GuestSnapshot({
     required this.answers,
     required this.step,
     this.financeShown = false,
+    this.isChoosingLifeType = false,
+    this.hadLegacyLifeLevels = false,
     this.result,
   });
 
@@ -26,6 +28,12 @@ class GuestSnapshot {
 
   /// 예산 계산 결과를 펼쳐 두었는지.
   final bool financeShown;
+
+  /// 확인 카드를 마치고 생활유형을 확인하는 단계였는지.
+  final bool isChoosingLifeType;
+
+  /// 예전 형식(분류 단계 life_levels만 있고 확인한 유형이 없음)에서 읽었는지.
+  final bool hadLegacyLifeLevels;
   final RecommendationResult? result;
 }
 
@@ -37,8 +45,9 @@ class GuestSession {
 
   static const keepFor = Duration(hours: 1);
 
-  /// 보관하는 모양을 바꾸면 올린다. 다른 번호로 보관된 값은 지우고 새로 시작한다.
-  static const _formatVersion = 3;
+  /// 보관하는 모양을 바꾸면 올린다. 예전 버전(3, 4)은 추측 없이 빠진 확인만 다시 묻는다.
+  static const _formatVersion = 5;
+  static const _supportedLegacyVersions = {3, 4};
 
   final GuestStorage _storage;
   final DateTime Function() _now;
@@ -60,7 +69,11 @@ class GuestSession {
       final text = await _storage.read();
       if (text == null) return;
       final json = jsonDecode(text) as Map<String, dynamic>;
-      if (json['version'] != _formatVersion) return await clear();
+      final version = json['version'];
+      if (version != _formatVersion &&
+          !_supportedLegacyVersions.contains(version)) {
+        return await clear();
+      }
       _savedAt = DateTime.fromMillisecondsSinceEpoch(json['saved_at'] as int);
       if (_isExpired) return await clear();
       _found = _snapshotFromJson(json['content'] as Map<String, dynamic>);
@@ -148,9 +161,7 @@ Map<String, dynamic> _snapshotToJson(GuestSnapshot snapshot) {
       final size => [size.min, size.max],
     },
     'deposit_min': answers.depositMinWon,
-    'priority': priorityOptions.contains(answers.priority)
-        ? answers.priority
-        : null,
+    'priorities': [for (final kind in answers.priorities) kind.name],
     'save_mode': answers.saveMode,
     'finance': {
       for (final MapEntry(:key, value: won) in answers.finance.values.entries)
@@ -159,13 +170,9 @@ Map<String, dynamic> _snapshotToJson(GuestSnapshot snapshot) {
     'expense_items': answers.finance.expenseByItem,
     'weights': [for (final kind in ScoreKind.values) answers.weights.of(kind)],
     'life_type': answers.lifeType?.name,
-    'life_levels': {
-      for (final MapEntry(key: group, value: level)
-          in answers.lifeLevels.entries)
-        group: level.name,
-    },
     'step': snapshot.step,
     'finance_shown': snapshot.financeShown,
+    'is_choosing_life_type': snapshot.isChoosingLifeType,
     'result': switch (snapshot.result) {
       null => null,
       final result => recommendationToJson(result),
@@ -185,7 +192,17 @@ GuestSnapshot _snapshotFromJson(Map<String, dynamic> json) {
   }
   final size = json['size'] as List<dynamic>?;
   final weights = List<int>.from(json['weights'] as List<dynamic>);
+  final rawPriorities = json['priorities'] as List<dynamic>?;
+  final parsedPriorities = <ScoreKind>[
+    if (rawPriorities != null)
+      for (final item in rawPriorities) ScoreKind.values.byName(item as String),
+  ];
+  final distinctPriorities = <ScoreKind>[];
+  for (final kind in parsedPriorities) {
+    if (!distinctPriorities.contains(kind)) distinctPriorities.add(kind);
+  }
   final lifeType = json['life_type'] as String?;
+  final legacyLevels = json['life_levels'] as Map<String, dynamic>?;
   final result = json['result'] as Map<String, dynamic>?;
   answers
     ..size = size == null
@@ -195,7 +212,7 @@ GuestSnapshot _snapshotFromJson(Map<String, dynamic> json) {
             max: (size[1] as num?)?.toDouble(),
           )
     ..depositMinWon = json['deposit_min'] as int?
-    ..priority = json['priority'] as String?
+    ..priorities = List.unmodifiable(distinctPriorities)
     ..saveMode = json['save_mode'] as bool
     ..finance = FinanceInput({
       for (final MapEntry(key: name, value: won)
@@ -207,16 +224,14 @@ GuestSnapshot _snapshotFromJson(Map<String, dynamic> json) {
       commute: weights[ScoreKind.commute.index],
       infrastructure: weights[ScoreKind.infrastructure.index],
     )
-    ..lifeType = lifeType == null ? null : LifeType.values.byName(lifeType)
-    ..lifeLevels = {
-      for (final MapEntry(key: group, value: level)
-          in (json['life_levels'] as Map<String, dynamic>).entries)
-        group: LifeLevel.values.byName(level as String),
-    };
+    ..lifeType = lifeType == null ? null : LifeType.values.byName(lifeType);
   return GuestSnapshot(
     answers: answers,
     step: json['step'] as int,
     financeShown: json['finance_shown'] as bool,
+    isChoosingLifeType: (json['is_choosing_life_type'] as bool?) ?? false,
+    hadLegacyLifeLevels:
+        lifeType == null && legacyLevels != null && legacyLevels.isNotEmpty,
     result: result == null ? null : recommendationFromJson(result),
   );
 }

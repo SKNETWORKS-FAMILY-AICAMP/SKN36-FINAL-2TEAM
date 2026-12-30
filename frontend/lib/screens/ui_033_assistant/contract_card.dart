@@ -88,26 +88,40 @@ class ContractCard extends StatelessWidget {
   List<Widget> _start() {
     final regions = assistant.contractRegions;
     final picked = assistant.contractRegion;
+    final tiles = [
+      for (final (region, note) in regions)
+        PickTile(
+          title: region.name,
+          note: '${region.district} · $note',
+          selected: region.admCode == picked?.admCode,
+          compact: true,
+          onTap: () => flow.setRegion(region.admCode),
+        ),
+      PickTile(
+        title: '추천과 관계없어요',
+        note: '다른 동네의 계약서',
+        selected: picked == null,
+        compact: true,
+        onTap: () => flow.setRegion(''),
+      ),
+    ];
     return [
       if (regions.isEmpty)
         const KoText('아직 추천받은 동네가 없어서 고르지 않고 이어가요.', style: helpText)
       else
-        TwoColumns(
-          children: [
-            for (final (region, note) in regions)
-              PickTile(
-                title: region.name,
-                note: '${region.district} · $note',
-                selected: region.admCode == picked?.admCode,
-                onTap: () => flow.setRegion(region.admCode),
-              ),
-            PickTile(
-              title: '추천과 관계없어요',
-              note: '다른 동네의 계약서',
-              selected: picked == null,
-              onTap: () => flow.setRegion(''),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, box) {
+            final columns = box.maxWidth >= 520 ? 4 : 2;
+            const gap = 8.0;
+            final width = (box.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final tile in tiles) SizedBox(width: width, child: tile),
+              ],
+            );
+          },
         ),
       const HelpHeading('올리기 전에 알려 드려요'),
       const ValueRow('쓰는 것', '직접 가린 계약서 파일과 거기서 읽은 글자'),

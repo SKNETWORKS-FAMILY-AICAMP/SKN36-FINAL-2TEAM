@@ -1,19 +1,41 @@
 import '../../data/models/answers.dart';
 import '../../data/models/conditions.dart';
 import '../../data/models/finance.dart';
+import '../../data/models/recommendation.dart';
 import '../../data/repositories.dart';
 import '../../widgets/formatters.dart';
 
 /// 추천 챗봇이 하는 말. 상태를 바꾸지 않고 글자만 만든다.
 
 const greeting =
-    '안녕하세요! 첫 독립을 함께 준비할 추천 챗봇이에요. 먼저 부담 없는 월세를 계산하고, 원하는 집과 생활 방식을 들은 뒤 서울 동네 3곳을 찾아드릴게요. 한 번에 하나씩 여쭤볼게요. 답은 언제든 이전 질문으로 돌아가 바꿀 수 있고, 마지막에 한 번에 확인해요.';
+    '안녕하세요! 첫 독립을 함께 준비할 추천 챗봇이에요. 예산과 출퇴근, 원하는 집과 생활 방식을 듣고 서울 동네 3곳을 찾아드릴게요.';
+
+const firstOpenPrompt =
+    '어떤 상황인지 편하게 말해 주세요. 출퇴근하는 곳, 생각한 월세나 보증금, 집에서 하고 싶은 생활 가운데 떠오르는 것부터 적어 주시면 돼요.';
+
+const openExamples = [
+  '강남역으로 출근하고 보증금 1,000만 원에 월세 60만 원 생각해요',
+  '월급 250만 원이고 생활비는 80만 원쯤 써요',
+  '여의도역까지 40분 안으로 원룸이나 오피스텔 찾아요',
+];
+
+/// 추천에 꼭 필요한 다섯 가지 항목인지.
+bool isRequiredQuestion(ChatQuestion question) => const {
+  ChatQuestion.income,
+  ChatQuestion.expenses,
+  ChatQuestion.saving,
+  ChatQuestion.place,
+  ChatQuestion.commute,
+}.contains(question);
 
 /// 추천에 꼭 필요한 답을 비워 두면 언제 적는지 알려 준다. 꼭 필요하지 않으면 null이다.
 String? requiredLater(AnswerKey? key) => switch (key) {
   AnswerKey.destination =>
     '괜찮아요. 출근하는 곳은 추천받을 때 꼭 필요해요. 정해지면 마지막 확인 카드에서 적어 주세요.',
+  AnswerKey.commute => '괜찮아요. 희망 통근시간은 추천받을 때 꼭 필요해요. 정해지면 마지막 확인 카드에서 적어 주세요.',
   AnswerKey.income => '괜찮아요. 한 달 실수령액은 추천받을 때 꼭 필요해요. 마지막 확인 카드에서 적어 주세요.',
+  AnswerKey.expenses =>
+    '괜찮아요. 독립 후 한 달 생활비는 추천받을 때 꼭 필요해요. 마지막 확인 카드에서 적어 주세요.',
   AnswerKey.savingGoal =>
     '괜찮아요. 매달 저축할 돈은 추천받을 때 꼭 필요해요. 마지막 확인 카드에서 적어 주세요. 저축하지 않으면 0을 적으면 돼요.',
   _ => null,
@@ -33,8 +55,82 @@ String plainQuestion(ChatQuestion question) => switch (question) {
   ChatQuestion.size => '원하는 집 크기도 있나요?',
   ChatQuestion.rent => '월세는 최대 얼마까지 생각하세요?',
   ChatQuestion.facilities => '이제 생활 이야기를 들려주세요. 집 근처에 꼭 있었으면 하는 곳이 있나요?',
-  ChatQuestion.priority => '동네를 고를 때 무엇이 가장 중요하세요?',
+  ChatQuestion.priority => '동네를 고를 때 주거비, 통근, 생활 가운데 어떤 순서로 중요하세요?',
 };
+
+/// 한 차례에 최대 두 가지까지 묶어서 묻는 문장.
+String askBundleText(
+  List<ChatQuestion> asked,
+  Answers answers,
+  RentPlan plan, {
+  ScoreKind? firstPriority,
+  ScoreKind? lastPriority,
+  String? echo,
+}) {
+  final prefix = echo == null || echo.isEmpty ? '' : '$echo\n\n';
+  if (asked.isEmpty) return '$prefix$firstOpenPrompt';
+  if (asked.length == 1) {
+    final single = asked.single == ChatQuestion.priority
+        ? _askPriority(
+            answers,
+            firstPriority: firstPriority,
+            lastPriority: lastPriority,
+          )
+        : askText(asked.single, answers, plan);
+    return '$prefix$single';
+  }
+  final pair = (asked[0], asked[1]);
+  final body = switch (pair) {
+    (ChatQuestion.income, ChatQuestion.expenses) =>
+      '한 달 실수령액과 독립 후 한 달 생활비(월세·저축 제외)는 어느 정도인가요?',
+    (ChatQuestion.income, ChatQuestion.saving) =>
+      '한 달 실수령액과 매달 저축할 금액은 어느 정도인가요?',
+    (ChatQuestion.income, ChatQuestion.deposit) =>
+      '한 달 실수령액과 최대 보증금은 어느 정도인가요?',
+    (ChatQuestion.expenses, ChatQuestion.saving) =>
+      '독립하면 들 한 달 생활비(월세·저축 제외)와 매달 저축할 금액은 어느 정도인가요?',
+    (ChatQuestion.expenses, ChatQuestion.deposit) =>
+      '독립 후 한 달 생활비(월세·저축 제외)와 최대 보증금은 어느 정도인가요?',
+    (ChatQuestion.saving, ChatQuestion.deposit) =>
+      '매달 저축할 금액과 준비할 수 있는 최대 보증금은 어느 정도인가요?',
+    (ChatQuestion.place, ChatQuestion.commute) =>
+      '주로 어디로 출퇴근하시고, 통근시간은 몇 분까지 괜찮으세요?',
+    (ChatQuestion.place, ChatQuestion.housing) => '주로 어디로 출퇴근하시고, 어떤 집을 찾으세요?',
+    (ChatQuestion.place, ChatQuestion.size) => '주로 어디로 출퇴근하시고, 원하는 집 크기도 있나요?',
+    (ChatQuestion.commute, ChatQuestion.housing) =>
+      '${answers.destination != null ? '${answers.destination}까지 ' : ''}통근시간은 몇 분까지 괜찮으시고, 어떤 집을 찾으세요?',
+    (ChatQuestion.commute, ChatQuestion.size) =>
+      '${answers.destination != null ? '${answers.destination}까지 ' : ''}통근시간은 몇 분까지 괜찮으시고, 원하는 집 크기도 있나요?',
+    (ChatQuestion.housing, ChatQuestion.size) => '어떤 집을 찾으시고, 원하는 집 크기도 있나요?',
+    _ => '${askText(asked[0], answers, plan)} ${plainQuestion(asked[1])}',
+  };
+  return '$prefix$body';
+}
+
+String _askPriority(
+  Answers answers, {
+  ScoreKind? firstPriority,
+  ScoreKind? lastPriority,
+}) {
+  if (firstPriority != null && lastPriority == null) {
+    final rest = [
+      for (final kind in ScoreKind.values)
+        if (kind != firstPriority) kind.label,
+    ];
+    if (answers.saveMode && firstPriority == ScoreKind.housing) {
+      return '아까 저렴한 동네 위주로 보자고 하셔서 주거비를 1순위로 미리 두었어요. 그대로 두고 남은 ${rest.join('과 ')} 순서를 정할까요, 아니면 1순위를 바꿀까요?';
+    }
+    return '${withObject(firstPriority.label)} 1순위로 둘게요. 남은 ${rest.join('과 ')} 중에서는 어느 쪽을 더 먼저 볼까요?';
+  }
+  if (lastPriority != null && firstPriority == null) {
+    final rest = [
+      for (final kind in ScoreKind.values)
+        if (kind != lastPriority) kind.label,
+    ];
+    return '${withObject(lastPriority.label)} 3순위로 둘게요. ${rest.join('과 ')} 중에서는 어느 쪽이 1순위인가요?';
+  }
+  return plainQuestion(ChatQuestion.priority);
+}
 
 String askText(ChatQuestion question, Answers answers, RentPlan plan) {
   final text = plainQuestion(question);
@@ -42,10 +138,9 @@ String askText(ChatQuestion question, Answers answers, RentPlan plan) {
   final place = answers.destination;
   final minutes = answers.commuteMinutes;
   return switch (question) {
-    ChatQuestion.deposit when maxRent == null =>
-      '이제 어떤 집에서 살고 싶은지 알아볼까요? $text',
+    ChatQuestion.deposit when maxRent == null => text,
     ChatQuestion.deposit =>
-      '수입과 지출, 저축 목표를 함께 보면 ${maxRentLine(maxRent!)} 이제 어떤 집에서 살고 싶은지 알아볼까요? $text',
+      '수입과 지출, 저축 목표를 함께 보면 ${maxRentLine(maxRent!)} $text',
     ChatQuestion.commute when place != null => '$place까지 통근시간은 몇 분까지 괜찮으세요?',
     ChatQuestion.place when place == null && minutes != null =>
       '통근시간은 ${minuteWords(minutes)}까지로 적어 둘게요. $text',
@@ -87,22 +182,93 @@ String _askRent(Answers answers, RentPlan plan) {
   };
 }
 
+List<String> bundleExamples(
+  List<ChatQuestion> asked,
+  RentPlan plan,
+  RentMenu? menu, {
+  ScoreKind? firstPriority,
+  ScoreKind? lastPriority,
+}) {
+  if (asked.isEmpty) return openExamples;
+  if (asked.length == 1) {
+    final single = asked.single;
+    if (single == ChatQuestion.priority) {
+      return _priorityExamples(
+        firstPriority: firstPriority,
+        lastPriority: lastPriority,
+      );
+    }
+    return answerExamples(single, plan, menu);
+  }
+  return switch ((asked[0], asked[1])) {
+    (ChatQuestion.income, ChatQuestion.expenses) => const [
+      '실수령액 250만 원이고 생활비는 80만 원이요',
+      '월급 300만 원, 생활비 90만 원 정도요',
+    ],
+    (ChatQuestion.expenses, ChatQuestion.saving) => const [
+      '생활비 80만 원이고 매달 50만 원 저축해요',
+      '생활비 70만 원, 저축은 따로 안 해요',
+    ],
+    (ChatQuestion.saving, ChatQuestion.deposit) => const [
+      '매달 50만 원 저축하고 보증금은 1,000만 원까지요',
+      '저축은 안 하고 보증금 500만 원이요',
+    ],
+    (ChatQuestion.place, ChatQuestion.commute) => const [
+      '강남역으로 40분 안에 가고 싶어요',
+      '여의도역까지 30분 이내요',
+    ],
+    (ChatQuestion.housing, ChatQuestion.size) => const [
+      '원룸이나 오피스텔이고 크기는 상관없어요',
+      '빌라로 최소 6평이면 좋겠어요',
+    ],
+    _ => [
+      answerExamples(asked[0], plan, menu).first,
+      answerExamples(asked[1], plan, menu).first,
+    ],
+  };
+}
+
+List<String> _priorityExamples({
+  ScoreKind? firstPriority,
+  ScoreKind? lastPriority,
+}) {
+  if (firstPriority != null && lastPriority == null) {
+    final rest = [
+      for (final kind in ScoreKind.values)
+        if (kind != firstPriority) kind.label,
+    ];
+    return ['${rest[0]} 다음 ${rest[1]}이요', '${rest[1]}이 더 중요해요'];
+  }
+  if (lastPriority != null && firstPriority == null) {
+    final rest = [
+      for (final kind in ScoreKind.values)
+        if (kind != lastPriority) kind.label,
+    ];
+    return ['${rest[0]}이 1순위예요', '${rest[1]}이 1순위예요'];
+  }
+  return const [
+    '통근, 주거비, 생활 순서로 중요해요',
+    '주거비가 제일 중요하고 생활은 상관없어요',
+    '통근이 제일 중요해요',
+  ];
+}
+
 List<String> answerExamples(
   ChatQuestion question,
   RentPlan plan,
   RentMenu? menu,
 ) => switch (question) {
-  ChatQuestion.income => const ['250만 원 정도예요', '300만 원 정도예요'],
-  ChatQuestion.expenses => const ['60만 원 정도요', '80만 원 정도요'],
-  ChatQuestion.saving => const ['매달 50만 원이요', '매달 80만 원이요', '저축은 안 해요'],
-  ChatQuestion.deposit => const ['1,000만 원이요', '500만 원이요'],
+  ChatQuestion.income => const ['실수령액 250만 원 정도예요', '실수령액 300만 원 정도예요'],
+  ChatQuestion.expenses => const ['생활비 60만 원 정도요', '생활비 80만 원 정도요'],
+  ChatQuestion.saving => const ['매달 50만 원 저축해요', '매달 80만 원이요', '저축은 안 해요'],
+  ChatQuestion.deposit => const ['보증금 1,000만 원이요', '보증금 500만 원이요'],
   ChatQuestion.housing => const ['원룸이나 오피스텔이요', '빌라를 찾고 있어요', '아파트만 아니면 괜찮아요'],
   ChatQuestion.place => const ['강남역이요', '여의도역이요'],
   ChatQuestion.commute => const ['40분까지요', '30분까지요'],
   ChatQuestion.size => const ['크기는 상관없어요', '최소 6평이면 좋겠어요'],
   ChatQuestion.rent => _rentExamples(plan, menu),
   ChatQuestion.facilities => const ['헬스장이랑 마트요', '편의점과 카페요', '꼭 필요한 곳은 없어요'],
-  ChatQuestion.priority => const ['출퇴근이 편한 거요', '주거비가 적게 드는 거요'],
+  ChatQuestion.priority => _priorityExamples(),
 };
 
 List<String> _rentExamples(RentPlan plan, RentMenu? menu) {
@@ -143,23 +309,26 @@ List<String> _rentExamples(RentPlan plan, RentMenu? menu) {
   };
 }
 
-/// "잘 모르겠어요" 자리에 보여 줄 말. null이면 건너뛰기 버튼을 두지 않는다.
+/// 선택 항목을 건너뛸 때 보여 줄 말. 필수 항목이나 우선순위는 null이다.
 String? skipLabel(ChatQuestion question) => switch (question) {
-  ChatQuestion.place => '아직 정해지지 않았어요',
-  ChatQuestion.income || ChatQuestion.saving => '나중에 적을게요',
-  // "꼭 필요한 곳은 없어요"가 같은 일을 한다.
-  ChatQuestion.facilities => null,
-  _ => '잘 모르겠어요',
+  ChatQuestion.deposit ||
+  ChatQuestion.housing ||
+  ChatQuestion.size ||
+  ChatQuestion.rent => '잘 모르겠어요',
+  ChatQuestion.facilities => '꼭 필요한 곳은 없어요',
+  _ => null,
 };
 
-/// 못 알아들었을 때 한 번만 다시 묻는 말. null이면 다시 묻지 않는다.
+/// 못 알아들었을 때 다시 묻는 말.
 String? retryHint(AnswerKey key) => switch (key) {
   AnswerKey.destination =>
-    '어디인지 찾지 못했어요. 가까운 지하철역 이름으로 한 번만 다시 알려 주세요. 예: 여의도역',
-  AnswerKey.commute => '몇 분인지 알아듣지 못했어요. 한 번만 다시 알려 주세요. 예: 40분',
-  AnswerKey.income => '한 달에 실제로 받는 금액을 숫자로 한 번만 다시 알려 주세요. 예: 250만 원',
-  AnswerKey.expenses => _moneyHint('80만 원'),
-  AnswerKey.savingGoal => _moneyHint('50만 원'),
+    '출근하는 곳은 추천에 꼭 필요해요. 가까운 지하철역 이름으로 알려 주세요. 예: 강남역, 여의도역',
+  AnswerKey.commute => '희망 통근시간은 추천에 꼭 필요해요. 몇 분까지 괜찮은지 숫자로 알려 주세요. 예: 40분',
+  AnswerKey.income =>
+    '한 달 실수령액은 낼 수 있는 월세를 계산할 때 꼭 필요해요. 숫자로 알려 주세요. 예: 250만 원',
+  AnswerKey.expenses => '독립 후 한 달 생활비는 낼 수 있는 월세를 계산할 때 꼭 필요해요. 월세와 저축을 빼고 어림잡아 숫자로 알려 주세요. 예: 80만 원',
+  AnswerKey.savingGoal =>
+    '매달 저축할 금액은 꼭 필요해요. 숫자로 알려 주시거나, 저축하지 않으면 ‘저축 안 해요’ 또는 ‘0원’이라고 말씀해 주세요.',
   AnswerKey.deposit => _moneyHint('1,000만 원'),
   AnswerKey.rent => _moneyHint('60만 원'),
   AnswerKey.size => '크기를 알아듣지 못했어요. 한 번만 다시 알려 주세요. 예: 6평 이상, 상관없어요',
@@ -171,7 +340,9 @@ String _moneyHint(String example) =>
 
 /// 앞의 답을 다시 물을 때.
 String askAgainText(ChatQuestion question, Answers answers, RentPlan plan) {
-  final value = answerText(question, answers);
+  final value = question == ChatQuestion.priority
+      ? (answers.hasPriorities ? describePriorities(answers.priorities) : '')
+      : answerText(question, answers);
   if (value.isEmpty) {
     return '아직 답하지 않은 질문이에요. ${askText(question, answers, plan)}';
   }
@@ -181,7 +352,7 @@ String askAgainText(ChatQuestion question, Answers answers, RentPlan plan) {
     ChatQuestion.commute => '몇 분으로 바꿀까요?',
     ChatQuestion.size => '어떤 크기로 바꿀까요?',
     ChatQuestion.facilities => '어떤 곳으로 바꿀까요?',
-    ChatQuestion.priority => '무엇으로 바꿀까요?',
+    ChatQuestion.priority => '어떤 순서로 바꿀까요?',
     _ => '얼마로 바꿀까요?',
   };
   return value == _none
@@ -235,6 +406,9 @@ String changedText(
   Map<AnswerKey, String> before,
   Answers answers,
 ) {
+  if (question == ChatQuestion.priority && answers.hasPriorities) {
+    return '우선순위를 ${describePriorities(answers.priorities)} 순서로 바꿨어요.';
+  }
   final now = answerWords(question, answers);
   final lines = [
     for (final MapEntry(:key, value: word) in now.entries)

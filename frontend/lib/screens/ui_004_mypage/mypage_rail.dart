@@ -100,8 +100,8 @@ class MypageRail extends StatelessWidget {
         Image.asset(
           tab == MypageTab.analysis
               ? 'assets/images/danji_map.webp'
-              : 'assets/images/hanji.webp',
-          height: 150,
+              : 'assets/images/hanji_checklist.webp',
+          height: 170,
           excludeFromSemantics: true,
         ),
         const SizedBox(height: 14),
@@ -125,41 +125,66 @@ class MypageRail extends StatelessWidget {
     ),
   );
 
-  Widget _top(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(colors: AppColors.chatBackground),
-      border: Border(bottom: BorderSide(color: AppColors.rule)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _RailTitle(),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            for (final each in MypageTab.values)
-              Expanded(child: _menu(context, each)),
-          ],
-        ),
-        if (tab == MypageTab.analysis) ...[
-          const SizedBox(height: 10),
-          Text(_listTitle, style: smallMuted),
-          const SizedBox(height: 4),
-          SizedBox(
-            height: 66,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final item in _items)
-                  SizedBox(width: 206, child: _recent(context, item)),
-              ],
-            ),
+  Widget _top(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.mobile;
+    final goRecommend = tab == MypageTab.analysis;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: AppColors.chatBackground),
+        border: Border(bottom: BorderSide(color: AppColors.rule)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: _RailTitle()),
+              if (!isMobile)
+                OutlinedButton.icon(
+                  onPressed: () => context.go(
+                    goRecommend ? AppRoutes.recommend : AppRoutes.assistant,
+                  ),
+                  icon: const Icon(Icons.chevron_right, size: 18),
+                  iconAlignment: IconAlignment.end,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 11),
+                    textStyle: const TextStyle(
+                      fontFamily: 'Pretendard',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  label: Text(goRecommend ? '추천 챗봇' : '도우미 챗봇'),
+                ),
+            ],
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final each in MypageTab.values)
+                Expanded(child: _menu(context, each)),
+            ],
+          ),
+          if (tab == MypageTab.analysis) ...[
+            const SizedBox(height: 10),
+            Text(_listTitle, style: smallMuted),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 66,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final item in _items)
+                    SizedBox(width: 206, child: _recent(context, item)),
+                ],
+              ),
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _menu(BuildContext context, MypageTab each) {
     final isOn = each == tab;

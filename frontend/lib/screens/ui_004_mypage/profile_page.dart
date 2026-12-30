@@ -261,23 +261,60 @@ class _BasicInfoState extends State<_BasicInfo> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _Selects(
-        choices: _choices,
-        values: _values ?? const {},
-        onChanged: (key, value) => setState(
-          () => value == null ? _values?.remove(key) : _values?[key] = value,
+  Widget build(BuildContext context) {
+    final fields = [
+      for (final MapEntry(:key, value: (label, options, empty))
+          in _choices.entries)
+        LabeledField(
+          label: label,
+          child: SelectField<String?>(
+            value: (_values ?? const {})[key],
+            options: {null: empty, ...options},
+            onChanged: (value) => setState(
+              () =>
+                  value == null ? _values?.remove(key) : _values?[key] = value,
+            ),
+          ),
         ),
-      ),
-      const SizedBox(height: 14),
-      FilledButton(
-        onPressed: _values == null ? null : _save,
-        child: const Text('기본 정보 저장'),
-      ),
-    ],
-  );
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth >= 640) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (index, field) in fields.indexed) ...[
+                    if (index > 0) const SizedBox(width: 12),
+                    Expanded(child: field),
+                  ],
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, field) in fields.indexed) ...[
+                  if (index > 0) const SizedBox(height: 12),
+                  field,
+                ],
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton(
+            onPressed: _values == null ? null : _save,
+            child: const Text('기본 정보 저장'),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _PolicyInfo extends StatefulWidget {

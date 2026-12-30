@@ -134,14 +134,70 @@ class _KakaoStart extends StatelessWidget {
       ),
       const SizedBox(height: 10),
       const KoText('처음이면 약관에 동의하고 가입해요. 가입한 적이 있으면 바로 로그인돼요.', style: _small),
-      const SizedBox(height: 8),
-      const KoText('화면 체험이라 실제 카카오 계정에는 연결하지 않아요.', style: _small),
-      TextButton(
-        onPressed: () => Navigator.pop(context, !signsUp),
-        child: Text(signsUp ? '이미 가입한 회원으로 체험하기' : '처음 가입하는 화면 체험하기'),
+      const SizedBox(height: 14),
+      _DashedBox(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const KoText('화면 체험이라 실제 카카오 계정에는 연결하지 않아요.', style: _small),
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, !signsUp),
+              style: OutlinedButton.styleFrom(backgroundColor: AppColors.paper),
+              child: Text(signsUp ? '이미 가입한 회원으로 체험하기' : '처음 가입하는 화면 체험하기'),
+            ),
+          ],
+        ),
       ),
     ],
   );
+}
+
+class _DashedBox extends StatelessWidget {
+  const _DashedBox({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: const _DashedBorderPainter(),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.side,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(padding: const EdgeInsets.all(12), child: child),
+    ),
+  );
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.buttonBorder
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(4),
+    );
+    final path = Path()..addRRect(rrect);
+    const dash = 5.0;
+    const gap = 4.0;
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final next = (distance + dash).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dash + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) => false;
 }
 
 Future<bool> _agreeToTerms(BuildContext context) async =>

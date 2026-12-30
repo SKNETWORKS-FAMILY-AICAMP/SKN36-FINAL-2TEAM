@@ -18,11 +18,9 @@ class CardFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      border: Border.all(color: AppColors.rule),
-      borderRadius: BorderRadius.circular(16),
+    padding: const EdgeInsets.symmetric(vertical: 18),
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: AppColors.ink, width: 1.5)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

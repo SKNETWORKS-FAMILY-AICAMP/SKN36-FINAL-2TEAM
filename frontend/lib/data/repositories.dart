@@ -74,26 +74,27 @@ abstract interface class AuthRepository {
   Future<void> leave();
 }
 
-/// 추천 챗봇이 묻는 질문. 순서도 여기 적은 그대로다(12-25 결정: 형편 먼저).
+/// 추천 챗봇이 챙기는 항목과 단계(돈 이야기 → 집 이야기 → 우선순위 → 생활 이야기).
+/// 단계는 다음에 무엇을 물을지 정할 때만 쓰고, 먼저 말한 값은 그대로 받아 둔다.
 enum ChatQuestion {
-  income('내 형편', [AnswerKey.income]),
-  expenses('내 형편', [AnswerKey.expenses]),
-  saving('내 형편', [AnswerKey.savingGoal]),
-  deposit('원하는 집', [AnswerKey.deposit]),
-  housing('원하는 집', [AnswerKey.housing]),
-  place('원하는 집', [AnswerKey.destination]),
-  commute('원하는 집', [AnswerKey.commute]),
-  size('원하는 집', [AnswerKey.size]),
-  rent('월세 정하기', [AnswerKey.rent]),
-  facilities('생활', [AnswerKey.facilities]),
-  priority('생활', []);
+  income('돈 이야기', [AnswerKey.income]),
+  expenses('돈 이야기', [AnswerKey.expenses]),
+  saving('돈 이야기', [AnswerKey.savingGoal]),
+  deposit('돈 이야기', [AnswerKey.deposit]),
+  place('집 이야기', [AnswerKey.destination]),
+  commute('집 이야기', [AnswerKey.commute]),
+  housing('집 이야기', [AnswerKey.housing]),
+  size('집 이야기', [AnswerKey.size]),
+  rent('집 이야기', [AnswerKey.rent]),
+  priority('우선순위', []),
+  facilities('생활 이야기', [AnswerKey.facilities]);
 
   const ChatQuestion(this.part, this.keys);
 
   /// 진행 표시에 보여 주는 묶음 이름.
   final String part;
 
-  /// 이 질문으로 채우는 칸. 비어 있으면 "가장 중요한 것"을 묻는다.
+  /// 이 질문으로 채우는 칸. 비어 있으면 우선순위 순서를 묻는다.
   final List<AnswerKey> keys;
 }
 
@@ -126,19 +127,27 @@ enum AnswerKey {
 /// 말을 알아들을 때 함께 알려 주는 대화의 상태.
 class TalkContext {
   const TalkContext({
-    required this.question,
+    this.question,
+    this.asked = const [],
     this.askingAgain = false,
     this.rentLevel,
   });
 
-  /// 지금 묻는 질문. 질문이 끝났으면 null이다.
+  /// 지금 대표로 묻는 질문. 질문이 끝났으면 null이다.
   final ChatQuestion? question;
+
+  /// 지금 한 번에 묶어 물은 질문들(최대 두 가지).
+  /// 두 가지를 함께 물었는데 단위 없는 숫자만 답하면 어느 쪽인지 다시 묻는 데 쓴다.
+  final List<ChatQuestion> asked;
 
   /// 이전 질문으로 돌아와 다시 묻는 중인지.
   final bool askingAgain;
 
   /// 월세를 정하는 차례에 예산이 어떤지.
   final RentLevel? rentLevel;
+
+  List<ChatQuestion> get activeQuestions =>
+      asked.isNotEmpty ? asked : [?question];
 }
 
 enum ReplyIntent {
@@ -169,6 +178,9 @@ enum ReplyIntent {
   /// 지난 추천의 조건을 불러오겠다고 했다.
   pastConditions,
 
+  /// '반려동물은 빼 줘'처럼 생활 분류 하나만 따로 빼 달라고 했다.
+  excludeLifeCategory,
+
   /// 매물·웹 검색처럼 이 서비스가 하지 않는 일.
   unsupportedSearch,
 
@@ -183,7 +195,12 @@ class ChatReply {
   const ChatReply({
     this.intent = ReplyIntent.answer,
     this.values = const {},
-    this.priority,
+    this.priorities = const [],
+    this.lastPriority,
+    this.priorityTie = false,
+    this.prioritySwap,
+    this.unsupportedFactors = const [],
+    this.ambiguousAnswer = false,
     this.target,
     this.saidRoomByName = false,
   });
@@ -192,7 +209,25 @@ class ChatReply {
 
   /// 답변에서 알아들은 값. 알아듣지 못한 칸은 넣지 않는다.
   final Map<AnswerKey, Object> values;
-  final String? priority;
+
+  /// 말한 문장에서 읽은 우선순위 순서(겹치지 않게 앞순위부터 1~3개).
+  final List<ScoreKind> priorities;
+
+  /// '주거비는 상관없어'처럼 3순위로 두겠다고 한 항목.
+  final ScoreKind? lastPriority;
+
+  /// '둘 다 중요해', '다 똑같아'처럼 순서를 정하지 못한 말인지.
+  final bool priorityTie;
+
+  /// '통근이랑 주거 순서 바꿔 줘'처럼 순서를 맞바꿀 두 항목.
+  final (ScoreKind, ScoreKind)? prioritySwap;
+
+  /// 공원, 역까지 도보 시간처럼 아직 점수에 넣을 자료가 없는 조건.
+  final List<String> unsupportedFactors;
+
+  /// 두 가지를 함께 물었는데 '80 정도요'처럼 항목 이름 없이 답해 어느 쪽인지 모를 때.
+  final bool ambiguousAnswer;
+
   final ChatQuestion? target;
 
   /// '원룸'처럼 크기를 뜻하는 말로 집 종류를 답했는지. 알아들은 방법을 알려 준다.
@@ -202,8 +237,6 @@ class ChatReply {
 abstract interface class ChatRepository {
   /// 말한 문장을 알아듣는다. 추측하지 않고 모르는 값은 비워 둔다.
   Future<ChatReply> interpret(String text, TalkContext context);
-
-  Future<WeightSuggestion> suggestWeights(String? priority);
 
   /// 말한 생활 선호에서 생활유형을 읽는다.
   Future<LifeReading> readLifeType(List<LifeSource> sources);

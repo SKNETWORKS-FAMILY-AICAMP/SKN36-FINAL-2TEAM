@@ -39,16 +39,20 @@ void main() {
       await chat.send(answer);
     }
     await chat.submitReview();
+    await chat.confirmLifeTypeAndRecommend();
     return chat;
   }
 
   group('이어서 하기', () {
-    test('조건, 예산, 비중, 추천 결과가 그대로 돌아온다', () async {
+    test('조건, 예산, 우선순위 순서, 추천 결과가 그대로 돌아온다', () async {
       final before = await enterWithResult();
-      before
-        ..startEditing()
-        ..setWeight(ScoreKind.commute, 80)
-        ..setLifeType(LifeType.pet, byHand: true);
+      before.startEditing();
+      await before.setPriorities([
+        ScoreKind.housing,
+        ScoreKind.commute,
+        ScoreKind.infrastructure,
+      ]);
+      before.setLifeType(LifeType.pet, byHand: true);
       await before.submitReview();
 
       final after = await enter();
@@ -60,9 +64,9 @@ void main() {
       for (final key in ConditionKey.values) {
         expect(after.answers.field(key).value, before.answers.field(key).value);
       }
+      expect(after.answers.priorities, before.answers.priorities);
       expect(after.answers.weights, before.answers.weights);
       expect(after.answers.lifeType, LifeType.pet);
-      expect(after.answers.allLifeLevels, before.answers.allLifeLevels);
       expect(after.plan.maxRentWon, 1200000);
       expect(after.phase, RecommendPhase.ready);
       expect(_describe(after.result!), _describe(before.result!));
@@ -71,9 +75,40 @@ void main() {
       expect(after.result!.find(first.itemId)!.name, first.name);
     });
 
+    test('이전 형식(우선순위 순서 없음)이 남아 있으면 추측하지 않고 순서를 다시 묻는다', () async {
+      await enterWithResult();
+      final saved = jsonDecode(storage.text!) as Map<String, dynamic>;
+      final content = Map<String, dynamic>.from(saved['content'] as Map)
+        ..remove('priorities');
+      storage.text = jsonEncode({...saved, 'version': 3, 'content': content});
+
+      final after = await enter();
+      expect(after.asksToResume, isTrue);
+      await after.resume();
+      expect(after.answers.hasPriorities, isFalse);
+      expect(after.question, ChatQuestion.priority);
+      expect(after.phase, RecommendPhase.idle);
+    });
+
+    test('예전 형식(분류 단계만 있고 유형 미확인)이 남아 있으면 짐작하지 않고 유형을 다시 확인받는다', () async {
+      await enterWithResult();
+      final saved = jsonDecode(storage.text!) as Map<String, dynamic>;
+      final content = Map<String, dynamic>.from(saved['content'] as Map)
+        ..['life_type'] = null
+        ..['life_levels'] = {'의료·건강': 'high'};
+      storage.text = jsonEncode({...saved, 'version': 4, 'content': content});
+
+      final after = await enter();
+      expect(after.asksToResume, isTrue);
+      await after.resume();
+      expect(after.answers.lifeType, isNull);
+      expect(after.isChoosingLifeType, isTrue);
+      expect(after.phase, RecommendPhase.idle);
+    });
+
     test('질문에 답하던 중에 나가도 답한 조건과 다음 질문이 돌아온다', () async {
       final before = await enter();
-      for (final answer in talk.take(6)) {
+      for (final answer in talk.take(5)) {
         await before.send(answer);
       }
       final after = await enter();
@@ -109,10 +144,11 @@ void main() {
   group('보관하지 않는 것', () {
     test('사용자가 쓴 문장과 챗봇 말풍선은 기기에 없다', () async {
       final chat = await enter();
-      for (final answer in [...talk.take(10), '회사까지 덜 힘든 거']) {
+      for (final answer in talk) {
         await chat.send(answer);
       }
       await chat.submitReview();
+      await chat.confirmLifeTypeAndRecommend();
       expect(storage.text, isNotNull);
       for (final message in chat.messages) {
         expect(storage.text, isNot(contains(message.text)));
@@ -135,6 +171,7 @@ void main() {
       await chat.onSignedIn(keepsConditions: true);
       expect(storage.text, isNull);
       await chat.submitReview();
+      await chat.confirmLifeTypeAndRecommend();
       expect(storage.text, isNull);
     });
   });
@@ -151,6 +188,7 @@ void main() {
           .withValue(FinanceKey.reserve, 1000000),
     );
     await chat.submitReview();
+    await chat.confirmLifeTypeAndRecommend();
     await repositories.auth.completeSignUp();
     await chat.onSignedIn(keepsConditions: true);
     for (final finance in [

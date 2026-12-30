@@ -1,43 +1,95 @@
 import '../models/life_type.dart';
 
-/// 말한 선호에서만 생활유형의 근거를 찾는 간단한 규칙. 실제로는 AI가 맡는다.
-/// 나이나 소득으로 성향을 짐작하지 않는다.
+/// 말한 선호에서만 단일 생활유형과 근거를 찾는 규칙. 실제로는 AI가 맡는다.
+/// 수입·직업·나이로 성향을 짐작하지 않고, 부정한 말('강아지는 안 키워')은 근거에서 뺀다.
 LifeReading readLife(List<LifeSource> sources) {
-  final found = <(LifeCandidate, int)>[];
+  final scored = <_ScoredType>[];
   for (final MapEntry(key: type, value: pattern) in _patterns.entries) {
     final evidence = <LifeEvidence>[];
     var strength = 0;
-    for (final source in sources) {
+    var hasStrongEmphasis = false;
+    var lastSourceIndex = -1;
+    var lastMatchPosition = -1;
+
+    for (final (sourceIndex, source) in sources.indexed) {
       if (_allowed[source.kind]?.contains(type) == false) continue;
-      final (positive, denied) = _scan(source.text, type, pattern);
+      final scan = _scan(source.text, pattern);
       // 나중에 분명히 부정한 선호는 예전 말로 되살리지 않는다.
-      if (denied && positive.isEmpty) {
+      if (scan.denied && scan.positive.isEmpty) {
         strength = 0;
+        hasStrongEmphasis = false;
         evidence.clear();
-      } else if (positive.isNotEmpty) {
-        strength += positive.length * _weight(source);
-        evidence.add(LifeEvidence(source, positive));
+      } else if (scan.positive.isNotEmpty) {
+        strength += scan.positive.length * _weight(source);
+        if (scan.emphasized) hasStrongEmphasis = true;
+        lastSourceIndex = sourceIndex;
+        lastMatchPosition = scan.lastOffset;
+        evidence.add(LifeEvidence(source, scan.positive));
       }
     }
-    if (strength > 0) found.add((LifeCandidate(type, evidence), strength));
+    if (strength > 0) {
+      scored.add(
+        _ScoredType(
+          type: type,
+          evidence: evidence,
+          strength: strength,
+          emphasized: hasStrongEmphasis,
+          lastSourceIndex: lastSourceIndex,
+          lastMatchPosition: lastMatchPosition,
+        ),
+      );
+    }
   }
-  final order = {for (final (index, item) in found.indexed) item: index};
-  found.sort((a, b) {
-    final byStrength = b.$2.compareTo(a.$2);
-    return byStrength != 0 ? byStrength : order[a]!.compareTo(order[b]!);
-  });
-  // 균형형은 직접 말했을 때만 후보가 되고, 그때는 먼저 제안한다.
-  final balanced = found
-      .where((item) => item.$1.type == LifeType.balanced)
+
+  if (scored.isEmpty) return const LifeReading();
+
+  // '다 주세요 인간'은 골고루 원한다고 직접 말했을 때만 고른다.
+  final balanced = scored
+      .where((item) => item.type == LifeType.balanced)
       .firstOrNull;
-  final isMixed =
-      balanced == null &&
-      found.length > 1 &&
-      found[1].$2 >= found.first.$2 * .75;
-  return LifeReading(
-    suggested: isMixed ? null : (balanced ?? found.firstOrNull)?.$1.type,
-    candidates: [for (final item in found.take(3)) item.$1],
-  );
+  if (balanced != null) {
+    return LifeReading(type: LifeType.balanced, evidence: balanced.evidence);
+  }
+
+  final rest = scored.where((item) => item.type != LifeType.balanced).toList();
+  if (rest.isEmpty) return const LifeReading();
+
+  final maxStrength = rest
+      .map((item) => item.strength)
+      .reduce((a, b) => a > b ? a : b);
+  // 근거 세기가 비슷한 후보(최고 점수의 75% 이상)끼리는
+  // '가장·제일' 강조가 붙은 말 → 더 나중에 한 말 순서로 하나를 정한다.
+  final contenders =
+      rest.where((item) => item.strength >= maxStrength * 0.75).toList()
+        ..sort((a, b) {
+          if (a.emphasized != b.emphasized) return a.emphasized ? -1 : 1;
+          final bySource = b.lastSourceIndex.compareTo(a.lastSourceIndex);
+          if (bySource != 0) return bySource;
+          final byPos = b.lastMatchPosition.compareTo(a.lastMatchPosition);
+          if (byPos != 0) return byPos;
+          return b.strength.compareTo(a.strength);
+        });
+
+  final winner = contenders.first;
+  return LifeReading(type: winner.type, evidence: winner.evidence);
+}
+
+class _ScoredType {
+  const _ScoredType({
+    required this.type,
+    required this.evidence,
+    required this.strength,
+    required this.emphasized,
+    required this.lastSourceIndex,
+    required this.lastMatchPosition,
+  });
+
+  final LifeType type;
+  final List<LifeEvidence> evidence;
+  final int strength;
+  final bool emphasized;
+  final int lastSourceIndex;
+  final int lastMatchPosition;
 }
 
 final _patterns = {
@@ -77,8 +129,7 @@ const _allowed = {
 int _weight(LifeSource source) => switch (source.kind) {
   LifeSourceKind.facilities => 2,
   LifeSourceKind.priority => 3,
-  LifeSourceKind.note =>
-    RegExp(r'가장|제일|더\s?중요|보다는|대신|말고').hasMatch(source.text) ? 9 : 3,
+  LifeSourceKind.note => 3,
   _ => 1,
 };
 
@@ -86,10 +137,17 @@ final _denied = RegExp(
   r'^.{0,6}(?:말고|빼고|제외|없이|보다|보단|(?:안|못)(?:키우|키워|가|다니|이용|해|하|먹|마시|쓰|챙기)|없|필요.{0,3}없|싫)',
 );
 
-(List<String>, bool) _scan(String text, LifeType type, RegExp pattern) {
+final _strongCue = RegExp(r'가장|제일');
+
+({List<String> positive, bool denied, bool emphasized, int lastOffset}) _scan(
+  String text,
+  RegExp pattern,
+) {
   final compact = text.replaceAll(RegExp(r'\s+'), '');
   final positive = <String>{};
   var denied = false;
+  var emphasized = false;
+  var lastOffset = -1;
   for (final match in pattern.allMatches(compact)) {
     final word = match[0]!;
     final before = compact.substring(0, match.start);
@@ -106,8 +164,19 @@ final _denied = RegExp(
       denied = true;
     } else {
       positive.add(word);
+      lastOffset = match.start;
+      final nearBefore = before.length > 10
+          ? before.substring(before.length - 10)
+          : before;
+      if (_strongCue.hasMatch(nearBefore) || _strongCue.hasMatch(after)) {
+        emphasized = true;
+      }
     }
   }
-  // 같은 말을 되풀이했다고 확신이 커지지 않도록 두 개까지만 센다.
-  return (positive.take(2).toList(), denied);
+  return (
+    positive: positive.take(2).toList(),
+    denied: denied,
+    emphasized: emphasized,
+    lastOffset: lastOffset,
+  );
 }

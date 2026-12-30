@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -47,6 +49,28 @@ class _SeoulMapViewState extends State<SeoulMapView> {
   final Map<int, Offset> _fingers = {};
   int? _picked;
   MapScene? _scene;
+  ui.Image? _image;
+
+  /// 지도를 화면 해상도에 맞춘 그림 한 장으로 만든다. 움직일 때는 이 그림만 옮긴다.
+  void _draw(MapScene scene, double ratio) {
+    final area = scene.painted;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)
+      ..scale(ratio)
+      ..translate(-area.left, -area.top);
+    scene.paint(canvas);
+    final picture = recorder.endRecording();
+    _image?.dispose();
+    _image = picture.toImageSync(
+      (area.width * ratio).ceil(),
+      (area.height * ratio).ceil(),
+    );
+    picture.dispose();
+  }
+
+  /// 지도가 멈춘 뒤 또렷하게 다시 그릴 때까지 기다리는 시간.
+  static const _settleDelay = Duration(milliseconds: 140);
+  Timer? _settle;
   double _travel = 0;
   bool _wasDrag = false;
 
@@ -61,6 +85,7 @@ class _SeoulMapViewState extends State<SeoulMapView> {
   @override
   void initState() {
     super.initState();
+    _camera.addListener(_onCamera);
     GestureBinding.instance.pointerRouter.addGlobalRoute(_watchPageWheel);
   }
 
@@ -68,13 +93,50 @@ class _SeoulMapViewState extends State<SeoulMapView> {
   void didUpdateWidget(SeoulMapView old) {
     super.didUpdateWidget(old);
     if (old.content.focus?.dong != widget.content.focus?.dong) _picked = null;
+    if (old.camera != widget.camera) {
+      old.camera.removeListener(_onCamera);
+      _camera.addListener(_onCamera);
+    }
+    _scene = null;
   }
 
   @override
   void dispose() {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_watchPageWheel);
+    _camera.removeListener(_onCamera);
+    _settle?.cancel();
+    _image?.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// 움직이는 동안에는 그려 둔 그림을 옮기고 키우기만 한다. 동 427개와 글자 자리를
+  /// 매번 다시 만들면 한 장면에 0.03~0.2초가 걸려 버벅인다.
+  void _onCamera() {
+    _settle?.cancel();
+    _settle = Timer(_settleDelay, () => setState(() => _scene = null));
+  }
+
+  /// 그려 둔 그림이 지금 화면을 덮지 못하거나 너무 흐려지면 새로 그린다.
+  bool _covers(MapScene scene) {
+    final from = scene.camera;
+    if (from.size != _camera.size) return false;
+    final rate = _camera.scale / from.scale;
+    if (rate > 2.2 || rate < .5) return false;
+    final view = Rect.fromPoints(
+      from.toScreen(_camera.toMap(Offset.zero)),
+      from.toScreen(_camera.toMap(_camera.size.bottomRight(Offset.zero))),
+    );
+    final painted = scene.painted;
+    return painted.contains(view.topLeft) && painted.contains(view.bottomRight);
+  }
+
+  Matrix4 _shift(MapScene scene) {
+    final rate = _camera.scale / scene.camera.scale;
+    final at = _camera.toScreen(scene.camera.toMap(Offset.zero));
+    return Matrix4.identity()
+      ..translateByDouble(at.dx, at.dy, 0, 1)
+      ..scaleByDouble(rate, rate, 1, 1);
   }
 
   void _watchPageWheel(PointerEvent event) {
@@ -139,8 +201,7 @@ class _SeoulMapViewState extends State<SeoulMapView> {
   }
 
   void _tap(Offset at) {
-    final scene = _scene;
-    if (scene == null) return;
+    final scene = MapScene(widget.content, _camera, _picked);
     for (final MapEntry(key: pointNo, value: areas)
         in scene.pointAreas.entries) {
       if (areas.any((area) => area.contains(at))) {
@@ -156,6 +217,7 @@ class _SeoulMapViewState extends State<SeoulMapView> {
     final isOpen = scene.showsPoints && index == widget.content.focus?.dong;
     setState(() {
       _picked = !isKnown || isOpen || index == _picked ? null : index;
+      _scene = null;
     });
     widget.onDong?.call(_picked);
   }
@@ -229,7 +291,11 @@ class _SeoulMapViewState extends State<SeoulMapView> {
       _fingers.isEmpty;
 
   Widget _buildMap() {
-    final scene = _scene = MapScene(widget.content, _camera, _picked);
+    var scene = _scene;
+    if (scene == null || !_covers(scene)) {
+      scene = _scene = MapScene(widget.content, _camera.still(), _picked);
+      _draw(scene, MediaQuery.devicePixelRatioOf(context));
+    }
     return Stack(
       children: [
         Positioned.fill(
@@ -265,8 +331,16 @@ class _SeoulMapViewState extends State<SeoulMapView> {
               onPointerSignal: _onSignal,
               child: MouseRegion(
                 cursor: SystemMouseCursors.grab,
-                child: RepaintBoundary(
-                  child: CustomPaint(painter: _MapPainter(scene)),
+                child: ClipRect(
+                  child: Transform(
+                    transform: _shift(scene),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _MapPainter(_image!, scene.painted),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -323,14 +397,20 @@ const _noteStyle = TextStyle(
 );
 
 class _MapPainter extends CustomPainter {
-  const _MapPainter(this.scene);
-  final MapScene scene;
+  const _MapPainter(this.image, this.area);
+  final ui.Image image;
+  final Rect area;
 
   @override
-  void paint(Canvas canvas, Size size) => scene.paint(canvas);
+  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
+    image,
+    Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+    area,
+    Paint()..filterQuality = FilterQuality.medium,
+  );
 
   @override
-  bool shouldRepaint(_MapPainter old) => scene != old.scene;
+  bool shouldRepaint(_MapPainter old) => image != old.image;
 }
 
 class _Bubble extends StatelessWidget {
@@ -355,6 +435,7 @@ class _ZoomButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.mobile;
     Widget button(String label, Widget child, VoidCallback? onPressed) =>
         Tooltip(
           message: label,
@@ -372,36 +453,53 @@ class _ZoomButtons extends StatelessWidget {
             ),
           ),
         );
+    final plus = button(
+      '지도 키우기',
+      const Icon(Icons.add, size: 19),
+      camera.zoom >= camera.maxZoom ? null : () => camera.zoomBy(1.5),
+    );
+    final minus = button(
+      '지도 줄이기',
+      const Icon(Icons.remove, size: 19),
+      camera.zoom <= 1 ? null : () => camera.zoomBy(1 / 1.5),
+    );
+    final all = button(
+      '서울 전체 보기',
+      const Text('전체', style: TextStyle(fontSize: 13)),
+      camera.showAll,
+    );
     return Material(
       color: AppColors.paper,
       elevation: 1,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(4),
       clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: 44,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            button(
-              '지도 키우기',
-              const Icon(Icons.add, size: 19),
-              camera.zoom >= camera.maxZoom ? null : () => camera.zoomBy(1.5),
+      child: isMobile
+          ? SizedBox(
+              height: 40,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  plus,
+                  const VerticalDivider(width: 1, color: AppColors.line),
+                  minus,
+                  const VerticalDivider(width: 1, color: AppColors.line),
+                  all,
+                ],
+              ),
+            )
+          : SizedBox(
+              width: 44,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  plus,
+                  const Divider(color: AppColors.line),
+                  minus,
+                  const Divider(color: AppColors.line),
+                  all,
+                ],
+              ),
             ),
-            const Divider(color: AppColors.line),
-            button(
-              '지도 줄이기',
-              const Icon(Icons.remove, size: 19),
-              camera.zoom <= 1 ? null : () => camera.zoomBy(1 / 1.5),
-            ),
-            const Divider(color: AppColors.line),
-            button(
-              '서울 전체 보기',
-              const Text('전체', style: TextStyle(fontSize: 13)),
-              camera.showAll,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

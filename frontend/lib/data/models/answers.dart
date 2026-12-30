@@ -19,26 +19,46 @@ class Answers {
   /// null이면 아직 듣지 못한 것이고, [SizeRange.any]면 크기를 가리지 않는다.
   SizeRange? size;
   int? depositMinWon;
-  String? priority;
+
+  /// 사용자가 정한 주거비·통근·생활의 순서(겹치지 않음). 세 개가 모두 차야 확정된 순서다.
+  List<ScoreKind> priorities = const [];
 
   /// '저렴한 동네 위주로 볼게요'를 골랐는지. 직접 월세를 정하면 풀린다.
   bool saveMode = false;
   FinanceInput finance = FinanceInput.start;
   Weights weights = Weights.standard;
 
-  /// 사용자가 확인한 생활유형과 직접 고친 생활 분류의 단계.
+  /// 사용자가 확인한 생활유형. '필요한 시설'은 유형 분류 근거로만 쓰고 점수는 이 유형 표를 따른다.
   LifeType? lifeType;
-  Map<String, LifeLevel> lifeLevels = {};
+
+  bool get hasPriorities => priorities.length == ScoreKind.values.length;
+
+  /// 화면에서 순서 세 줄을 보여 줄 때 쓰는 값. 아직 정하지 않았으면 기본 순서로 보여 준다.
+  List<ScoreKind> get effectivePriorities => [
+    ...priorities,
+    for (final kind in defaultPriorityOrder)
+      if (!priorities.contains(kind)) kind,
+  ];
+
+  void setPriorities(List<ScoreKind> next) {
+    final distinct = <ScoreKind>[];
+    for (final kind in next) {
+      if (!distinct.contains(kind)) distinct.add(kind);
+    }
+    priorities = List.unmodifiable(distinct);
+    if (distinct.length == ScoreKind.values.length) {
+      weights = Weights.fromPriorities(distinct);
+    }
+  }
 
   Answers copy() => Answers._(Map.of(conditions))
     ..size = size
     ..depositMinWon = depositMinWon
-    ..priority = priority
+    ..priorities = List.unmodifiable(priorities)
     ..saveMode = saveMode
     ..finance = finance
     ..weights = weights
-    ..lifeType = lifeType
-    ..lifeLevels = Map.of(lifeLevels);
+    ..lifeType = lifeType;
 
   ConditionField field(ConditionKey key) => conditions[key]!;
   String? get destination => field(ConditionKey.destination).value as String?;
@@ -49,33 +69,17 @@ class Answers {
   List<String> get facilities => _names(ConditionKey.facilities);
   List<String> get districts => _names(ConditionKey.area);
   bool get hasSize => !(size?.isAny ?? true);
-  bool get hasAnyCondition => conditions.values.any((field) => field.hasValue);
+  bool get hasAnyCondition =>
+      conditions.values.any((field) => field.hasValue) ||
+      finance != FinanceInput.start ||
+      priorities.isNotEmpty ||
+      lifeType != null;
 
   List<String> _names(ConditionKey key) =>
       (field(key).value as List<String>?) ?? const [];
 
-  /// 직접 고친 단계가 먼저다. 나머지는 고른 시설과 생활유형의 분류가 중요, 그 밖은 보통이다.
-  LifeLevel lifeLevelOf(String group) =>
-      lifeLevels[group] ??
-      ((lifeType?.groups.contains(group) ?? false) ||
-              facilityGroups[group]!.any(facilities.contains)
-          ? LifeLevel.high
-          : LifeLevel.normal);
-
-  Map<String, LifeLevel> get allLifeLevels => {
-    for (final group in facilityGroups.keys) group: lifeLevelOf(group),
-  };
-
-  List<String> groupsAt(LifeLevel level) => [
-    for (final group in facilityGroups.keys)
-      if (lifeLevelOf(group) == level) group,
-  ];
-
-  /// 생활유형 때문에 지금 '중요해요'로 맞춰진 분류.
-  List<String> get typeGroupsInUse => [
-    for (final group in lifeType?.groups ?? const <String>[])
-      if (lifeLevelOf(group) == LifeLevel.high) group,
-  ];
+  /// 확인한 생활유형에서 비중이 30% 이상인 분류.
+  List<String> get emphasizedGroups => lifeType?.emphasizedGroups ?? const [];
 
   RecommendRequest get request => RecommendRequest(
     destination: destination,
@@ -88,39 +92,35 @@ class Answers {
     facilities: facilities,
     ageBand: field(ConditionKey.age).value as String?,
     preferredDistricts: districts,
-    lifeLevels: allLifeLevels,
+    facilityWeights: (lifeType ?? LifeType.balanced).facilityWeights,
   );
 }
 
-/// 회원이 지난번 추천에 쓴 비중.
+/// 회원이 지난번 추천에 쓴 우선순위 순서.
 class WeightSettings {
   WeightSettings.of(Answers answers)
-    : priority = answers.priority,
-      weights = answers.weights,
-      lifeLevels = Map.of(answers.lifeLevels);
+    : priorities = List.unmodifiable(answers.effectivePriorities),
+      weights = Weights.fromPriorities(answers.effectivePriorities);
 
-  const WeightSettings({
-    required this.priority,
-    required this.weights,
-    required this.lifeLevels,
-  });
+  const WeightSettings({required this.priorities, required this.weights});
 
-  final String? priority;
+  final List<ScoreKind> priorities;
   final Weights weights;
-  final Map<String, LifeLevel> lifeLevels;
 
   void applyTo(Answers answers) {
     answers
-      ..priority = priority
-      ..weights = weights
-      ..lifeLevels = Map.of(lifeLevels);
+      ..setPriorities(priorities)
+      ..weights = weights;
   }
 
-  bool isUsedBy(Answers answers) =>
-      answers.weights == weights &&
-      facilityGroups.keys.every(
-        (group) => answers.lifeLevels[group] == lifeLevels[group],
-      );
+  bool isUsedBy(Answers answers) {
+    final current = answers.effectivePriorities;
+    if (current.length != priorities.length) return false;
+    for (var i = 0; i < priorities.length; i++) {
+      if (current[i] != priorities[i]) return false;
+    }
+    return answers.weights == weights;
+  }
 }
 
 /// 회원의 최근 추천 한 건. 추천받을 때의 조건과 결과를 함께 둔다.

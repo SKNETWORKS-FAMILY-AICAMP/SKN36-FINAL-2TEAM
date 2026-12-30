@@ -36,6 +36,7 @@ class Report {
         // 이름과 숫자가 서로 다른 줄로 갈라지지 않게 끊기지 않는 빈칸을 쓴다.
         '주거비\u00a0${weights.housing} · 통근\u00a0${weights.commute} · 생활\u00a0${weights.infrastructure}',
       ),
+      if (answers.lifeType case final type?) ('생활유형', type.label),
     ];
   }
 

@@ -33,6 +33,9 @@ void main() {
     await signIn(tester);
     expect(findKo('아직 추천받은 동네가 없어서'), findsOneWidget);
     expect(findKo('지우의 첫 출근 준비'), findsOneWidget);
+    // 30% 이상 분류에만 '중요하게 봄'이 붙고 '빼고 봄'은 나오지 않는다.
+    expect(find.text('중요하게 봄'), findsOneWidget);
+    expect(find.text('빼고 봄'), findsNothing);
 
     await tapVisible(tester, find.text('예시 · 수현'));
     expect(findKo('수현의 첫 자취 준비'), findsOneWidget);
@@ -74,9 +77,46 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await tester.drag(map, const Offset(-400, 0));
     }
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     expect(camera.center.dx, lessThanOrEqualTo(1006));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('카메라가 조금 움직이는 동안에는 지도를 새로 그리지 않고 멈춘 뒤 한 번만 다시 그린다', (
+    tester,
+  ) async {
+    await openAsMember(tester);
+    final map = find.byType(SeoulMapView);
+    await tester.ensureVisible(map);
+    await tester.pumpAndSettle();
+    final paint = find.descendant(
+      of: map,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter.runtimeType.toString() == '_MapPainter',
+      ),
+    );
+    CustomPainter currentPainter() =>
+        tester.widget<CustomPaint>(paint).painter!;
+    final camera = mapOf(tester).camera;
+    final first = currentPainter();
+
+    camera.pan(const Offset(24, 16));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(currentPainter().shouldRepaint(first), isFalse);
+
+    camera.pan(const Offset(24, 16));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(currentPainter().shouldRepaint(first), isFalse);
+
+    await tester.pump(const Duration(milliseconds: 150));
+    final settled = currentPainter();
+    expect(settled.shouldRepaint(first), isTrue);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(currentPainter().shouldRepaint(settled), isFalse);
   });
 
   testWidgets('휴대폰에서 지도를 위아래로 밀면 페이지가 넘어간다', (tester) async {

@@ -19,6 +19,7 @@ class RegionCard extends StatelessWidget {
     required this.chat,
     required this.region,
     required this.rank,
+    this.alignActionsBottom = false,
   });
 
   final RecommendChatController chat;
@@ -26,6 +27,9 @@ class RegionCard extends StatelessWidget {
 
   /// 지금 보여 주는 목록 안의 순위.
   final int rank;
+
+  /// 가로 3열에서 아래 버튼 높이를 나란하게 맞출지.
+  final bool alignActionsBottom;
 
   Future<void> _openDetail(BuildContext context) async {
     if (await ensureMember(context, MemberOnly.region(region.name)) &&
@@ -38,83 +42,108 @@ class RegionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final detail = region.detail;
     final inArea = chat.showsChosenArea;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.paper,
-        border: Border.all(color: AppColors.rule),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                chat.rankText(rank),
+    return ColoredBox(
+      color: rank == 1 ? AppColors.selectedCard : Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  chat.rankText(rank),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.green,
+                  ),
+                ),
+                if (inArea || chat.onlyEligible)
+                  Text('서울 전체 ${region.overallRank}위', style: smallMuted),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Semantics(
+              header: true,
+              child: KoText(
+                region.name,
                 style: const TextStyle(
+                  fontSize: 21,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.green,
+                  color: AppColors.ink,
                 ),
               ),
-              if (inArea || chat.onlyEligible)
-                Text('서울 전체 ${region.overallRank}위', style: smallMuted),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Semantics(
-            header: true,
-            child: KoText(
-              region.name,
-              style: const TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
             ),
-          ),
-          Text('서울 ${region.district}', style: smallMuted),
-          if (chat.previousRanks case final before?)
-            KoText(_rankChange(before), style: _strongSmall),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '${region.totalScore!.round()}',
-                style: const TextStyle(
-                  fontSize: 36,
-                  height: 1.2,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.deepGreen,
+            Text('서울 ${region.district}', style: smallMuted),
+            if (chat.previousRanks case final before?)
+              KoText(_rankChange(before), style: _strongSmall),
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  '${region.totalScore!.round()}',
+                  style: const TextStyle(
+                    fontSize: 36,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.deepGreen,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Text('종합 점수', style: smallMuted),
+              ],
+            ),
+            if (detail != null) ..._details(context, detail),
+            if (alignActionsBottom) const Spacer(),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonal(
+                onPressed: () => _openDetail(context),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                ),
+                child: Text(
+                  detail == null ? '회원가입하고 상세 보기' : '마이페이지에서 상세 보기',
+                  textAlign: TextAlign.center,
                 ),
               ),
-              const SizedBox(width: 6),
-              const Text('종합 점수', style: smallMuted),
-            ],
-          ),
-          if (detail != null) ..._details(context, detail),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.tonal(
-              onPressed: () => _openDetail(context),
-              child: Text(detail == null ? '회원가입하고 상세 보기' : '마이페이지에서 상세 보기'),
             ),
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            width: double.infinity,
-            child: TextButton(
-              onPressed: () =>
-                  context.go(AppRoutes.assistantPolicy(region.itemId)),
-              child: const KoText('도우미 챗봇에서 정책 알아보기'),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () =>
+                    context.go(AppRoutes.assistantPolicy(region.itemId)),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColors.paper,
+                  minimumSize: const Size.fromHeight(44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Pretendard',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                child: const KoText(
+                  '도우미 챗봇에서 정책 알아보기',
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

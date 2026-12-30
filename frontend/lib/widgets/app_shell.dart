@@ -15,7 +15,7 @@ class _Menu {
   final IconData icon;
 }
 
-const _menus = [
+const _bottomMenus = [
   _Menu(AppRoutes.home, '홈', Icons.home_outlined),
   _Menu(AppRoutes.recommend, '추천 챗봇', Icons.chat_bubble_outline),
   _Menu(AppRoutes.assistant, '도우미 챗봇', Icons.description_outlined),
@@ -55,10 +55,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 랜딩에서는 두 챗봇 버튼이 잘 보이도록 위쪽 메뉴를 숨긴다(목업 v7).
-    final showMenu = !isMobile && location != AppRoutes.home;
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < Breakpoints.compactHeader;
+    final onMypage = location.startsWith(AppRoutes.mypage);
     return Material(
       color: AppColors.paper,
       child: SizedBox(
@@ -71,7 +70,7 @@ class _Header extends StatelessWidget {
             children: [
               InkWell(
                 onTap: () => context.go(AppRoutes.home),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(4),
                 child: Semantics(
                   label: '본가탈출 홈',
                   button: true,
@@ -79,32 +78,28 @@ class _Header extends StatelessWidget {
                   child: BrandLogo(compact: isMobile || compact),
                 ),
               ),
-              Expanded(
-                child: showMenu
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (final menu in _menus.take(3))
-                            _HeaderMenu(
-                              menu: menu,
-                              selected: menu.path == location,
-                              compact: compact,
-                            ),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              ),
+              const Spacer(),
               if (!isMobile)
-                TextButton.icon(
-                  onPressed: () => context.go(AppRoutes.mypage),
-                  icon: const Icon(Icons.person_outline, size: 21),
-                  label: const Text('마이페이지'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.ink,
-                    textStyle: TextStyle(
-                      fontFamily: 'Pretendard',
-                      fontSize: compact ? 14 : 16,
-                      fontWeight: FontWeight.w700,
+                Semantics(
+                  selected: onMypage,
+                  child: TextButton.icon(
+                    onPressed: () => context.go(AppRoutes.mypage),
+                    icon: const Icon(Icons.person_outline, size: 21),
+                    label: const Text('마이페이지'),
+                    style: TextButton.styleFrom(
+                      backgroundColor: onMypage ? AppColors.soft : null,
+                      foregroundColor: onMypage
+                          ? AppColors.deepGreen
+                          : AppColors.ink,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      textStyle: TextStyle(
+                        fontFamily: 'Pretendard',
+                        fontSize: compact ? 14 : 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -134,9 +129,8 @@ class _AccountButton extends StatelessWidget {
             ? context.go(AppRoutes.mypage)
             : ensureMember(context),
         style: OutlinedButton.styleFrom(
-          shape: const StadiumBorder(),
           padding: EdgeInsets.symmetric(horizontal: isMobile ? 13 : 19),
-          side: const BorderSide(color: AppColors.green),
+          side: const BorderSide(color: AppColors.buttonBorder),
           foregroundColor: AppColors.deepGreen,
           textStyle: TextStyle(
             fontFamily: 'Pretendard',
@@ -148,47 +142,6 @@ class _AccountButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _HeaderMenu extends StatelessWidget {
-  const _HeaderMenu({
-    required this.menu,
-    required this.selected,
-    required this.compact,
-  });
-  final _Menu menu;
-  final bool selected;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    button: true,
-    child: InkWell(
-      onTap: () => context.go(menu.path),
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: compact ? 9 : 26),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border(
-            top: const BorderSide(color: Colors.transparent, width: 3),
-            bottom: BorderSide(
-              color: selected ? AppColors.green : Colors.transparent,
-              width: 3,
-            ),
-          ),
-        ),
-        child: Text(
-          menu.label,
-          style: TextStyle(
-            fontSize: compact ? 15 : 18,
-            fontWeight: FontWeight.w700,
-            color: selected ? AppColors.deepGreen : AppColors.ink,
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _BottomMenu extends StatelessWidget {
@@ -206,7 +159,7 @@ class _BottomMenu extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Row(
           children: [
-            for (final menu in _menus)
+            for (final menu in _bottomMenus)
               Expanded(
                 child: Semantics(
                   selected: menu.path == location,

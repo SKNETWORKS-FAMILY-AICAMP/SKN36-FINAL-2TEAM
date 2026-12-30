@@ -70,10 +70,18 @@ class SpeechBubble extends StatelessWidget {
                     color: AppColors.deepGreen,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Semantics(
-                  liveRegion: isLatest,
-                  child: KoText(text, style: textStyle),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.only(left: 12),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      left: BorderSide(color: AppColors.green, width: 3),
+                    ),
+                  ),
+                  child: Semantics(
+                    liveRegion: isLatest,
+                    child: KoText(text, style: textStyle),
+                  ),
                 ),
                 if (action case final action?)
                   Padding(

@@ -2,6 +2,25 @@ import 'dart:math' as math;
 
 import 'conditions.dart';
 
+/// 1·2·3순위에 차례대로 주는 비중(2026-12-30 결정). 바뀔 때 여기 한 곳만 고친다.
+const _firstRank = 50, _secondRank = 30, _thirdRank = 20;
+const priorityRankWeights = [_firstRank, _secondRank, _thirdRank];
+
+/// 화면 문구에 넣는 '50 · 30 · 20' 모양.
+final priorityRankWeightsText = priorityRankWeights.join(' · ');
+
+/// 아직 순서를 정하기 전에 보여 주는 기본 순서.
+const defaultPriorityOrder = [
+  ScoreKind.housing,
+  ScoreKind.commute,
+  ScoreKind.infrastructure,
+];
+
+/// 우선순위를 '1 통근 · 2 주거비 · 3 생활' 모양으로 적는다.
+String describePriorities(List<ScoreKind> order) =>
+    [for (final (index, kind) in order.indexed) '${index + 1} ${kind.label}']
+        .join(' · ');
+
 /// 추천 비중. 화면에서는 0~100, 계산할 때는 합계로 나눈 비율을 쓴다.
 class Weights {
   const Weights({
@@ -10,8 +29,30 @@ class Weights {
     required this.infrastructure,
   });
 
-  /// 1차 기본값(결정 1번): 주거비 45 · 통근 35 · 생활 20
-  static const standard = Weights(housing: 45, commute: 35, infrastructure: 20);
+  /// 1·2·3순위 순서대로 [priorityRankWeights]를 넣은 비중.
+  factory Weights.fromPriorities(List<ScoreKind> order) {
+    final full = [
+      ...order,
+      for (final kind in defaultPriorityOrder)
+        if (!order.contains(kind)) kind,
+    ];
+    final byKind = {
+      for (final (index, kind) in full.take(3).indexed)
+        kind: priorityRankWeights[index],
+    };
+    return Weights(
+      housing: byKind[ScoreKind.housing]!,
+      commute: byKind[ScoreKind.commute]!,
+      infrastructure: byKind[ScoreKind.infrastructure]!,
+    );
+  }
+
+  /// 순서를 정하기 전의 기본값. [defaultPriorityOrder] 순서대로 넣은 것과 같다.
+  static const standard = Weights(
+    housing: _firstRank,
+    commute: _secondRank,
+    infrastructure: _thirdRank,
+  );
 
   final int housing;
   final int commute;
@@ -67,13 +108,6 @@ enum ScoreKind {
 
   const ScoreKind(this.label);
   final String label;
-}
-
-/// 가장 중요한 것을 듣고 맞춘 비중. [label]은 높인 항목이고, 고르지 않았으면 null이다.
-class WeightSuggestion {
-  const WeightSuggestion(this.weights, [this.label]);
-  final Weights weights;
-  final String? label;
 }
 
 /// 동 안의 출발 지점(대표점) 한 곳.

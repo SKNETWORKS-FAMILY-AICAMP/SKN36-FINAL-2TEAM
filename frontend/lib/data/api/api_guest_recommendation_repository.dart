@@ -1,4 +1,5 @@
 import '../models/conditions.dart';
+import '../models/life_type.dart';
 import '../models/recommendation.dart';
 import '../repositories.dart';
 import 'api_client.dart';
@@ -180,24 +181,19 @@ Future<Map<String, dynamic>> guestRecommendationBody(
       'commute_weight': weights.ratio(ScoreKind.commute),
       'facility_weight': facilityWeight,
       if (facilityWeight > 0)
-        'facility_weights': _facilityWeights(request.lifeLevels),
+        'facility_weights': _facilityWeights(request.facilityWeights),
     },
   };
 }
 
-Map<String, double> _facilityWeights(Map<String, LifeLevel> levels) {
-  final weights = <String, double>{};
-  for (final MapEntry(key: group, value: names) in facilityGroups.entries) {
-    final codes = [for (final name in names) ?_facilityCodes[name]];
-    if (codes.isEmpty) continue;
-    final value = switch (levels[group] ?? LifeLevel.normal) {
-      LifeLevel.off => 0.0,
-      LifeLevel.normal => 1 / 6,
-      LifeLevel.high => 1 / codes.length,
-    };
-    for (final code in codes) {
-      weights[code] = value;
-    }
-  }
-  return weights;
+/// [RecommendRequest.facilityWeights]의 시설 이름만 서버 코드로 바꾼다.
+/// 비중 계산은 [LifeType.facilityWeights] 한 곳에서만 한다.
+Map<String, double> _facilityWeights(Map<String, double> facilityWeights) {
+  final source = facilityWeights.isEmpty
+      ? LifeType.balanced.facilityWeights
+      : facilityWeights;
+  return {
+    for (final MapEntry(key: name, value: weight) in source.entries)
+      ?_facilityCodes[name]: weight,
+  };
 }

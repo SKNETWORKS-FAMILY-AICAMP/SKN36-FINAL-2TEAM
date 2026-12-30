@@ -23,10 +23,9 @@ class FacilitySection extends StatelessWidget {
     final detail = region.detail!;
     final answers = target.answers;
     final wanted = answers.facilities;
+    final lifeType = answers.lifeType;
     final life = detail.scores[ScoreKind.infrastructure];
-    final isTuned = facilityGroups.keys.any(
-      (group) => answers.lifeLevelOf(group) != LifeLevel.normal,
-    );
+    final emphasized = answers.emphasizedGroups;
     final scores = detail.groupScores;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -36,9 +35,11 @@ class FacilitySection extends StatelessWidget {
         const CardTitle('이 동네에서 어떤 생활을 할 수 있을까요?'),
         const SizedBox(height: 8),
         KoText(
-          wanted.isEmpty
+          lifeType != null
+              ? '적용한 생활유형: ${lifeType.label}${wanted.isEmpty ? '' : ' · 말한 시설: ${wanted.join(' · ')}'}'
+              : wanted.isEmpty
               ? '꼭 필요한 시설은 정하지 않았어요.'
-              : '중요하게 본 시설: ${wanted.join(' · ')}',
+              : '말한 시설: ${wanted.join(' · ')}',
           style: const TextStyle(fontSize: 14.5),
         ),
         const SizedBox(height: 12),
@@ -56,7 +57,9 @@ class FacilitySection extends StatelessWidget {
                   children: [
                     const Text('생활 종합 점수', style: TextStyle(fontSize: 14)),
                     KoText(
-                      '주거비·통근·생활 중 ‘생활’의 세부 내용이에요.${isTuned ? ' 내가 고른 중요도를 반영했어요.' : ''}',
+                      lifeType != null
+                          ? '주거비·통근·생활 중 ‘생활’의 세부 내용이에요. ${lifeType.label} 가중치로 계산했어요.'
+                          : '주거비·통근·생활 중 ‘생활’의 세부 내용이에요.',
                       style: smallMuted,
                     ),
                   ],
@@ -97,7 +100,7 @@ class FacilitySection extends StatelessWidget {
                     child: _GroupRow(
                       group: group,
                       score: score,
-                      level: answers.lifeLevelOf(group),
+                      isEmphasized: emphasized.contains(group),
                       facilities: detail.facilities
                           .where((f) => facilityGroups[group]!.contains(f.name))
                           .toList(),
@@ -111,13 +114,13 @@ class FacilitySection extends StatelessWidget {
           title: '분류별 점수와 생활 종합은 어떻게 다른가요?',
           children: [
             KoText(
-              isTuned
-                  ? '일곱 막대는 생활의 세부 점수예요. ‘중요하게 봄’은 보통의 두 배로 더하고 ‘빼고 봄’은 넣지 않아서 생활 종합이 나와요.'
-                  : '일곱 막대는 생활의 세부 점수예요. 생활 종합은 자료가 있는 시설을 모두 같은 비중으로 평균한 값이라, 일곱 막대의 평균과는 조금 달라요.',
+              lifeType != null
+                  ? '일곱 막대는 생활의 세부 점수예요. ${lifeType.label} 유형의 분류별 가중치(30% 이상 분류는 ‘중요하게 봄’ 표시)로 평균해 생활 종합이 나와요.'
+                  : '일곱 막대는 생활의 세부 점수예요. 자료가 있는 시설을 유형별 가중치로 평균한 값이라 단순 평균과는 조금 달라요.',
               style: smallMuted,
             ),
             KoText(
-              '자료가 없는 시설은 0점으로 계산하지 않고 뺐어요. ${detail.isFictional ? '실제 거리·시설 자료로 계산한 결과는 아니에요.' : '가장 가까운 시설까지 걷는 거리로 계산했어요.'}',
+              '자료가 없는 시설은 0점으로 계산하지 않고 같은 분류의 다른 시설에 비중을 나눠 계산했어요. ${detail.isFictional ? '실제 거리·시설 자료로 계산한 결과는 아니에요.' : '가장 가까운 시설까지 걷는 거리로 계산했어요.'}',
               style: smallMuted,
             ),
           ],
@@ -153,12 +156,14 @@ class _GroupRow extends StatelessWidget {
   const _GroupRow({
     required this.group,
     required this.score,
-    required this.level,
+    required this.isEmphasized,
     required this.facilities,
   });
   final String group;
   final double? score;
-  final LifeLevel level;
+
+  /// 선택한 생활유형에서 비중이 30% 이상인 분류인지.
+  final bool isEmphasized;
   final List<FacilityInfo> facilities;
 
   @override
@@ -183,7 +188,7 @@ class _GroupRow extends StatelessWidget {
                     color: AppColors.ink,
                   ),
                 ),
-                if (level != LifeLevel.normal)
+                if (isEmphasized)
                   Container(
                     margin: const EdgeInsets.only(left: 8),
                     padding: const EdgeInsets.symmetric(
@@ -192,11 +197,11 @@ class _GroupRow extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.soft,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Text(
-                      level == LifeLevel.high ? '중요하게 봄' : '빼고 봄',
-                      style: const TextStyle(
+                    child: const Text(
+                      '중요하게 봄',
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.deepGreen,
                       ),

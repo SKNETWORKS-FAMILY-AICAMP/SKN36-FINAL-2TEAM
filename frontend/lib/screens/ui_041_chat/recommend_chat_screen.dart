@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/ko_text.dart';
 import 'chat_composer.dart';
 import 'chat_log.dart';
@@ -69,13 +70,13 @@ class _RecommendChatScreenState extends State<RecommendChatScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isWide) ...[
-          SizedBox(width: 300, child: _GuideRail(chat: chat)),
+          SizedBox(width: 252, child: _GuideRail(chat: chat)),
           const VerticalDivider(width: 1),
         ],
         Expanded(child: conversation),
         const VerticalDivider(width: 1),
         SizedBox(
-          width: isWide ? 390 : 320,
+          width: isWide ? 360 : 300,
           child: Material(
             color: AppColors.side,
             child: SidePanel(chat: chat),
@@ -107,61 +108,63 @@ class _GuideRail extends StatelessWidget {
       ),
     ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(38, 34, 32, 16),
+      padding: const EdgeInsets.fromLTRB(26, 32, 22, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: const Text(
-                      '추천 챗봇',
-                      style: TextStyle(
-                        fontSize: 38,
-                        height: 1.25,
-                        letterSpacing: -1.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const RailTitleWithRays('추천 챗봇'),
+                          const SizedBox(height: 8),
+                          const KoText(
+                            '내게 맞는 서울 동네 찾기',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          const Divider(),
+                          const SizedBox(height: 16),
+                          const KoText(
+                            '여기서는 동네 추천을 도와드려요',
+                            style: TextStyle(
+                              fontSize: 18.5,
+                              height: 1.48,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.deepGreen,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          KoText(
+                            _storageNotice(chat),
+                            style: const TextStyle(fontSize: 14, height: 1.62),
+                          ),
+                          const SizedBox(height: 20),
+                          _Progress(chat: chat),
+                          const SizedBox(height: 16),
+                        ],
                       ),
-                    ),
+                      Center(
+                        child: Image.asset(
+                          'assets/images/danji_map.webp',
+                          height: 220,
+                          semanticLabel: '지도를 들고 동네를 찾아 주는 단지',
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  const KoText(
-                    '내게 맞는 서울 동네 찾기',
-                    style: TextStyle(fontSize: 17, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 22),
-                  const Divider(),
-                  const SizedBox(height: 18),
-                  const KoText(
-                    '여기서는 동네 추천을 도와드려요',
-                    style: TextStyle(
-                      fontSize: 20,
-                      height: 1.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.deepGreen,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  KoText(
-                    _storageNotice(chat),
-                    style: const TextStyle(fontSize: 14.5, height: 1.65),
-                  ),
-                  const SizedBox(height: 22),
-                  _Progress(chat: chat),
-                  const SizedBox(height: 26),
-                  Center(
-                    child: Image.asset(
-                      'assets/images/danji_map.webp',
-                      height: 205,
-                      semanticLabel: '지도를 들고 동네를 찾아 주는 단지',
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -250,6 +253,21 @@ class _ChatTopBar extends StatelessWidget {
                       ),
                     ),
                     child: const Text('내 조건 보기'),
+                  )
+                else
+                  OutlinedButton.icon(
+                    onPressed: () => context.go(AppRoutes.assistant),
+                    icon: const Icon(Icons.chevron_right, size: 18),
+                    iconAlignment: IconAlignment.end,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Pretendard',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    label: const Text('도우미 챗봇'),
                   ),
               ],
             ),

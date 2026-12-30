@@ -8,30 +8,23 @@ import 'package:escapehome/data/fake/fake_auth_repository.dart';
 import 'package:escapehome/data/fake/fake_place_repository.dart';
 import 'package:escapehome/data/fake/fake_recommendation_repository.dart';
 import 'package:escapehome/data/models/conditions.dart';
+import 'package:escapehome/data/models/life_type.dart';
 import 'package:escapehome/data/models/recommendation.dart';
 import 'package:escapehome/data/repositories.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-const _request = RecommendRequest(
+final _request = RecommendRequest(
   destination: '강남역',
   commuteLimitMinutes: 40,
   depositMaxWon: 10000000,
   rentMaxWon: 600000,
-  housingTypes: ['오피스텔', '빌라'],
-  size: SizeRange(min: 20),
-  facilities: ['쇼핑', '병원'],
-  preferredDistricts: ['관악구'],
-  lifeLevels: {
-    '교육·자기계발': LifeLevel.normal,
-    '의료·건강': LifeLevel.high,
-    '생활편의': LifeLevel.high,
-    '여가·문화': LifeLevel.normal,
-    '음식점·카페': LifeLevel.normal,
-    '반려동물': LifeLevel.off,
-    '차량': LifeLevel.normal,
-  },
+  housingTypes: const ['오피스텔', '빌라'],
+  size: const SizeRange(min: 20),
+  facilities: const ['쇼핑', '병원'],
+  preferredDistricts: const ['관악구'],
+  facilityWeights: LifeType.health.facilityWeights,
 );
 
 const _weights = Weights(housing: 25, commute: 55, infrastructure: 20);
@@ -123,11 +116,16 @@ void main() {
     expect(weights['facility_weight'], 0.2);
     final facilities = weights['facility_weights'] as Map<String, dynamic>;
     expect(facilities.containsKey('shopping'), isFalse);
-    expect(facilities['study_cafe'], closeTo(1 / 6, 1e-9));
-    expect(facilities['hospital'], closeTo(1 / 3, 1e-9));
-    expect(facilities['entertainment'], closeTo(1 / 6, 1e-9));
-    expect(facilities['animal_hospital'], 0);
-    expect(facilities['gas_station'], closeTo(1 / 6, 1e-9));
+    expect(facilities['study_cafe'], closeTo(0.10 / 3, 1e-9));
+    expect(facilities['hospital'], closeTo(0.40 / 3, 1e-9));
+    expect(facilities['entertainment'], closeTo(0.10, 1e-9));
+    expect(facilities['animal_hospital'], closeTo(0.05, 1e-9));
+    expect(facilities['gas_station'], closeTo(0.05, 1e-9));
+    final sum = facilities.values.cast<num>().fold<double>(
+      0,
+      (acc, v) => acc + v.toDouble(),
+    );
+    expect(sum, closeTo(1.0, 1e-9));
   });
 
   test('집 종류를 비우면 네 가지를 모두 보낸다', () async {

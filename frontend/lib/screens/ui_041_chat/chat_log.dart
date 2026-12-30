@@ -1,17 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../platform/landing_motion.dart';
 import '../../widgets/ko_text.dart';
 import '../../widgets/speech_bubble.dart';
-import 'chat_texts.dart';
 import 'life_type_card.dart';
 import 'manual_card.dart';
-import 'past_conditions.dart';
 import 'recommend_chat_controller.dart';
 import 'results_section.dart';
 import 'review_card.dart';
 
-/// 대화 말풍선과, 지금 차례에 맞는 카드(답변 버튼·직접 입력·확인 카드·결과).
+/// 대화 말풍선과, 지금 차례에 맞는 카드(생각하는 모습·직접 입력·확인 카드·결과).
 class ChatLog extends StatefulWidget {
   const ChatLog({super.key, required this.chat, required this.onAction});
 
@@ -32,13 +31,18 @@ class _ChatLogState extends State<ChatLog> {
   final _submitKey = GlobalKey();
   bool _showsReviewBar = false;
   late int _messageCount;
-  late (bool, bool, RecommendPhase) _card;
+  late (bool, bool, bool, bool, RecommendPhase) _card;
 
   RecommendChatController get chat => widget.chat;
 
   /// 말풍선 아래의 카드가 다른 것으로 바뀌었는지 견줄 값.
-  (bool, bool, RecommendPhase) _cardState() =>
-      (chat.manual, chat.isReviewing, chat.phase);
+  (bool, bool, bool, bool, RecommendPhase) _cardState() => (
+    chat.manual,
+    chat.isReviewing,
+    chat.isChoosingLifeType,
+    chat.isAskingExtraLife,
+    chat.phase,
+  );
 
   @override
   void initState() {
@@ -66,7 +70,7 @@ class _ChatLogState extends State<ChatLog> {
     _card = card;
     setState(() {});
     _afterFrame(() {
-      // 비중 조절처럼 대화가 늘지 않은 변화에는 화면을 움직이지 않는다.
+      // 순서 조절처럼 대화가 늘지 않은 변화에는 화면을 움직이지 않는다.
       if (talked) {
         _showLastTalk();
       } else if (cardChanged) {
@@ -146,24 +150,15 @@ class _ChatLogState extends State<ChatLog> {
                         : null,
                     message: message,
                     isLatest: index == last,
+                    isMobile: isMobile,
                     onAction: widget.onAction,
                   ),
                 if (chat.busy)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 54, bottom: 16),
-                    child: Text(
-                      '답을 준비하고 있어요…',
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                  )
-                else ...[
-                  if (chat.questionsDone)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 22),
-                      child: LifeTypeCard(chat: chat),
-                    ),
-                  KeyedSubtree(key: _cardKey, child: _currentCard(isMobile)),
-                ],
+                  chat.isBigThinking
+                      ? _BigThinkingView(label: chat.thinkingLabel)
+                      : _SmallThinkingBubble(label: chat.thinkingLabel)
+                else
+                  KeyedSubtree(key: _cardKey, child: _currentCard()),
               ],
             ),
           ),
@@ -177,16 +172,16 @@ class _ChatLogState extends State<ChatLog> {
     );
   }
 
-  Widget _currentCard(bool isMobile) {
+  Widget _currentCard() {
     if (chat.messages.isEmpty) return const SizedBox.shrink();
     if (chat.manual) {
       return ManualCard(key: ValueKey('manual-${chat.step}'), chat: chat);
     }
-    if (!chat.questionsDone) {
-      return Padding(
-        padding: EdgeInsets.only(left: isMobile ? 40 : 60),
-        child: _AnswerButtons(chat: chat),
-      );
+    if (!chat.questionsDone || chat.isAskingExtraLife) {
+      return const SizedBox.shrink();
+    }
+    if (chat.isChoosingLifeType) {
+      return LifeTypeCard(chat: chat);
     }
     return chat.isReviewing
         ? ReviewCard(key: _reviewKey, chat: chat, submitKey: _submitKey)
@@ -194,48 +189,83 @@ class _ChatLogState extends State<ChatLog> {
   }
 }
 
-class _AnswerButtons extends StatelessWidget {
-  const _AnswerButtons({required this.chat});
-  final RecommendChatController chat;
+/// 처음 긴 이야기를 읽거나 큰 분석을 기다릴 때 가운데에 보여 주는 단지.
+class _BigThinkingView extends StatelessWidget {
+  const _BigThinkingView({required this.label});
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final skip = skipLabel(chat.question!);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final example in chat.examples)
-          OutlinedButton(
-            onPressed: () => chat.send(example),
-            child: KoText(example),
-          ),
-        if (chat.isAskingAgain)
-          OutlinedButton(
-            onPressed: chat.keepAnswer,
-            child: const Text('그대로 둘게요'),
-          )
-        else if (skip != null)
-          OutlinedButton(onPressed: chat.skipQuestion, child: Text(skip)),
-        OutlinedButton(
-          onPressed: chat.openManual,
-          child: const Text('직접 입력하기'),
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 28),
+      child: Semantics(
+        liveRegion: true,
+        child: Column(
+          children: [
+            Floating(
+              isRunning: !still,
+              height: 6,
+              child: Image.asset(
+                'assets/images/danji_map.webp',
+                height: 120,
+                excludeFromSemantics: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            KoText(
+              label,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.deepGreen,
+              ),
+            ),
+          ],
         ),
-        if (chat.step == 0 &&
-            !chat.isAskingAgain &&
-            chat.pastChoices.isNotEmpty)
-          OutlinedButton(
-            onPressed: () => showPastConditions(context, chat),
-            child: const Text('지난 조건 불러오기'),
-          ),
-        if (chat.step > 0)
-          OutlinedButton(
-            onPressed: chat.goToPreviousQuestion,
-            child: const Text('이전 질문'),
-          ),
-      ],
+      ),
     );
   }
+}
+
+/// 짧은 질문과 답이 오갈 때 말풍선 자리에서 작게 보여 주는 생각하는 모습.
+class _SmallThinkingBubble extends StatelessWidget {
+  const _SmallThinkingBubble({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Semantics(
+      liveRegion: true,
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 19,
+            backgroundColor: AppColors.soft,
+            backgroundImage: AssetImage('assets/images/avatar_danji.webp'),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.paper,
+              border: Border.all(color: AppColors.line),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: KoText(
+              label,
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.muted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _ReviewBar extends StatelessWidget {
@@ -281,28 +311,47 @@ class _Bubble extends StatelessWidget {
     super.key,
     required this.message,
     required this.isLatest,
+    required this.isMobile,
     required this.onAction,
   });
   final ChatMessage message;
   final bool isLatest;
+  final bool isMobile;
   final ValueChanged<MessageAction> onAction;
 
   @override
-  Widget build(BuildContext context) => SpeechBubble(
-    text: message.text,
-    fromUser: message.fromUser,
-    speaker: '추천 챗봇',
-    avatar: 'assets/images/avatar_danji.webp',
-    isLatest: isLatest,
-    action: switch (message.action) {
-      null => null,
-      final action => OutlinedButton(
-        onPressed: () => onAction(action),
-        child: Text(switch (action) {
-          MessageAction.goAssistant => '도우미 챗봇으로 옮기기',
-          MessageAction.openPastList => '지난 조건 고르기',
-        }),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SpeechBubble(
+        text: message.text,
+        fromUser: message.fromUser,
+        speaker: '추천 챗봇',
+        avatar: 'assets/images/avatar_danji.webp',
+        isLatest: isLatest,
+        action: switch (message.action) {
+          null => null,
+          final action => OutlinedButton(
+            onPressed: () => onAction(action),
+            child: Text(switch (action) {
+              MessageAction.goAssistant => '도우미 챗봇으로 옮기기',
+              MessageAction.openPastList => '지난 조건 고르기',
+            }),
+          ),
+        },
       ),
-    },
+      if (isMobile && message.notedLine != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(48, 0, 8, 12),
+          child: KoText(
+            message.notedLine!,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.deepGreen,
+            ),
+          ),
+        ),
+    ],
   );
 }

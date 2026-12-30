@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/life_type_look.dart';
@@ -5,201 +7,656 @@ import '../../app/theme.dart';
 import '../../data/models/conditions.dart';
 import '../../data/models/life_type.dart';
 import '../../widgets/app_dialog.dart';
-import '../../widgets/ko_text.dart';
 import '../../widgets/card_frame.dart';
-import 'life_type_card.dart';
+import '../../widgets/input_fields.dart';
+import '../../widgets/ko_text.dart';
 import '../../widgets/private_input.dart';
+import 'life_type_card.dart';
 import 'recommend_chat_controller.dart';
 
-/// 생활유형의 이유를 보고, 다른 유형을 살펴보고 고르는 창.
+/// 목업 v8.40에 맞춘 생활유형 창(번호 1~9).
+/// 웹은 폭 최대 920 · 높이 min(650, 화면 높이의 90%), 휴대폰은 양옆 10 · 화면 높이의 89%.
 Future<void> showLifeTypeDialog(
   BuildContext context,
-  RecommendChatController chat,
-) => showAppDialog<void>(
-  context,
-  title: '나의 생활유형',
-  maxWidth: 760,
-  children: [_LifeTypePages(chat: chat)],
+  RecommendChatController chat, {
+  bool initialShowAll = false,
+}) => showDialog<void>(
+  context: context,
+  barrierColor: AppColors.dialogBarrier,
+  builder: (context) =>
+      _LifeTypeDialog(chat: chat, initialShowAll: initialShowAll),
 );
 
-class _LifeTypePages extends StatefulWidget {
-  const _LifeTypePages({required this.chat});
+class _LifeTypeDialog extends StatefulWidget {
+  const _LifeTypeDialog({required this.chat, required this.initialShowAll});
   final RecommendChatController chat;
+  final bool initialShowAll;
 
   @override
-  State<_LifeTypePages> createState() => _LifeTypePagesState();
+  State<_LifeTypeDialog> createState() => _LifeTypeDialogState();
 }
 
-class _LifeTypePagesState extends State<_LifeTypePages> {
-  bool _showsAll = false;
-
-  /// 정하기 전에 살펴보는 유형.
+class _LifeTypeDialogState extends State<_LifeTypeDialog> {
+  late bool _showsAll =
+      widget.initialShowAll || widget.chat.shownLifeType == null;
   LifeType? _preview;
 
   RecommendChatController get chat => widget.chat;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: chat,
-    builder: (context, _) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('내 결과와 이유')),
-              ButtonSegment(value: true, label: Text('유형 10종')),
-            ],
-            selected: {_showsAll},
-            onSelectionChanged: (pages) => setState(() {
-              _showsAll = pages.single;
-              _preview = null;
-            }),
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (_showsAll) _gallery() else ..._result(context),
-      ],
-    ),
-  );
 
   void _look(LifeType type) => setState(() {
     _preview = type;
     _showsAll = false;
   });
 
-  List<Widget> _result(BuildContext context) {
-    final type = _preview ?? chat.shownLifeType;
-    final reading = chat.lifeReading;
-    if (type == null) {
-      return [
-        if (reading.isMixed) ...[
-          const CardTitle('지금은 한 유형으로 정하지 않았어요'),
-          const SizedBox(height: 6),
-          const KoText('말씀하신 여러 선호 중 어느 쪽이 더 가까운지 그림을 눌러 살펴보세요.'),
-          const SizedBox(height: 14),
-          _TypeTiles(
-            types: [for (final c in reading.candidates) c.type],
-            selected: null,
-            onTap: _look,
-          ),
-        ] else ...[
-          const LifeTypeBanner(
-            title: '아직 생활 선호를 더 알아보고 있어요',
-            subtitle: '',
-            message: '비어 있는 정보를 추측하거나, 기본 유형을 붙이지 않아요. 유형 없이 추천을 계속해도 괜찮아요.',
-            types: [],
-          ),
-          TextButton(
-            onPressed: () => setState(() => _showsAll = true),
-            child: const Text('유형 10종 둘러보기'),
-          ),
-        ],
-        const SizedBox(height: 18),
-        _NoteForm(chat: chat),
-      ];
-    }
-    final confirmed = type == chat.answers.lifeType;
-    final previewing = _preview != null && !confirmed;
-    final evidence = reading.evidenceOf(type);
-    return [
-      LifeTypeBanner(
-        title: type.label,
-        subtitle: type.subtitle,
-        message: type.motto,
-        types: [type],
-        status: confirmed ? '이 유형으로 확인했어요' : null,
-        confirmed: confirmed,
-      ),
-      const SizedBox(height: 18),
-      _Heading(previewing ? '이 유형을 살펴보고 있어요' : '왜 이렇게 읽었나요?'),
-      if (previewing)
-        const KoText('마음에 들면 ‘이 유형으로 결정’을 눌러 주세요. 누르기 전에는 지금 유형이 바뀌지 않아요.')
-      else if (evidence.isEmpty)
-        const KoText('현재 대화에는 이 유형을 제안할 근거가 없어요. 직접 선택한 선호로만 표시해요.')
-      else
-        LifeEvidenceList(evidence: evidence),
-      const SizedBox(height: 8),
-      KoText(type.description),
-      const SizedBox(height: 18),
-      const _Heading('함께 살펴볼 생활시설'),
-      KoText(
-        [
-          for (final name in type.facilities)
-            name == facilityWithoutData ? '$name(자료 준비 중)' : name,
-        ].join(' · '),
-      ),
-      if (type == LifeType.leisure)
-        const KoText(
-          '쇼핑은 자료 준비 중이에요. 없는 자료를 0점으로 계산하지 않아요.',
-          style: smallMuted,
-        ),
-      if (type == LifeType.vehicle)
-        const KoText(
-          '시설 목록에서는 주유소를 참고할 수 있어요. 실제 주차 가능 여부나 자동차 경로를 제공하는 기능은 아니에요.',
-          style: smallMuted,
-        ),
-      const SizedBox(height: 8),
-      KoText(lifeTypeEffect(chat.answers, type), style: smallMuted),
-      const SizedBox(height: 16),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          if (!confirmed)
-            FilledButton(
-              onPressed: () {
-                applyLifeType(context, chat, type, byHand: previewing);
-                Navigator.pop(context);
-              },
-              child: Text(previewing ? '이 유형으로 결정' : '이 유형이 맞아요'),
-            ),
-          OutlinedButton(
-            onPressed: () => setState(() => _showsAll = true),
-            child: const Text('다른 유형 고르기'),
-          ),
-          if (confirmed)
-            OutlinedButton(
-              onPressed: () {
-                applyLifeType(context, chat, null);
-                Navigator.pop(context);
-              },
-              child: const Text('유형 반영하지 않기'),
-            ),
-        ],
-      ),
-      const SizedBox(height: 18),
-      _NoteForm(chat: chat),
-    ];
-  }
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final isMobile = screen.width < Breakpoints.mobile;
+    final dialogHeight = isMobile
+        ? screen.height * 0.89
+        : math.min(650.0, screen.height * 0.90);
 
-  Widget _gallery() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const KoText('눌러서 살펴보세요. ‘이 유형으로 결정’을 누르기 전에는 지금 유형이 바뀌지 않아요.'),
-      for (final (title, isHanji) in const [
-        ('단지 다섯 · 먹고, 쉬고, 돌보는 일상', false),
-        ('한지 다섯 · 배우고, 움직이고, 즐기는 일상', true),
-      ]) ...[
-        const SizedBox(height: 18),
-        _Heading(title),
-        const SizedBox(height: 6),
-        _TypeTiles(
-          types: [
-            for (final type in LifeType.values)
-              if (type.isHanji == isHanji) type,
+    return Dialog(
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 10 : 18,
+        vertical: isMobile ? 14 : 20,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: 920,
+        height: dialogHeight,
+        child: ListenableBuilder(
+          listenable: chat,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Header(
+                showsAll: _showsAll,
+                isMobile: isMobile,
+                onSelectTab: (all) => setState(() {
+                  _showsAll = all;
+                  _preview = null;
+                }),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: _showsAll
+                    ? _GalleryBody(
+                        selected: chat.shownLifeType,
+                        isMobile: isMobile,
+                        onTap: _look,
+                      )
+                    : _SingleTypeBody(
+                        chat: chat,
+                        preview: _preview,
+                        isMobile: isMobile,
+                        onShowAll: () => setState(() => _showsAll = true),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.showsAll,
+    required this.isMobile,
+    required this.onSelectTab,
+  });
+
+  final bool showsAll;
+  final bool isMobile;
+  final ValueChanged<bool> onSelectTab;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(isMobile ? 16 : 24, 10, 10, 0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Wrap(
+            spacing: isMobile ? 12 : 20,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                header: true,
+                child: const Text(
+                  '나의 생활유형',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _UnderlineTab(
+                    label: '내 결과와 이유',
+                    selected: !showsAll,
+                    onTap: () => onSelectTab(false),
+                  ),
+                  const SizedBox(width: 14),
+                  _UnderlineTab(
+                    label: '유형 10종',
+                    selected: showsAll,
+                    onTap: () => onSelectTab(true),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
+        const DialogCloseButton(),
+      ],
+    ),
+  );
+}
+
+class _UnderlineTab extends StatelessWidget {
+  const _UnderlineTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppColors.green : Colors.transparent,
+              width: 3,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            color: selected ? AppColors.deepGreen : AppColors.muted,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 유형 10종: 웹은 5칸 × 2줄로 한 화면에 모두 보이고, 낮은 화면·큰 글자·휴대폰에서는 스크롤된다.
+class _GalleryBody extends StatelessWidget {
+  const _GalleryBody({
+    required this.selected,
+    required this.isMobile,
+    required this.onTap,
+  });
+
+  final LifeType? selected;
+  final bool isMobile;
+  final ValueChanged<LifeType> onTap;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final horizontal = isMobile ? 14.0 : 24.0;
+      final columns = isMobile ? 2 : 5;
+      const gap = 10.0;
+      final innerWidth = box.maxWidth - horizontal * 2;
+      final tileWidth = (innerWidth - gap * (columns - 1)) / columns;
+      final textScale = MediaQuery.textScalerOf(context).scale(1);
+      // 웹 기본 화면(650 높이)에서 2줄이 스크롤 없이 다 들어오도록 높이를 맞춘다.
+      final targetTileHeight = isMobile
+          ? 148.0
+          : math.max(
+              198.0 * textScale.clamp(1.0, 1.15),
+              (box.maxHeight - 108) / 2,
+            );
+
+      return SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const KoText(
+              '카드를 눌러 살펴보세요. ‘이 유형으로 결정’을 누르기 전에는 지금 유형이 바뀌지 않아요.',
+              style: smallMuted,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final type in lifeTypeGalleryOrder)
+                  SizedBox(
+                    width: tileWidth,
+                    height: targetTileHeight,
+                    child: _CroppedTypeCard(
+                      type: type,
+                      selected: type == selected,
+                      isMobile: isMobile,
+                      onTap: () => onTap(type),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const KoText('수입·직업·나이는 유형 근거로 쓰지 않아요.', style: smallMuted),
           ],
-          selected: chat.shownLifeType,
-          onTap: _look,
+        ),
+      );
+    },
+  );
+}
+
+/// 목업 v8.40의 --x, --y, --w 비율대로 캐릭터를 크게 잘라 채우고 언덕 배경과 왼쪽 아래 이름을 얹는 카드.
+class _CroppedTypeCard extends StatelessWidget {
+  const _CroppedTypeCard({
+    required this.type,
+    required this.selected,
+    required this.isMobile,
+    required this.onTap,
+  });
+
+  final LifeType type;
+  final bool selected;
+  final bool isMobile;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: type.tint,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: selected ? AppColors.green : AppColors.line,
+          width: selected ? 2 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, artBox) {
+                  final crop = type.faceCrop;
+                  final face = artBox.maxHeight * (isMobile ? 0.54 : 0.52);
+                  final imgSize = 960.0 / crop.w * face;
+                  final left = artBox.maxWidth * 0.5 - crop.x / crop.w * face;
+                  final top = artBox.maxHeight * 0.47 - crop.y / crop.w * face;
+                  return Stack(
+                    fit: StackFit.expand,
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: -4,
+                        child: Opacity(
+                          opacity: 0.55,
+                          child: Image.asset(
+                            'assets/images/life_hill.webp',
+                            fit: BoxFit.cover,
+                            excludeFromSemantics: true,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: left,
+                        top: top,
+                        width: imgSize,
+                        height: imgSize,
+                        child: Image.asset(
+                          type.image,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.paper.withValues(alpha: 0.86),
+                border: const Border(top: BorderSide(color: AppColors.line)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 7, 8, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    KoText(
+                      type.label,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        height: 1.25,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    KoText(
+                      type.subtitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                        color: type.inkColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// 유형 하나 보기: 넓은 배너 + 아래 2열(설명·근거 / 함께 살펴볼 시설) + 한 줄 덧붙이기 칸.
+class _SingleTypeBody extends StatelessWidget {
+  const _SingleTypeBody({
+    required this.chat,
+    required this.preview,
+    required this.isMobile,
+    required this.onShowAll,
+  });
+
+  final RecommendChatController chat;
+  final LifeType? preview;
+  final bool isMobile;
+  final VoidCallback onShowAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = preview ?? chat.shownLifeType;
+    final horizontal = isMobile ? 16.0 : 24.0;
+    if (type == null) {
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(horizontal),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const LifeTypeBanner(
+              title: '아직 생활유형을 정하지 않았어요',
+              subtitle: '',
+              message: '비어 있는 정보를 임의로 짐작하지 않아요. 10가지 유형 가운데 가까운 것을 골라 주세요.',
+              types: [],
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: onShowAll,
+                child: const Text('유형 10종 둘러보기'),
+              ),
+            ),
+            const SizedBox(height: 18),
+            _NoteForm(chat: chat),
+          ],
+        ),
+      );
+    }
+
+    final confirmed = type == chat.answers.lifeType;
+    final previewing = preview != null && !confirmed;
+    final reading = chat.lifeReading;
+    final evidence = reading.type == type
+        ? reading.evidence
+        : const <LifeEvidence>[];
+    final emphasized = type.emphasizedGroups;
+
+    final leftColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Heading(previewing ? '이 유형을 살펴보고 있어요' : '왜 이렇게 읽었나요?'),
+        const SizedBox(height: 6),
+        KoText(type.description),
+        if (previewing)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: KoText(
+              '마음에 들면 ‘이 유형으로 결정’을 눌러 주세요. 누르기 전에는 지금 유형이 바뀌지 않아요.',
+              style: smallMuted,
+            ),
+          )
+        else if (evidence.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: KoText(
+              '현재 대화에는 이 유형을 제안할 근거가 없어요. 직접 선택한 선호로만 표시해요.',
+              style: smallMuted,
+            ),
+          )
+        else
+          LifeEvidenceList(evidence: evidence),
+      ],
+    );
+
+    final rightColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _Heading('함께 살펴볼 생활시설'),
+        const SizedBox(height: 6),
+        KoText(
+          [
+            for (final name in type.facilities)
+              name == facilityWithoutData ? '$name(자료 준비 중)' : name,
+          ].join(' · '),
+        ),
+        if (emphasized.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: KoText(
+              '중점 분류(30% 이상): ${emphasized.join(', ')}',
+              style: smallMuted,
+            ),
+          ),
+        if (type == LifeType.leisure)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: KoText(
+              '쇼핑은 자료 준비 중이에요. 없는 자료를 0점으로 계산하지 않고 오락시설에 비중을 모아 계산해요.',
+              style: smallMuted,
+            ),
+          ),
+        if (type == LifeType.vehicle)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: KoText(
+              '시설 목록에서는 주유소를 참고할 수 있어요. 실제 주차 가능 여부나 자동차 경로를 제공하는 기능은 아니에요.',
+              style: smallMuted,
+            ),
+          ),
+      ],
+    );
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _WideSingleBanner(
+            type: type,
+            confirmed: confirmed,
+            isMobile: isMobile,
+            actions: [
+              if (!confirmed)
+                FilledButton(
+                  onPressed: () {
+                    applyLifeType(context, chat, type, byHand: previewing);
+                    Navigator.pop(context);
+                  },
+                  child: const Text('이 유형으로 결정'),
+                ),
+              OutlinedButton(
+                onPressed: onShowAll,
+                child: const Text('다른 유형 보기'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (isMobile) ...[
+            leftColumn,
+            const SizedBox(height: 16),
+            rightColumn,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 6, child: leftColumn),
+                const SizedBox(width: 24),
+                Expanded(flex: 5, child: rightColumn),
+              ],
+            ),
+          const SizedBox(height: 18),
+          const Divider(height: 1),
+          const SizedBox(height: 14),
+          _NoteForm(chat: chat),
+        ],
+      ),
+    );
+  }
+}
+
+class _WideSingleBanner extends StatelessWidget {
+  const _WideSingleBanner({
+    required this.type,
+    required this.confirmed,
+    required this.isMobile,
+    required this.actions,
+  });
+
+  final LifeType type;
+  final bool confirmed;
+  final bool isMobile;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: type.tint,
+      border: Border.all(color: AppColors.line),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -8,
+          child: Opacity(
+            opacity: 0.5,
+            child: Image.asset(
+              'assets/images/life_hill.webp',
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            isMobile ? 16 : 24,
+            16,
+            isMobile ? 16 : 20,
+            16,
+          ),
+          child: isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _copy(),
+                    const SizedBox(height: 10),
+                    Center(
+                      child: Image.asset(
+                        type.image,
+                        height: 150,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(flex: 6, child: _copy()),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 5,
+                      child: Image.asset(
+                        type.image,
+                        height: 185,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ],
-      const SizedBox(height: 14),
-      const KoText(
-        '수입·직업·나이를 유형 근거로 사용하지 않아요. 휴식형도 쉬고 싶은 생활 방식을 직접 말했을 때만 제안해요.',
-        style: smallMuted,
+    ),
+  );
+
+  Widget _copy() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (confirmed) ...[
+        const StatusTag('이 유형으로 확인했어요', waiting: false),
+        const SizedBox(height: 8),
+      ],
+      Text(
+        type.label,
+        style: const TextStyle(
+          fontSize: 24,
+          height: 1.25,
+          fontWeight: FontWeight.w800,
+          color: AppColors.ink,
+        ),
       ),
+      const SizedBox(height: 4),
+      Text(
+        type.subtitle,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: type.inkColor,
+        ),
+      ),
+      const SizedBox(height: 6),
+      KoText(type.motto, style: const TextStyle(fontSize: 14, height: 1.5)),
+      const SizedBox(height: 14),
+      Wrap(spacing: 8, runSpacing: 8, children: actions),
     ],
   );
 }
@@ -214,8 +671,8 @@ class _Heading extends StatelessWidget {
     child: KoText(
       text,
       style: const TextStyle(
-        fontSize: 16,
-        height: 1.6,
+        fontSize: 15.5,
+        height: 1.4,
         fontWeight: FontWeight.w800,
         color: AppColors.ink,
       ),
@@ -223,86 +680,7 @@ class _Heading extends StatelessWidget {
   );
 }
 
-class _TypeTiles extends StatelessWidget {
-  const _TypeTiles({
-    required this.types,
-    required this.selected,
-    required this.onTap,
-  });
-  final List<LifeType> types;
-  final LifeType? selected;
-  final ValueChanged<LifeType> onTap;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final columns = constraints.maxWidth < 420 ? 2 : 3;
-      final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
-      return Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final type in types)
-            SizedBox(
-              width: width,
-              child: Semantics(
-                button: true,
-                selected: type == selected,
-                child: Material(
-                  color: type.tint,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(
-                      color: type == selected
-                          ? AppColors.green
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onTap(type),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        children: [
-                          Image.asset(
-                            type.image,
-                            height: 92,
-                            excludeFromSemantics: true,
-                          ),
-                          const SizedBox(height: 8),
-                          KoText(
-                            type.label,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                          KoText(
-                            type.subtitle,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: type.inkColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      );
-    },
-  );
-}
-
-/// 대화에서 하지 못한 생활 이야기를 덧붙이는 칸.
+/// 대화에서 하지 못한 생활 이야기를 한 줄로 덧붙이고 '다시 살펴보기'를 누르는 칸(번호 9).
 class _NoteForm extends StatefulWidget {
   const _NoteForm({required this.chat});
   final RecommendChatController chat;
@@ -331,22 +709,45 @@ class _NoteFormState extends State<_NoteForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const _Heading('생활 선호를 더 알려 주세요'),
-      const SizedBox(height: 6),
-      TextField(
-        controller: _input,
-        maxLength: 200,
-        minLines: 1,
-        maxLines: 3,
-        decoration: InputDecoration(
-          hintText: '예: 집에서 쉬는 걸 좋아하고 강아지를 키워요',
-          errorText: _error,
-        ),
+  Widget build(BuildContext context) {
+    final isNarrow = MediaQuery.sizeOf(context).width < 460;
+    final field = TextField(
+      controller: _input,
+      maxLength: 200,
+      onSubmitted: (_) => _submit(),
+      decoration: InputDecoration(
+        hintText: '생활 선호를 덧붙여 보세요 (예: 퇴근 뒤 헬스장에 자주 가고 강아지를 키워요)',
+        counterText: '',
+        errorText: _error,
       ),
-      OutlinedButton(onPressed: _submit, child: const Text('다시 읽어 보기')),
-    ],
-  );
+    );
+    final button = OutlinedButton(
+      onPressed: _submit,
+      style: OutlinedButton.styleFrom(minimumSize: const Size(112, 48)),
+      child: const Text('다시 살펴보기'),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isNarrow) ...[
+          field,
+          const SizedBox(height: 8),
+          button,
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: field),
+              const SizedBox(width: 8),
+              button,
+            ],
+          ),
+        const SizedBox(height: 6),
+        const KoText(
+          '이름·전화번호·상세주소는 적지 마세요. 수입·직업·나이는 유형 근거로 사용하지 않아요.',
+          style: smallMuted,
+        ),
+      ],
+    );
+  }
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../api/api_envelope.dart';
 import '../api/recommendation_mapper.dart';
 import '../models/conditions.dart';
+import '../models/life_type.dart';
 import '../models/recommendation.dart';
 import '../repositories.dart';
 import 'fake_commute.dart';
@@ -123,7 +124,11 @@ class FakeRecommendationRepository implements RecommendationRepository {
           ? region.housing
           : 100 * fitting / contracts.length,
       if (average != null) 'commute': math.max(0, 100 - 50 * average / limit),
-      'infrastructure': _lifeScore(region, facilityScores, request.lifeLevels),
+      'infrastructure': _lifeScore(
+        region,
+        facilityScores,
+        request.facilityWeights,
+      ),
     };
     final ranks = average != null || weights['commute'] == 0;
     final contributions = {
@@ -318,25 +323,23 @@ class FakeRecommendationRepository implements RecommendationRepository {
     };
   }
 
-  /// 분류 점수를 단계별 비중으로 평균한다. 안 봐요 0, 보통은 자료가 있는 시설 수,
-  /// 중요해요는 어느 분류든 6이다.
+  /// 확인한 생활유형이 정해 준 시설별 비중(합계 1.0)으로 생활 점수를 평균한다.
+  /// 비회원 API도 똑같은 [request.facilityWeights]를 그대로 쓴다.
   double _lifeScore(
     FakeRegion region,
     Map<String, double?> scores,
-    Map<String, LifeLevel> levels,
+    Map<String, double> facilityWeights,
   ) {
+    final weights = facilityWeights.isEmpty
+        ? LifeType.balanced.facilityWeights
+        : facilityWeights;
     var total = 0.0;
     var sum = 0.0;
-    for (final MapEntry(key: group, value: names) in facilityGroups.entries) {
-      final known = [for (final name in names) ?scores[name]];
-      if (known.isEmpty) continue;
-      final weight = switch (levels[group] ?? LifeLevel.normal) {
-        LifeLevel.off => 0,
-        LifeLevel.normal => known.length,
-        LifeLevel.high => 6,
-      };
+    for (final MapEntry(key: name, value: weight) in weights.entries) {
+      final score = scores[name];
+      if (score == null || weight <= 0) continue;
       total += weight;
-      sum += weight * known.reduce((a, b) => a + b) / known.length;
+      sum += weight * score;
     }
     return total == 0 ? region.life : sum / total;
   }

@@ -56,17 +56,17 @@ AppRepositories fakeRepositories({
 
 /// 질문 11개의 답. 차례는 [ChatQuestion]과 같다.
 const talk = [
-  '250만 원 정도예요',
-  '80만 원 정도요',
-  '매달 50만 원이요',
-  '1,000만 원이요',
-  '원룸이나 오피스텔이요',
+  '실수령액 250만 원 정도예요',
+  '생활비 80만 원 정도요',
+  '매달 50만 원 저축해요',
+  '보증금 1,000만 원이요',
   '강남역이요',
   '40분까지요',
+  '원룸이나 오피스텔이요',
   '크기는 상관없어요',
   '60만 원이요',
+  '통근, 주거비, 생활 순서로 중요해요',
   '헬스장이랑 마트요',
-  '출퇴근이 편한 거요',
 ];
 
 /// 화면 없이 확인 카드까지 간다.
@@ -112,6 +112,7 @@ Future<void> pumpApp(
   AppRepositories? repositories,
   GuestSession? guest,
   bool? isStill,
+  Duration minThinking = Duration.zero,
 }) async {
   // 랜딩은 쉬지 않고 움직여서, 따로 말하지 않으면 '동작 줄이기'를 켜고 본다.
   tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -130,6 +131,7 @@ Future<void> pumpApp(
       guestSession: session,
       repositories: repositories ?? fakeRepositories(),
       initialLocation: location,
+      minThinking: minThinking,
     ),
   );
   // 움직이는 랜딩은 멈추지 않으므로 기다리는 것은 부른 쪽이 정한다.
@@ -158,6 +160,15 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+/// 확인 카드를 확인하고 제안된 생활유형까지 확인해 추천 결과 화면까지 간다.
+Future<void> confirmReviewAndLifeType(WidgetTester tester) async {
+  await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
+  final confirmType = find.text('이 유형으로 추천받기');
+  if (confirmType.evaluate().isNotEmpty) {
+    await tapVisible(tester, confirmType);
+  }
 }
 
 /// 추천 챗봇을 열고 질문에 모두 답해 확인 카드까지 간다.
