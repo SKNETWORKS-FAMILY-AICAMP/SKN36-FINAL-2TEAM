@@ -17,6 +17,7 @@ from .db.session import build_engine
 
 from .integrations.budget_model import BudgetLimitModelClient
 from .integrations.recommendation_model import RecommendationModelClient
+from .integrations.assistant_model import AssistantModelClient
 from .integrations.lifestyle_model import LifestyleModelClient
 
 from .integrations.kakao import KakaoClient
@@ -86,6 +87,20 @@ def create_app(
                         ),
                     )
                     if settings.recommendation_chat_mode == "MODEL"
+                    else None
+                )
+
+                # 도우미 챗봇 모델 Provider
+                app.state.assistant_model_provider = (
+                    AssistantModelClient(
+                        model_client,
+                        settings.assistant_model_endpoint,
+                        settings.model_service_token,
+                        timeout_seconds=(
+                            settings.model_timeout_seconds
+                        ),
+                    )
+                    if settings.assistant_model_endpoint
                     else None
                 )
 

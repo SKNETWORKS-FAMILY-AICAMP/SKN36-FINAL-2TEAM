@@ -71,6 +71,12 @@ def send_message(
         request.app.state.settings.jwt_secret,
         request.app.state.chat_message_limiter,
         provider=provider,
+        assistant_provider=getattr(
+            request.app.state,
+            "assistant_model_provider",
+            None,
+        ),
+        request_id=request.state.request_id,
         require_model=(
             request.app.state.settings.recommendation_chat_mode
             == "MODEL"

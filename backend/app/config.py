@@ -35,6 +35,11 @@ class Settings:
         repr=False,
     )
 
+    assistant_model_endpoint: str = field(
+        default="",
+        repr=False,
+    )
+
     budget_model_endpoint: str = field(
         default="",
         repr=False,
@@ -130,6 +135,11 @@ class Settings:
 
             recommendation_model_endpoint=environ.get(
                 "RECOMMENDATION_MODEL_ENDPOINT",
+                "",
+            ).strip(),
+
+            assistant_model_endpoint=environ.get(
+                "ASSISTANT_MODEL_ENDPOINT",
                 "",
             ).strip(),
 
