@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 from hmac import compare_digest, digest
-from uuid import UUID
-
+from uuid import UUID, uuid4
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
@@ -17,6 +16,15 @@ from .schemas import Chat, ChatContext, ChatCreate, ChatType, ContextPatch, Mess
 from pydantic import ValidationError
 from ...integrations.recommendation_model import (
     RecommendationModelProvider,
+)
+from ...integrations.assistant_model import (
+    AssistantModelProvider,
+)
+
+from .assistant_service import (
+    request_assistant_response,
+    resolve_safe_reply,
+    validate_snapshot,
 )
 from .budget_evidence import load_verified_budget
 from .dialogue_state import (
@@ -160,6 +168,8 @@ def send_message(
     limiter: LoginRateLimiter,
     *,
     provider: RecommendationModelProvider | None = None,
+    assistant_provider: AssistantModelProvider | None = None,
+    request_id: str | None = None,
     require_model: bool = False,
     commute_provider: CommuteProvider | None = None,
     market_min_samples: int | None = None,
@@ -169,14 +179,6 @@ def send_message(
         user_id,
         chat_id,
     )
-
-        # 도우미 질문이 추천 조건 추출 로직으로 전달되지 않도록 차단한다.
-    if chat.chat_type == "ASSISTANT":
-        raise ApiError(
-            503,
-            "MODEL_PROVIDER_UNAVAILABLE",
-            "도우미 모델 서버가 준비되지 않았습니다.",
-        )
 
     fingerprint = digest(
         secret.encode(),
@@ -200,6 +202,35 @@ def send_message(
             chat,
             body.context_version,
         )
+
+    # 도우미는 추천 모델의 설정 및 조건 추출 로직을 사용하지 않는다.
+    if chat.chat_type == "ASSISTANT":
+        if assistant_provider is None:
+            raise ApiError(
+                503,
+                "MODEL_PROVIDER_UNAVAILABLE",
+                "도우미 모델 서버가 준비되지 않았습니다.",
+            )
+
+        if not limiter.allow(str(user_id)):
+            raise ApiError(
+                429,
+                "RATE_LIMITED",
+                "대화 요청이 많습니다. 잠시 후 다시 시도해 주세요.",
+            )
+
+        return _send_assistant_message(
+            db,
+            user_id,
+            chat,
+            body,
+            fingerprint,
+            assistant_provider,
+            request_id=request_id or str(uuid4()),
+        )
+
+    # 지원하지 않는 기존 세션 유형의 추천 로직 진입을 차단한다.
+    validate_recommendation_context(chat.chat_type)
 
     # MODEL 모드에서는 규칙 기반 챗봇으로 임의 전환하지 않는다.
     if require_model and provider is None:
@@ -248,6 +279,65 @@ def send_message(
     )
 
 
+def _send_assistant_message(
+    db: Session,
+    user_id: UUID,
+    chat: ChatSession,
+    body: MessageRequest,
+    fingerprint: str,
+    provider: AssistantModelProvider,
+    *,
+    request_id: str,
+) -> MessageResponse:
+    """도우미 모델을 호출하고 검증된 대화를 저장한다."""
+
+    result = request_assistant_response(
+        db,
+        chat,
+        body,
+        provider,
+        request_id=request_id,
+        trace_id=request_id,
+    )
+
+    # 모델 응답 이후 회원 및 대화 세션을 다시 검증한다.
+    chat = _lock_chat(
+        db,
+        user_id,
+        result.snapshot.chat_id,
+    )
+
+    # 모델 응답 대기 중 동일 요청이 처리됐는지 확인한다.
+    replay = _replay_message(
+        db,
+        chat,
+        body.client_message_id,
+        fingerprint,
+    )
+
+    if replay is not None:
+        return replay
+
+    validate_snapshot(
+        chat,
+        result.snapshot,
+    )
+
+    assistant_content, needs_clarification = (
+        resolve_safe_reply(result.response)
+    )
+
+    # 도우미 모델이 추출한 값을 추천 조건에 반영하지 않는다.
+    return _persist_message(
+        db,
+        chat,
+        body,
+        fingerprint,
+        user_content=result.user_content,
+        assistant_content=assistant_content,
+        entries=chat.context_entries.copy(),
+        needs_clarification=needs_clarification,
+    )
 
 def _send_model_message(
     db: Session,
