@@ -77,6 +77,12 @@ def send_message(
             None,
         ),
         request_id=request.state.request_id,
+        assistant_registry_json=(
+            request.app.state.settings.assistant_source_registry
+        ),
+        assistant_policy_registry_json=(
+            request.app.state.settings.assistant_policy_source_registry
+        ),
         require_model=(
             request.app.state.settings.recommendation_chat_mode
             == "MODEL"
