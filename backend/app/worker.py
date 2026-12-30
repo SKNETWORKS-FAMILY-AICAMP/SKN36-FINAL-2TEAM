@@ -10,6 +10,8 @@ from .config import Settings
 from .db.session import build_engine
 from .integrations.kakao import KakaoClient
 from .modules.account.deletion import process_next_deletion
+from .modules.contracts.processor import LocalContractProcessor, local_processor_base
+from .modules.contracts.worker import process_next_document
 from .modules.recommendations.lease import recover_expired_development_jobs
 from .modules.recommendations.runtime import (
     build_development_executor, load_development_profile,
@@ -34,6 +36,8 @@ def main(*, fail_next_recommendation: bool = False) -> None:
         ):
             kakao = KakaoClient(settings, client)
             executor = build_development_executor(settings, model_client, profile)
+            contract_base = local_processor_base(settings)
+            contract_processor = LocalContractProcessor(model_client, settings, contract_base) if contract_base else None
             logger.info("Recommendation worker mode: %s", settings.recommendation_job_mode)
 
             while True:
@@ -75,7 +79,17 @@ def main(*, fail_next_recommendation: bool = False) -> None:
                     logger.warning("Report worker could not process the queue. Retrying.")
                     reported = False
 
-                if not processed and not recommended and not reported:
+                contract_processed = False
+                if settings.contract_quarantine_dir:
+                    try:
+                        with sessions() as db:
+                            contract_processed = process_next_document(
+                                db, settings.contract_quarantine_dir, contract_processor,
+                            )
+                    except SQLAlchemyError:
+                        logger.warning("Contract document worker could not process its queue. Retrying.")
+
+                if not processed and not recommended and not reported and not contract_processed:
                     sleep(2)
 
     except KeyboardInterrupt:

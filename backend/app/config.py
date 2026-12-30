@@ -73,6 +73,8 @@ class Settings:
     public_policy_model_endpoint: str = field(default="", repr=False)
     guest_legal_model_endpoint: str = field(default="", repr=False)
     guest_legal_source_registry: str = field(default="", repr=False)
+    contract_quarantine_dir: str = field(default="", repr=False)
+    contract_processor_url: str = field(default="", repr=False)
     @property
     def consent_version(self) -> str:
         return f"{self.terms_version}+{self.privacy_version}"
@@ -127,6 +129,8 @@ class Settings:
             public_policy_model_endpoint=environ.get("PUBLIC_POLICY_MODEL_ENDPOINT", "").strip(),
             guest_legal_model_endpoint=environ.get("GUEST_LEGAL_MODEL_ENDPOINT", "").strip(),
             guest_legal_source_registry=environ.get("GUEST_LEGAL_SOURCE_REGISTRY", "").strip(),
+            contract_quarantine_dir=environ.get("CONTRACT_QUARANTINE_DIR", "").strip(),
+            contract_processor_url=environ.get("CONTRACT_PROCESSOR_URL", "").strip(),
             database_url=environ.get("DATABASE_URL", ""),
             jwt_secret=environ.get("AUTH_JWT_SECRET", ""),
             terms_version=environ.get("AUTH_TERMS_VERSION", ""),

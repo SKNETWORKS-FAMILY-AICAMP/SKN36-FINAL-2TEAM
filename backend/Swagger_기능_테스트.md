@@ -880,3 +880,28 @@ Swagger의 **health**에서 두 경로를 엽니다. 토큰과 입력값 없이 
 | DB 복구 후 같은 경로 다시 호출 | `200`, `data.status: UP` | `200`, `data.status: READY` |
 
 준비 확인은 최대 2초 동안 DB와 DB 기반 작업 큐, `DEVELOPMENT` 모드에서 선택한 필수 Parquet 파일의 존재 여부를 점검합니다. 장애 응답에는 내부 접속 주소, 테이블명, 파일 경로가 나오지 않습니다. `backend/tests/integration/test_health.py`에서 DB 연결 실패, 복구, 큐 테이블 및 자료 누락, 시간 초과를 재현합니다.
+
+## 24. 회원 계약서 검사와 필드 확인 · 이슈 #184
+
+테스트 DB에 마이그레이션 `0016_contract_documents`을 적용하고, 로그인 후 Swagger의 **Authorize**에 액세스 토큰을 넣습니다. 합성 문서를 사용합니다. API와 워커에 같은 비공개 디렉터리의 절대 경로를 `CONTRACT_QUARANTINE_DIR`로 설정합니다. 서비스 계정과 로컬 문서 처리기만 파일에 접근할 수 있도록 디렉터리 권한을 설정합니다.
+
+서버와 `python -m backend.app.worker`를 실행합니다. 로컬 처리기는 루프백 주소의 `CONTRACT_PROCESSOR_URL`에서 M-009 `/internal/v1/contracts/verify`, M-010 `/internal/v1/contracts/extract`를 구현하고, 서비스 인증에 `MODEL_SERVICE_TOKEN`을 사용합니다. 처리기는 공유 저장소의 격리 파일 참조를 받고 같은 호스트에서 검사·추출합니다. OCR 임시자료의 정리는 로컬 처리기가 맡습니다. 실제 OCR·VLM은 별도로 배포하며, 이 저장소의 통합 테스트는 모의 HTTP 응답으로 검증합니다.
+
+### 24-1. 업로드·상태 조회·삭제
+
+1. **API-053** `POST /api/v1/contracts/documents`의 `file`에 가림 처리한 PDF·PNG·JPEG를 올리고, `consent`에 `{"accepted":true,"version":"v1"}`를 입력합니다. 파일은 10 MiB 이하입니다. 추천 결과를 연결하는 경우 본인의 `item_id`를 사용합니다. `202 CHECK_QUEUED` 응답의 `document_id`를 기록합니다.
+2. **API-054** `GET /api/v1/contracts/documents/{document_id}/status`로 문서 버전, 상태, 검토 만료와 파일 삭제 기한을 확인합니다.
+3. **API-075** `DELETE /api/v1/contracts/documents/{document_id}`를 별도 테스트 문서에 호출하면 `204`와 빈 본문을 반환하고 격리 파일이 삭제됩니다. 다른 사용자에게는 `404`를 반환합니다. 같은 문서를 새로 올릴 때 API-053에 `replace_document_id`를 지정하면 새 파일 접수 후 이전 파일을 정리합니다.
+
+### 24-2. 검사·승인
+
+1. **API-057** `POST /contracts/documents/{document_id}/mask`를 호출합니다. 업로드에서 이미 접수된 검사라면 `202`를 반환하고 같은 검사를 추가하지 않습니다.
+2. **API-058** `GET /contracts/documents/{document_id}/mask`에서 `check_version`을 확인합니다. `REVIEW_REQUIRED`이면 검출 종류와 페이지·정규화 좌표만 나옵니다. 번호 잔존이나 읽기 실패는 `REJECTED_DELETED`로 처리합니다.
+3. **API-059** `POST /contracts/documents/{document_id}/mask/approve`에 현재 `check_version`, `approved: true`, 모든 오탐 항목의 `{"finding_id":"<ID>","decision":"NOT_PERSONAL_INFO"}`를 담은 `decisions`를 보냅니다. 검출 0건이면 `decisions: []`입니다. 통과만 하고 승인하지 않은 문서로 추출을 요청하면 `409`입니다.
+
+### 24-3. 추출·조회·확인
+
+1. **API-060** `POST /contracts/documents/{document_id}/extract`에 승인한 `check_version`을 보내 `202 EXTRACT_QUEUED`를 확인합니다. **API-061** `GET /contracts/documents/{document_id}/fields`는 작업이 끝나면 구조화된 금액·날짜·계약 유형·비식별 특약과 근거 위치를 반환합니다. 처음에는 `confirmed: false`입니다.
+2. **API-062** `PUT /contracts/documents/{document_id}/fields`에 API-061에서 받은 `version`, 확인한 전체 `fields`, `confirmed: true`를 보냅니다. 이전 버전을 다시 보내면 `409 FIELD_VERSION_CONFLICT`입니다. 수정한 필드는 이전 추출 근거가 제거됩니다.
+
+검토 기한은 검토 필요 판정부터 최대 1시간이며, 원본 보관 기한은 접수부터 24시간입니다. 만료된 파일로 검사·승인·추출을 진행할 수 없으며, 워커가 정리를 재시도합니다. 파일 만료로 검증을 마친 구조화 결과가 지워지지는 않습니다. API-075로 문서를 삭제하면 문서의 검사·추출 결과도 제거합니다. **API-055·056의 OCR 원문 경로는 1차 제외**입니다.
