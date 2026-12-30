@@ -2,8 +2,12 @@ import 'dart:math' as math;
 
 import 'conditions.dart';
 
-/// 1·2·3순위에 차례대로 주는 비중(명세서 V1.5). 바뀔 때 여기 한 곳만 고친다.
-const priorityRankWeights = [45, 35, 20];
+/// 1·2·3순위에 차례대로 주는 비중(2026-12-30 결정). 바뀔 때 여기 한 곳만 고친다.
+const _firstRank = 50, _secondRank = 30, _thirdRank = 20;
+const priorityRankWeights = [_firstRank, _secondRank, _thirdRank];
+
+/// 화면 문구에 넣는 '50 · 30 · 20' 모양.
+final priorityRankWeightsText = priorityRankWeights.join(' · ');
 
 /// 아직 순서를 정하기 전에 보여 주는 기본 순서.
 const defaultPriorityOrder = [
@@ -43,8 +47,12 @@ class Weights {
     );
   }
 
-  /// 1차 기본값(결정 1번): 주거비 45 · 통근 35 · 생활 20
-  static const standard = Weights(housing: 45, commute: 35, infrastructure: 20);
+  /// 순서를 정하기 전의 기본값. [defaultPriorityOrder] 순서대로 넣은 것과 같다.
+  static const standard = Weights(
+    housing: _firstRank,
+    commute: _secondRank,
+    infrastructure: _thirdRank,
+  );
 
   final int housing;
   final int commute;

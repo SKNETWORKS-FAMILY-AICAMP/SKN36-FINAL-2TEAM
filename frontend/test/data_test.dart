@@ -82,7 +82,7 @@ void main() {
       final scores = [for (final r in ranked) r.totalScore!];
       expect(scores, [...scores]..sort((a, b) => b.compareTo(a)));
       expect(ranked.first.name, '신길7동');
-      expect(ranked.first.totalScore!.round(), 72);
+      expect(ranked.first.totalScore!.round(), 73);
     });
 
     test('소개 영상과 같은 실제 세 동 자료로 생활유형 가중치를 적용해 계산한다', () async {
@@ -207,7 +207,7 @@ void main() {
       final a = await recommend(45);
       final b = await recommend(
         45,
-        const Weights(housing: 90, commute: 70, infrastructure: 40),
+        const Weights(housing: 100, commute: 60, infrastructure: 40),
       );
       expect(
         b.ranked.first.totalScore,
@@ -404,7 +404,7 @@ void main() {
       expect(controller.messages.last.text, contains('실수령액'));
     });
 
-    test('우선순위 문장에서 순서(45/35/20)를 뽑고 점수에 없는 요소는 솔직히 알린다', () async {
+    test('우선순위 문장에서 순서(50/30/20)를 뽑고 점수에 없는 요소는 솔직히 알린다', () async {
       final controller = RecommendChatController(
         fakeRepositories(),
         guestSession(),
@@ -418,7 +418,7 @@ void main() {
       ]);
       expect(
         controller.answers.weights,
-        const Weights(housing: 20, commute: 45, infrastructure: 35),
+        const Weights(housing: 20, commute: 50, infrastructure: 30),
       );
       expect(
         controller.messages.any((m) => m.text.contains('점수에는 넣지 못해요')),
@@ -494,7 +494,7 @@ void main() {
       ]);
       expect(
         firstOnly.answers.weights,
-        const Weights(housing: 45, commute: 35, infrastructure: 20),
+        const Weights(housing: 50, commute: 30, infrastructure: 20),
       );
     });
 
@@ -536,7 +536,7 @@ void main() {
       expect(chat.messages.last.text, contains('주거비를 1순위로 미리 두었어요'));
       await chat.send('통근 다음 생활이요');
       expect(chat.answers.priorities.first, ScoreKind.housing);
-      expect(chat.answers.weights.housing, 45);
+      expect(chat.answers.weights.housing, 50);
       await chat.send('편의점과 카페요');
       expect(chat.questionsDone, isTrue);
     });

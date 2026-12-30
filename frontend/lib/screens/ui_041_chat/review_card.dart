@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../data/models/conditions.dart';
+import '../../data/models/recommendation.dart';
 import '../../widgets/card_frame.dart';
 import '../../widgets/formatters.dart';
 import '../../widgets/input_fields.dart';
@@ -110,7 +111,8 @@ class ReviewCardState extends State<ReviewCard> {
           ReviewPart(
             number: 3,
             title: '우선순위와 비중',
-            description: '세 항목의 순서를 위아래로 바꾸면 비중이 45 · 35 · 20으로 맞춰져요. 생활 시설의 세부 비중은 다음 단계의 생활유형으로 정해요.',
+            description:
+                '세 항목의 순서를 위아래로 바꾸면 비중이 $priorityRankWeightsText으로 맞춰져요. 생활 시설의 세부 비중은 다음 단계의 생활유형으로 정해요.',
             children: [ReviewWeights(chat: chat)],
           ),
           if (_problem case final problem?)

@@ -52,7 +52,7 @@ void main() {
       final names = tester
           .widgetList<RegionCard>(find.byType(RegionCard))
           .map((card) => card.region.name);
-      expect(names, ['신길7동', '도곡1동', '남현동']);
+      expect(names, ['도곡1동', '신길7동', '남현동']);
       expect(chatOf(tester).answers.field(ConditionKey.rent).confirmed, isTrue);
     });
   }

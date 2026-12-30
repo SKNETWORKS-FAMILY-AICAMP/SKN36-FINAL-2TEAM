@@ -1056,7 +1056,7 @@ class RecommendChatController extends ChangeNotifier {
         }
         final msg = _firstPriority != null
             ? '점수 비중을 맞추려면 남은 두 항목의 순서도 필요해요. 조금이라도 더 먼저 볼 하나만 골라 주실 수 있을까요?'
-            : '세 항목의 비중(45 · 35 · 20)을 맞추려면 순서가 필요해요. 주거비, 통근, 생활 가운데 가장 먼저 볼 하나만 골라 주세요.';
+            : '세 항목의 비중($priorityRankWeightsText)을 맞추려면 순서가 필요해요. 주거비, 통근, 생활 가운데 가장 먼저 볼 하나만 골라 주세요.';
         return (true, msg);
       }
       final filled = _completeOrder([
@@ -1125,7 +1125,7 @@ class RecommendChatController extends ChangeNotifier {
       _priorityTieAsked = true;
       return (
         true,
-        '우선순위에 따라 비중이 45 · 35 · 20으로 정해져요. 주거비, 통근, 생활 가운데 가장 먼저 볼 하나만 골라 주세요.',
+        '우선순위에 따라 비중이 $priorityRankWeightsText으로 정해져요. 주거비, 통근, 생활 가운데 가장 먼저 볼 하나만 골라 주세요.',
       );
     }
     final order = _completeOrder([?_firstPriority], last: _lastPriority);
@@ -1166,7 +1166,7 @@ class RecommendChatController extends ChangeNotifier {
       prefix ??
           (swapped
               ? '우선순위를 ${describePriorities(order)} 순서로 바꿨어요.'
-              : '우선순위는 ${describePriorities(order)} 순서(비중 ${priorityRankWeights[0]} · ${priorityRankWeights[1]} · ${priorityRankWeights[2]})로 맞춰 둘게요.'),
+              : '우선순위는 ${describePriorities(order)} 순서(비중 $priorityRankWeightsText)로 맞춰 둘게요.'),
       if (order.last == ScoreKind.housing &&
           (plan.level == RentLevel.short || plan.level == RentLevel.none))
         '주거비를 3순위로 두셔서 추천에 예산을 넘는 동네가 섞일 수 있어요.',
@@ -1681,7 +1681,7 @@ class RecommendChatController extends ChangeNotifier {
     _changed();
   }
 
-  /// 확인 카드에서 우선순위 순서를 바꿨을 때(45 / 35 / 20).
+  /// 확인 카드에서 우선순위 순서를 바꿨을 때.
   Future<void> setPriorities(List<ScoreKind> order) async {
     answers.setPriorities(order);
     _changed();

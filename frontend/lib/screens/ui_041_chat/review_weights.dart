@@ -9,7 +9,7 @@ import 'recommend_chat_controller.dart';
 
 /// 확인 카드의 우선순위 순서 조절(UI-012).
 /// 슬라이더와 생활 세부 조절 없이 주거비 / 통근 / 생활 세 줄의 순서를 위아래로 바꾸고,
-/// 순위에 따라 45 / 35 / 20 비중이 어떻게 들어가는지 보여 준다.
+/// 순위에 따라 비중이 어떻게 들어가는지 보여 준다.
 class ReviewWeights extends StatelessWidget {
   const ReviewWeights({super.key, required this.chat});
   final RecommendChatController chat;
@@ -36,8 +36,8 @@ class ReviewWeights extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 8),
-        const KoText(
-          '1순위 45 · 2순위 35 · 3순위 20 (합계 100) · 희망 통근시간을 넘는 동은 순위와 상관없이 빠져요.',
+        KoText(
+          '1순위 ${priorityRankWeights[0]} · 2순위 ${priorityRankWeights[1]} · 3순위 ${priorityRankWeights[2]} (합계 100) · 희망 통근시간을 넘는 동은 순위와 상관없이 빠져요.',
           style: smallMuted,
         ),
         if (lifeType != null) ...[
