@@ -5,6 +5,8 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints
 
 from ..account.schemas import AgeBand
+from ..legal.guest import LegalCitation
+from .assistant_public import AnswerStatus
 from ..designs.lifestyle_schemas import Weights
 from ..designs.schemas import DesignInput, Expense, FiniteNumber, HousingType, IncomeType, Location, VersionedInput, Won
 
@@ -98,9 +100,20 @@ class Message(BaseModel):
     content: str
     created_at: datetime
 
+    answer_status: AnswerStatus | None = None
+    legal_answer_status: AnswerStatus | None = None
+    followup_question: str | None = None
+    citations: list[LegalCitation] | None = None
+    warnings: list[str] | None = None
+
 
 class MessageResponse(BaseModel):
     user_message: Message
     assistant_message: Message
     context: ChatContext
     needs_clarification: bool
+
+    chatbot_type: Literal["ASSISTANT"] | None = None
+    answer_status: AnswerStatus | None = None
+    legal_answer_status: AnswerStatus | None = None
+    followup_question: str | None = None

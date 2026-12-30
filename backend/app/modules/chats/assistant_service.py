@@ -13,7 +13,6 @@ from ...integrations.assistant_model import (
 )
 
 from . import repository
-
 from .assistant_contract import AssistantResponse
 from .assistant_request import build_assistant_request
 from .models import ChatSession
@@ -112,32 +111,4 @@ def request_assistant_response(
         snapshot=snapshot,
         user_content=payload.message.text,
         response=response,
-    )
-
-
-def resolve_safe_reply(
-    result: AssistantResponse,
-) -> tuple[str, bool]:
-    """근거 검증 기능이 완성되기 전 안전한 응답만 허용한다."""
-
-    if result.legal_answer_status == "NO_EVIDENCE":
-        return (
-            "확인 가능한 근거가 부족하여 답변하기 어렵습니다.",
-            False,
-        )
-
-    if (
-        result.legal_answer_status == "CLARIFICATION_REQUIRED"
-        or result.needs_clarification
-    ):
-        return (
-            "정확한 답변을 위해 질문 상황을 조금 더 자세히 알려 주세요.",
-            True,
-        )
-
-    # #179 근거 검증 구현 전에는 모델의 임의 답변을 공개하지 않는다.
-    raise ApiError(
-        503,
-        "ASSISTANT_VALIDATION_UNAVAILABLE",
-        "도우미 답변 검증 기능이 준비되지 않았습니다.",
     )

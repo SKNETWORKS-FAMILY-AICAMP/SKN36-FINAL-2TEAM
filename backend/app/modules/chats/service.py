@@ -23,9 +23,10 @@ from ...integrations.assistant_model import (
 
 from .assistant_service import (
     request_assistant_response,
-    resolve_safe_reply,
     validate_snapshot,
 )
+from .assistant_public import AssistantPublicMetadata
+from .assistant_reply import resolve_public_reply
 from .budget_evidence import load_verified_budget
 from .dialogue_state import (
     is_confirmed,
@@ -170,6 +171,8 @@ def send_message(
     provider: RecommendationModelProvider | None = None,
     assistant_provider: AssistantModelProvider | None = None,
     request_id: str | None = None,
+    assistant_registry_json: str = "",
+    assistant_policy_registry_json: str = "",
     require_model: bool = False,
     commute_provider: CommuteProvider | None = None,
     market_min_samples: int | None = None,
@@ -227,6 +230,8 @@ def send_message(
             fingerprint,
             assistant_provider,
             request_id=request_id or str(uuid4()),
+            registry_json=assistant_registry_json,
+            policy_registry_json=assistant_policy_registry_json,
         )
 
     # 지원하지 않는 기존 세션 유형의 추천 로직 진입을 차단한다.
@@ -288,6 +293,8 @@ def _send_assistant_message(
     provider: AssistantModelProvider,
     *,
     request_id: str,
+    registry_json: str,
+    policy_registry_json: str = "",
 ) -> MessageResponse:
     """도우미 모델을 호출하고 검증된 대화를 저장한다."""
 
@@ -323,8 +330,13 @@ def _send_assistant_message(
         result.snapshot,
     )
 
-    assistant_content, needs_clarification = (
-        resolve_safe_reply(result.response)
+    reply = resolve_public_reply(
+        result.response,
+        registry_json,
+        policy_registry_json=policy_registry_json,
+        as_of=(
+            datetime.now(UTC) + timedelta(hours=9)
+        ).date(),
     )
 
     # 도우미 모델이 추출한 값을 추천 조건에 반영하지 않는다.
@@ -334,9 +346,10 @@ def _send_assistant_message(
         body,
         fingerprint,
         user_content=result.user_content,
-        assistant_content=assistant_content,
+        assistant_content=reply.content,
         entries=chat.context_entries.copy(),
-        needs_clarification=needs_clarification,
+        needs_clarification=reply.needs_clarification,
+        assistant_metadata=reply.metadata,
     )
 
 def _send_model_message(
@@ -641,6 +654,7 @@ def _persist_message(
     assistant_content: str,
     entries: dict[str, ContextEntry],
     needs_clarification: bool,
+    assistant_metadata: AssistantPublicMetadata | None = None,
 ) -> MessageResponse:
     """검증된 대화와 컨텍스트를 동일 트랜잭션에 저장한다."""
 
@@ -664,6 +678,12 @@ def _persist_message(
         assistant_content=assistant_content,
 
         needs_clarification=needs_clarification,
+
+        assistant_metadata=(
+            assistant_metadata.model_dump(mode="json")
+            if assistant_metadata is not None
+            else None
+        ),
 
         created_at=chat.updated_at,
     )
@@ -746,13 +766,57 @@ def _chat_data(chat: ChatSession) -> Chat:
 
 def _messages(turn: ChatTurn) -> tuple[Message, Message]:
     created_at = as_utc(turn.created_at)
+
+    metadata = {}
+
+    if turn.assistant_metadata is not None:
+        try:
+            metadata = AssistantPublicMetadata.model_validate(
+                turn.assistant_metadata
+            ).model_dump()
+
+        except ValidationError:
+            raise ApiError(
+                500,
+                "INVALID_STORED_ASSISTANT_METADATA",
+                "저장된 도우미 답변 정보를 확인할 수 없습니다.",
+            ) from None
+
     return (
-        Message(message_id=turn.user_message_id, role="USER", content=turn.user_content, created_at=created_at),
-        Message(message_id=turn.assistant_message_id, role="ASSISTANT", content=turn.assistant_content, created_at=created_at),
+        Message(
+            message_id=turn.user_message_id,
+            role="USER",
+            content=turn.user_content,
+            created_at=created_at,
+        ),
+        Message(
+            message_id=turn.assistant_message_id,
+            role="ASSISTANT",
+            content=turn.assistant_content,
+            created_at=created_at,
+            **metadata,
+        ),
     )
 
 
-def _message_response(turn: ChatTurn, context: ChatContext) -> MessageResponse:
+def _message_response(
+    turn: ChatTurn,
+    context: ChatContext,
+) -> MessageResponse:
+
     user_message, assistant_message = _messages(turn)
-    return MessageResponse(user_message=user_message, assistant_message=assistant_message,
-                           context=context, needs_clarification=turn.needs_clarification)
+
+    return MessageResponse(
+        user_message=user_message,
+        assistant_message=assistant_message,
+        context=context,
+        needs_clarification=turn.needs_clarification,
+        chatbot_type=(
+            "ASSISTANT"
+            if turn.assistant_metadata is not None
+            else None
+        ),
+        answer_status=assistant_message.answer_status,
+        legal_answer_status=assistant_message.legal_answer_status,
+        followup_question=assistant_message.followup_question,
+    )

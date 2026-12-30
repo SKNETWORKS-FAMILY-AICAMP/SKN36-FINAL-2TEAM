@@ -40,6 +40,16 @@ class Settings:
         repr=False,
     )
 
+    assistant_source_registry: str = field(
+        default="",
+        repr=False,
+    )
+
+    assistant_policy_source_registry: str = field(
+        default="",
+        repr=False,
+    )
+
     budget_model_endpoint: str = field(
         default="",
         repr=False,
@@ -140,6 +150,16 @@ class Settings:
 
             assistant_model_endpoint=environ.get(
                 "ASSISTANT_MODEL_ENDPOINT",
+                "",
+            ).strip(),
+
+            assistant_source_registry=environ.get(
+                "GUEST_LEGAL_SOURCE_REGISTRY",
+                "",
+            ).strip(),
+
+            assistant_policy_source_registry=environ.get(
+                "ASSISTANT_POLICY_SOURCE_REGISTRY",
                 "",
             ).strip(),
 

@@ -36,4 +36,13 @@ class ChatTurn(Base):
     user_content: Mapped[str] = mapped_column(Text)
     assistant_content: Mapped[str] = mapped_column(Text)
     needs_clarification: Mapped[bool]
+
+    assistant_metadata: Mapped[dict | None] = mapped_column(
+        JSON(none_as_null=True).with_variant(
+            JSONB(none_as_null=True),
+            "postgresql",
+        ),
+        nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

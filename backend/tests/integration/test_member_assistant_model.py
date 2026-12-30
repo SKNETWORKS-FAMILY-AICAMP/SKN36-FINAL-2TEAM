@@ -351,7 +351,24 @@ def test_unverified_answer_is_blocked(
         answer_status="ANSWERED",
         needs_clarification=False,
         legal_answer_status="ANSWERED",
-        citations=["unverified-source"],
+                citations=["unverified-source"],
+
+        evidence=[
+            {
+                "evidence_id": "unverified-source",
+                "effective_date": "2025-01-01",
+            },
+        ],
+
+        claim_evidence=[
+            {
+                "evidence_ids": [
+                    "unverified-source",
+                ],
+            },
+        ],
+
+        index_version="test-index-v1",
     )
 
     response = client.post(
@@ -364,7 +381,7 @@ def test_unverified_answer_is_blocked(
 
     assert (
         response.json()["error"]["code"]
-        == "ASSISTANT_VALIDATION_UNAVAILABLE"
+        == "ASSISTANT_SOURCE_UNAVAILABLE"
     )
 
     assert "검증되지 않은 법률 답변" not in response.text
@@ -442,3 +459,374 @@ def test_assistant_model_stale_request(
     provider.respond.assert_not_called()
 
     assert_empty_chat(client, chat_id)
+
+
+def registered_source():
+    return {
+        "source_id": "public-law-1",
+        "title": "테스트 법령",
+        "reference": "제1조",
+        "url": "https://law.example.test/article/1",
+        "effective_date": "2025-01-01",
+        "data_status": "AVAILABLE",
+    }
+
+
+def configure_registry(client, key="chunk-1"):
+    import json
+    from dataclasses import replace
+
+    client.app.state.settings = replace(
+        client.app.state.settings,
+        assistant_source_registry=json.dumps({
+            key: registered_source(),
+        }),
+    )
+
+
+def verified_model_response(**overrides):
+    data = {
+        "assistant_message": (
+            "등록된 근거를 참고해 주세요. "
+            "test@example.com"
+        ),
+        "intent": "LEGAL_QUESTION",
+        "answer_status": "ANSWERED",
+        "legal_answer_status": "ANSWERED",
+        "needs_clarification": False,
+        "citations": ["chunk-1"],
+        "evidence": [
+            {
+                "evidence_id": "chunk-1",
+                "effective_date": "2025-01-01",
+            },
+        ],
+        "claim_evidence": [
+            {"evidence_ids": ["chunk-1"]},
+        ],
+        "index_version": "test-v1",
+    }
+
+    data.update(overrides)
+
+    return AssistantResponse.model_validate(data)
+
+
+def test_registered_answer_persistence(
+    client, owner, chat_id, provider,
+):
+    configure_registry(client)
+
+    provider.respond.return_value = (
+        verified_model_response()
+    )
+
+    path = f"{CHATS}/{chat_id}/messages"
+    body = make_message()
+
+    response = client.post(
+        path,
+        headers=owner,
+        json=body,
+    )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()["data"]
+
+    assert data["chatbot_type"] == "ASSISTANT"
+    assert data["answer_status"] == "ANSWERED"
+
+    message = data["assistant_message"]
+
+    assert message["citations"] == [registered_source()]
+    assert "test@example.com" not in message["content"]
+    assert "[가림]" in message["content"]
+
+    assert "evidence" not in message
+    assert "claim_evidence" not in message
+    assert "index_version" not in message
+
+    # 레지스트리 설정이 변경되어도 기존 답변은 보존한다.
+    configure_registry(client, key="other-chunk")
+
+    replay = client.post(
+        path,
+        headers=owner,
+        json=body,
+    )
+
+    assert replay.status_code == 200
+    assert replay.json()["data"] == data
+    assert provider.respond.call_count == 1
+
+    history = client.get(path, headers=owner)
+
+    assert history.status_code == 200
+
+    items = history.json()["data"]["items"]
+
+    assert len(items) == 2
+    assert "citations" not in items[0]
+    assert items[1] == message
+
+    with client.app.state.session_factory() as db:
+        turn = db.scalar(
+            select(ChatTurn).where(
+                ChatTurn.chat_id == UUID(chat_id)
+            )
+        )
+
+        assert turn.assistant_metadata["citations"] == [
+            registered_source()
+        ]
+
+
+def test_unknown_registered_answer(
+    client, owner, chat_id, provider,
+):
+    configure_registry(client, key="other-chunk")
+
+    provider.respond.return_value = (
+        verified_model_response()
+    )
+
+    response = client.post(
+        f"{CHATS}/{chat_id}/messages",
+        headers=owner,
+        json=make_message(),
+    )
+
+    assert response.status_code == 502
+
+    assert response.json()["error"]["code"] == (
+        "INVALID_ASSISTANT_EVIDENCE"
+    )
+
+    assert_empty_chat(client, chat_id)
+
+
+def test_no_evidence_metadata(
+    client, owner, chat_id, provider,
+):
+    path = f"{CHATS}/{chat_id}/messages"
+
+    response = client.post(
+        path,
+        headers=owner,
+        json=make_message(),
+    )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()["data"]
+
+    assert data["answer_status"] == "NO_EVIDENCE"
+    assert data["assistant_message"]["citations"] == []
+
+    history = client.get(path, headers=owner)
+
+    assert history.status_code == 200
+
+    message = history.json()["data"]["items"][1]
+
+    assert message["answer_status"] == "NO_EVIDENCE"
+    assert message["citations"] == []
+
+
+def test_policy_answer_requires_validation(
+    client, owner, chat_id, provider,
+):
+    configure_registry(client)
+
+    provider.respond.return_value = verified_model_response(
+        intent="POLICY_QUESTION",
+    )
+
+    response = client.post(
+        f"{CHATS}/{chat_id}/messages",
+        headers=owner,
+        json=make_message(),
+    )
+
+    assert response.status_code == 503
+
+    assert response.json()["error"]["code"] == (
+        "ASSISTANT_VALIDATION_UNAVAILABLE"
+    )
+
+    assert_empty_chat(client, chat_id)
+
+
+def test_conflicting_answer_status(
+    client, owner, chat_id, provider,
+):
+    configure_registry(client)
+
+    provider.respond.return_value = verified_model_response(
+        answer_status="NO_EVIDENCE",
+    )
+
+    response = client.post(
+        f"{CHATS}/{chat_id}/messages",
+        headers=owner,
+        json=make_message(),
+    )
+
+    assert response.status_code == 502
+
+    assert_empty_chat(client, chat_id)
+
+
+def configure_policy_registry(client, key="chunk-1"):
+    import json
+    from dataclasses import replace
+
+    source = {
+        **registered_source(),
+        "source_id": "policy-source-1",
+        "title": "테스트 주거 지원 정책",
+        "reference": "공고문 신청 요건",
+        "url": "https://policy.example.test/notice/1",
+    }
+
+    client.app.state.settings = replace(
+        client.app.state.settings,
+        assistant_policy_source_registry=json.dumps({
+            key: source,
+        }),
+    )
+
+    return source
+
+
+def test_policy_verified_source(
+    client, owner, chat_id, provider,
+):
+    source = configure_policy_registry(client)
+
+    provider.respond.return_value = verified_model_response(
+        intent="POLICY_QUESTION",
+        legal_answer_status=None,
+        assistant_message="무조건 신청 자격을 충족합니다.",
+    )
+
+    response = client.post(
+        f"{CHATS}/{chat_id}/messages",
+        headers=owner,
+        json=make_message(),
+    )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()["data"]
+    message = data["assistant_message"]
+
+    assert data["answer_status"] == "ANSWERED"
+    assert message["citations"] == [source]
+    assert "legal_answer_status" not in data
+    assert "무조건" not in message["content"]
+    assert "확정할 수 없습니다" in message["content"]
+
+    assert any(
+        "UNKNOWN" in warning
+        for warning in message["warnings"]
+    )
+
+
+def test_policy_unknown_source(
+    client, owner, chat_id, provider,
+):
+    configure_policy_registry(client, key="other-chunk")
+
+    provider.respond.return_value = verified_model_response(
+        intent="POLICY_QUESTION",
+        legal_answer_status=None,
+    )
+
+    response = client.post(
+        f"{CHATS}/{chat_id}/messages",
+        headers=owner,
+        json=make_message(),
+    )
+
+    assert response.status_code == 502
+
+    assert response.json()["error"]["code"] == (
+        "INVALID_ASSISTANT_EVIDENCE"
+    )
+
+    assert_empty_chat(client, chat_id)
+
+
+def test_contract_verified_source(
+    client, owner, chat_id, provider,
+):
+    configure_registry(client)
+
+    provider.respond.return_value = verified_model_response(
+        intent="CONTRACT_QUESTION",
+        legal_answer_status=None,
+        assistant_message="안전한 계약이니 바로 체결하세요.",
+    )
+
+    response = client.post(
+        f"{CHATS}/{chat_id}/messages",
+        headers=owner,
+        json=make_message(),
+    )
+
+    assert response.status_code == 200, response.text
+
+    message = response.json()["data"]["assistant_message"]
+
+    assert message["citations"] == [registered_source()]
+    assert "바로 체결" not in message["content"]
+    assert "risk_level" not in message
+
+    assert any(
+        "확정하지 않습니다" in warning
+        for warning in message["warnings"]
+    )
+
+
+@pytest.mark.parametrize(
+    "intent",
+    ["POLICY_QUESTION", "CONTRACT_QUESTION"],
+)
+@pytest.mark.parametrize(
+    "status",
+    ["NO_EVIDENCE", "CLARIFICATION_REQUIRED"],
+)
+def test_assistant_non_answered_without_legal_status(
+    client, owner, chat_id, provider, intent, status,
+):
+    provider.respond.return_value = verified_model_response(
+        intent=intent,
+        legal_answer_status=None,
+        answer_status=status,
+        needs_clarification=(
+            status == "CLARIFICATION_REQUIRED"
+        ),
+        citations=[],
+        claim_evidence=[],
+        evidence=[],
+        index_version=None,
+    )
+
+    response = client.post(
+        f"{CHATS}/{chat_id}/messages",
+        headers=owner,
+        json=make_message(),
+    )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()["data"]
+
+    assert data["answer_status"] == status
+    assert data["assistant_message"]["citations"] == []
+
+    assert data["needs_clarification"] == (
+        status == "CLARIFICATION_REQUIRED"
+    )
