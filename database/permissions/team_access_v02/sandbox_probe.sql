@@ -1,0 +1,30 @@
+\set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL lock_timeout='4s';
+SET LOCAL SESSION AUTHORIZATION dev_backend;
+CREATE TABLE sandbox_backend.team_access_probe(n integer);
+INSERT INTO sandbox_backend.team_access_probe VALUES (1);
+UPDATE sandbox_backend.team_access_probe SET n=2;
+DELETE FROM sandbox_backend.team_access_probe;
+ALTER TABLE sandbox_backend.team_access_probe ADD COLUMN label text;
+DROP TABLE sandbox_backend.team_access_probe;
+SELECT dev_change.change_column('chat.sessions','ADD','team_access_probe','integer' ,'rollback probe');
+SELECT dev_change.change_column('chat.sessions','TYPE','team_access_probe','bigint' ,'rollback probe');
+SELECT dev_change.change_column('chat.sessions','RENAME','team_access_probe','team_access_probe2' ,'rollback probe');
+SELECT dev_change.change_column('chat.sessions','DROP','team_access_probe2',NULL ,'rollback probe');
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION dev_model;
+CREATE TABLE sandbox_model.team_access_probe(n integer);
+INSERT INTO sandbox_model.team_access_probe VALUES (1);
+UPDATE sandbox_model.team_access_probe SET n=2;
+DELETE FROM sandbox_model.team_access_probe;
+ALTER TABLE sandbox_model.team_access_probe ADD COLUMN label text;
+DROP TABLE sandbox_model.team_access_probe;
+SELECT dev_change.change_column('reco.items','ADD','team_access_probe','integer' ,'rollback probe');
+SELECT dev_change.change_column('reco.items','TYPE','team_access_probe','bigint' ,'rollback probe');
+SELECT dev_change.change_column('reco.items','RENAME','team_access_probe','team_access_probe2' ,'rollback probe');
+SELECT dev_change.change_column('reco.items','DROP','team_access_probe2',NULL ,'rollback probe');
+RESET SESSION AUTHORIZATION;
+SELECT actor,count(*) FROM dev_change.history WHERE reason='rollback probe' GROUP BY actor;
+ROLLBACK;
+\echo TEAM_V2_ROLLBACK_PROBE_OK

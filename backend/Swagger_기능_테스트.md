@@ -11,7 +11,7 @@
 
 ```powershell
 uv pip install --python .\.venv\Scripts\python.exe -r backend/requirements-dev.txt
-.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+# 공용 개발 DB v08 연결 확인 후 진행 (database/README.md 참고)
 .\.venv\Scripts\python.exe -m backend.app.main
 ```
 
@@ -213,7 +213,7 @@ UNION ALL SELECT 'designs', count(*) FROM design.designs WHERE user_id = :'test_
 
 ## 8. 독립생활 설계 · API-008~010
 
-기존 PostgreSQL을 켜 둔 채 `alembic upgrade head`를 적용합니다. 1~2번 절차로 서로 다른 테스트 카카오 계정 A와 B에 로그인하고, 두 계정의 `user_id`와 액세스 토큰을 각각 기록합니다. 이후 새 섹션 **designs**에서 테스트합니다. 계정을 바꿀 때는 Swagger **Authorize → Logout**으로 기존 토큰을 지우고 해당 계정의 새 토큰을 등록합니다.
+공용 개발 DB v08 연결과 테스트 계정 권한을 확인합니다. 1~2번 절차로 서로 다른 테스트 카카오 계정 A와 B에 로그인하고, 두 계정의 `user_id`와 액세스 토큰을 각각 기록합니다. 이후 새 섹션 **designs**에서 테스트합니다. 계정을 바꿀 때는 Swagger **Authorize → Logout**으로 기존 토큰을 지우고 해당 계정의 새 토큰을 등록합니다.
 
 ### 8-1. 설계 생성 · `POST /api/v1/designs` (API-008)
 
@@ -264,7 +264,7 @@ UNION ALL SELECT 'designs', count(*) FROM design.designs WHERE user_id = :'test_
 기존 PostgreSQL에 새 마이그레이션 `0008_design_profiles_revisions`까지 적용하고, Swagger를 새로고침합니다. **Authorize**에 로그인한 계정의 액세스 토큰을 등록하고, API-008로 제목만 있는 새 설계를 생성합니다. 응답의 `design_id`를 아래 모든 요청에 사용합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+# 공용 개발 DB v08 연결 확인 후 진행 (database/README.md 참고)
 ```
 
 아래 예시는 새 설계(`version: 1`)부터 순서대로 실행하는 경우입니다. 기존 설계를 사용한다면 API-010의 `data.design.version`을 먼저 조회합니다. **각 저장 응답에서 받은 버전**을 다음 요청에 넣으세요.
@@ -361,7 +361,7 @@ HTTPS 웹 프런트엔드에서 아래 순서대로 확인합니다. 프런트�
 기존 PostgreSQL에 `0010_design_confirmation`까지 적용한 뒤 Swagger를 새로고침합니다. 아직 적용하지 않았다면 아래 명령을 실행하세요. **Authorize**에 테스트 계정 토큰을 등록하고, API-008로 제목만 입력한 새 설계를 만든 뒤 `design_id`를 기록하세요.
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+# 공용 개발 DB v08 연결 확인 후 진행 (database/README.md 참고)
 ```
 
 ### 11-1. 지출 입력과 누락 확인 · API-012·016
@@ -483,7 +483,7 @@ API-014 `PUT /api/v1/designs/{design_id}/housing-conditions`로 아래 희망 �
 기존 PostgreSQL에 `0011_lifestyle_and_weights`까지 적용합니다. AI 제안 성공 경로를 확인하려면 프로젝트 루트의 `.env`에 서버용 `OPENAI_API_KEY`를 설정한 뒤 FastAPI를 실행하세요. 기본 모델은 `gpt-6-luna`입니다. `LIFESTYLE_AI_MODEL`을 비워 두거나 생략하면 기본 모델이 적용되고, 값을 설정하면 지정한 모델을 사용합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+# 공용 개발 DB v08 연결 확인 후 진행 (database/README.md 참고)
 .\.venv\Scripts\python.exe -m backend.app.main
 ```
 
@@ -590,7 +590,7 @@ API-008로 만든 초안이나 기존 설계를 사용합니다. API-010에서 �
 기존 PostgreSQL을 켜 둔 상태에서 API 서버와 워커를 종료하고 프로젝트 루트에서 아래 명령을 순서대로 실행합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+# 공용 개발 DB v08 연결 확인 후 진행 (database/README.md 참고)
 .\.venv\Scripts\python.exe -m backend.app.main
 ```
 
@@ -699,7 +699,7 @@ Swagger **Authorize**를 해제하고, API-101·020이 반환한 `admin_dong_id`
 기존 PostgreSQL을 켜 둔 상태에서 API 서버를 종료하고 프로젝트 루트에서 실행합니다. Swagger에서 새로 로그인해 **Authorize**에 액세스 토큰을 넣은 뒤 **`chats`** 섹션을 엽니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+# 공용 개발 DB v08 연결 확인 후 진행 (database/README.md 참고)
 .\.venv\Scripts\python.exe -m backend.app.main
 ```
 
@@ -798,7 +798,7 @@ Swagger **Authorize**를 해제하고 **`regions`**의 `GET /api/v1/regions/{don
 기존 PostgreSQL을 켜 둔 채 서버와 워커를 종료하고, 프로젝트 루트에서 새 마이그레이션을 적용한 뒤 서버를 시작합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic -c database/alembic.ini upgrade head
+# 공용 개발 DB v08 연결 확인 후 진행 (database/README.md 참고)
 .\.venv\Scripts\python.exe -m backend.app.main
 ```
 
@@ -908,7 +908,7 @@ Swagger의 **health**에서 두 경로를 엽니다. 토큰과 입력값 없이 
 
 ## 25. 회원 계약 관리·특약 분석 (#188)
 
-격리 PostgreSQL에 `python -m alembic -c database/alembic.ini upgrade head`를 실행하고 Swagger의 **Authorize**에 회원 JWT를 입력합니다. 아래 경로의 공통 접두사는 `/api/v1`입니다. 문서 기반 시나리오는 24절의 API-062까지 진행합니다. 분석 워커는 루프백 `CONTRACT_PROCESSOR_URL`의 M-011 `POST /internal/v1/contracts/review`와 `MODEL_SERVICE_TOKEN`을 사용합니다.
+계약 관리 모델과 v08의 호환성을 먼저 확인한 뒤 격리 시험 DB에서 Swagger의 **Authorize**에 회원 JWT를 입력합니다. 아래 경로의 공통 접두사는 `/api/v1`입니다. 문서 기반 시나리오는 24절의 API-062까지 진행합니다. 분석 워커는 루프백 `CONTRACT_PROCESSOR_URL`의 M-011 `POST /internal/v1/contracts/review`와 `MODEL_SERVICE_TOKEN`을 사용합니다.
 
 ### 25-1. 계약 등록 전 문서 특약 분석
 

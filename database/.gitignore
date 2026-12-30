@@ -1,0 +1,14 @@
+*.csv
+*.tsv
+*.parquet
+*.dump
+*.backup
+*.zip
+*.gz
+*.jsonl
+*.env*
+*.pem
+*.key
+*.log
+*.sql.gz
+*.bak
