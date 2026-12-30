@@ -23,6 +23,12 @@ class MapCamera extends ChangeNotifier {
       ? 1
       : math.min(_size.width / frame.width, _size.height / frame.height);
 
+  /// 지금 보는 자리를 그대로 담은 것. 지도 그림 한 장은 이 자리를 기준으로 그린다.
+  MapCamera still() => MapCamera(maxZoom: maxZoom)
+    ..zoom = zoom
+    ..center = center
+    .._size = _size;
+
   /// 화면 크기가 정해져야 맞출 수 있어서, 그 전에 부탁받은 일은 여기에서 한다.
   void resize(Size size) {
     if (size == _size || size.isEmpty) return;
