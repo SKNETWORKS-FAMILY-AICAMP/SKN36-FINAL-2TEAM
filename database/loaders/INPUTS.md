@@ -1,0 +1,21 @@
+# 외부 입력 15개 · 원본 판본 확인용
+
+각 하위 폴더 기준 경로다. 파일은 저장소 밖의 별도 실행 사본에만 둔다.
+
+|경로|바이트|SHA-256|
+|---|---:|---|
+|01_rent/admin_dongs.csv|16843|fdacd164100141179f7eaa6a6e10e90cdf29cdbbe253d45a082fa1016eba2ab3|
+|01_rent/assignments.csv|59544575|6530eb78c83c665a6e1f39b0495169e8ac0a527d00d53a2fec18ae14e381bff5|
+|01_rent/boundaries.csv|4438978|8800f8253ec78cf3a19f1cf6559d3d7be06e184517d311d5c786747ecfda4509|
+|01_rent/dong_links.csv|16412|4c05a725fb2f6a3cdeaf3d15b8a1ed773c8ac8c655ec235f743c43287d4f91ec|
+|01_rent/legal_dongs.csv|13188|31193a981517b7bfb762f176a10d595e1aec4f153dcade24b7645c12f135c919|
+|01_rent/parcels.csv|19188008|bc1e5d9f7c5cb1de2deb17292476b42c988e5a33ecbb87909f9a143ebf0d7b28|
+|01_rent/transactions.csv|149774177|66c1be2b5e13a27839169b413bb5ca15dc17b4d987bf02f322091ad8d397d792|
+|02_facility_transit/catalog.csv|462|91e9dd2042d8180cb0b44f693a2d2d45eb39a46554a27716cc91285a44e78a2e|
+|02_facility_transit/facilities.csv|34182411|44f5b4065bafebf89c5b34d87485e6b688d8559a135cb181f671e048f46ded28|
+|02_facility_transit/stops.csv|1624011|ec4894a08f2bfbf74e7e59b3c2a2dbe306fe36d76cea009ea5de951d90f0dd07|
+|03_building_parcel/input/buildings.csv|50895035|147b9336c72e43142d4b3a2d222c0ec2e7a606c3b16ed5aaf24f840dbfffb1b3|
+|03_building_parcel/input/links.csv|28171642|9718748e1ac4404fe296162386774be9fdc8775f0bff29789c21e4094c288b1d|
+|04_finance/rates_candidate.csv|857650|5e1f79396e812895d9cbd7c7494fab03718dbd57d35caa39ee3000fef90b535b|
+|05_policy/policies.csv|24719|7fa2ab5dd2dd12c4d04e3fcb32ccb300840979d7979a13f9b0d546aaf68f19f5|
+|06_legal_contract/snapshot.csv|101041624|a2cb7b3348460c6a1b533f4f05129ec5b25629f734356997ebd22bc3ef112abc|
