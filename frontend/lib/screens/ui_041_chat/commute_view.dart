@@ -35,13 +35,27 @@ class CommuteView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        KoText(
-          '평균 통근 ${average.round()}분',
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            color: AppColors.ink,
+        Text.rich(
+          TextSpan(
+            text: '${keepWords('평균 통근')} ',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+            children: [
+              TextSpan(
+                text: keepWords('${average.round()}분'),
+                style: const TextStyle(
+                  fontSize: 23,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.deepGreen,
+                ),
+              ),
+            ],
           ),
+          semanticsLabel: '평균 통근 ${average.round()}분',
         ),
         const SizedBox(height: 3),
         KoText(

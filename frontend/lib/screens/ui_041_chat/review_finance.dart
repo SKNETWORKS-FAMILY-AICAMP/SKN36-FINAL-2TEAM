@@ -35,6 +35,7 @@ class ReviewFinance extends StatelessWidget {
                     : null,
                 emptyError: switch (key) {
                   FinanceKey.income => '꼭 필요해요. 금액을 적어 주세요.',
+                  FinanceKey.expenses => '꼭 필요해요. 금액을 적어 주세요.',
                   FinanceKey.savingGoal => '꼭 필요해요. 저축하지 않으면 0을 적어 주세요.',
                   _ => null,
                 },

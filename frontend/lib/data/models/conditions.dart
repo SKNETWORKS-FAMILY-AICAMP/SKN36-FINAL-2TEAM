@@ -80,9 +80,6 @@ const householdOptions = ['혼자', '2명', '3명 이상'];
 /// 고를 수 있는 희망 통근시간(분). 대화에서 말한 다른 값은 목록에 더해서 보여 준다.
 const commuteOptions = [10, 20, 30, 40, 50, 60, 90, 120];
 
-/// 가장 중요한 것을 묻는 질문의 답 세 가지.
-const priorityOptions = ['출퇴근이 편한 거요', '주거비가 적게 드는 거요', '생활시설이 가까운 거요'];
-
 /// 요구사항의 생활시설 15종을 묶은 일곱 분류.
 const facilityGroups = {
   '교육·자기계발': ['스터디카페', '서점', '학원'],
@@ -106,16 +103,6 @@ const seoulDistricts = [
   '성동구', '성북구', '송파구', '양천구', '영등포구', //
   '용산구', '은평구', '종로구', '중구', '중랑구',
 ];
-
-/// 생활 분류를 얼마나 볼지. 화면에는 퍼센트를 내놓지 않는다.
-enum LifeLevel {
-  off('안 봐요'),
-  normal('보통'),
-  high('중요해요');
-
-  const LifeLevel(this.label);
-  final String label;
-}
 
 /// 출근하는 곳을 찾은 결과 한 줄.
 class Place {
@@ -141,7 +128,7 @@ class RecommendRequest {
     this.facilities = const [],
     this.ageBand,
     this.preferredDistricts = const [],
-    this.lifeLevels = const {},
+    this.facilityWeights = const {},
   });
 
   final String? destination;
@@ -155,6 +142,6 @@ class RecommendRequest {
   final String? ageBand;
   final List<String> preferredDistricts;
 
-  /// 일곱 분류를 얼마나 볼지. 비어 있으면 모두 보통이다.
-  final Map<String, LifeLevel> lifeLevels;
+  /// 확인한 생활유형에서 계산한 시설 14종의 비중(합계 1.0). 가짜 추천과 비회원 API가 함께 쓴다.
+  final Map<String, double> facilityWeights;
 }

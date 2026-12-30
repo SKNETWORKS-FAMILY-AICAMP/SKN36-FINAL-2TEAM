@@ -2,44 +2,28 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/life_type_look.dart';
 import '../../app/theme.dart';
-import '../../data/models/answers.dart';
-import '../../data/models/conditions.dart';
 import '../../data/models/life_type.dart';
 import '../../widgets/app_dialog.dart';
-import '../../widgets/formatters.dart';
-import '../../widgets/ko_text.dart';
 import '../../widgets/card_frame.dart';
 import '../../widgets/input_fields.dart';
+import '../../widgets/ko_text.dart';
 import 'life_type_dialog.dart';
 import 'recommend_chat_controller.dart';
 
-/// 대화에서 읽은 생활유형 제안. 사용자가 맞다고 해야 비중에 반영한다.
+/// 확인 카드를 마친 뒤 보여 주는 단일 생활유형 확인 카드.
+/// 사용자가 '이 유형으로 추천받기'로 확인하기 전에는 추천을 계산하지 않는다.
 class LifeTypeCard extends StatelessWidget {
   const LifeTypeCard({super.key, required this.chat});
   final RecommendChatController chat;
 
   @override
   Widget build(BuildContext context) {
-    if (chat.lifePostponed) {
-      return Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        children: [
-          const KoText('생활유형은 나중에 확인할게요.', style: smallMuted),
-          TextButton(
-            onPressed: () => showLifeTypeDialog(context, chat),
-            child: const Text('생활유형 보기'),
-          ),
-        ],
-      );
-    }
     final type = chat.shownLifeType;
-    final confirmed = chat.answers.lifeType != null;
     final reading = chat.lifeReading;
-    final byHand = confirmed && chat.lifePickedByHand;
-    final evidence = type != null
-        ? reading.evidenceOf(type)
-        : [for (final candidate in reading.candidates) ...candidate.evidence];
+    final byHand = chat.answers.lifeType != null && chat.lifePickedByHand;
+    final matchesReading = type != null && reading.type == type;
+    final evidence = matchesReading ? reading.evidence : const <LifeEvidence>[];
+
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -51,29 +35,21 @@ class LifeTypeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LifeTypeBanner(
-            kicker: '대화로 살펴본 나의 생활 선호 · 예시',
-            title:
-                type?.label ??
-                (reading.isMixed ? '여러 생활 선호가 함께 보여요' : '생활유형은 아직 정하지 않았어요'),
-            subtitle:
-                type?.subtitle ??
-                reading.candidates.map((c) => c.type.label).join(' · '),
+            kicker: '대화로 살펴본 나의 생활유형',
+            title: type?.label ?? '가까운 생활유형을 직접 골라 주세요',
+            subtitle: type?.subtitle ?? '10가지 생활유형',
             message: type == null
-                ? (reading.isMixed
-                      ? '한 유형으로 단정하지 않고 함께 살펴볼게요.'
-                      : '알려 주신 선호가 더 모이면 함께 정리할 수 있어요.')
+                ? '말씀만으로는 한 가지 유형으로 단정하지 않았어요.'
                 : byHand
                 ? '직접 고른 유형이에요.'
-                : '지금 대화에서 읽은 제안이에요.',
-            status: confirmed
+                : type.motto,
+            status: type == null
+                ? '직접 선택 필요'
+                : chat.answers.lifeType != null
                 ? '내가 확인함'
-                : type == null && !reading.isMixed
-                ? '아직 미정'
                 : '확인 필요',
-            confirmed: confirmed,
-            types: type != null
-                ? [type]
-                : [for (final c in reading.candidates.take(2)) c.type],
+            confirmed: chat.answers.lifeType != null,
+            types: [?type],
           ),
           Padding(
             padding: const EdgeInsets.all(18),
@@ -82,52 +58,45 @@ class LifeTypeCard extends StatelessWidget {
               children: [
                 if (type != null)
                   KoText(type.description)
-                else if (!reading.isMixed)
-                  const KoText(
-                    '시설이나 취미를 말하지 않았다고 균형형·휴식형으로 정하지 않아요. 유형을 건너뛰어도 동네 추천은 계속할 수 있어요.',
-                  ),
-                if (byHand)
-                  const KoText(
-                    '대화 분석으로 확정한 결과가 아니라 직접 선택한 생활유형이에요.',
-                    style: smallMuted,
-                  )
                 else
+                  const KoText(
+                    '비어 있는 정보를 임의로 짐작하지 않고 10가지 생활유형을 모두 준비했어요. ‘다른 유형 보기’를 눌러 가장 가까운 생활 모습을 골라 주세요.',
+                  ),
+                if (byHand && !matchesReading)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: KoText('직접 선택한 생활유형이에요.', style: smallMuted),
+                  )
+                else if (evidence.isNotEmpty)
                   LifeEvidenceList(evidence: evidence, limit: 2),
                 if (chat.lifeSourcesChanged)
-                  KoText(
-                    confirmed
-                        ? '조건이 바뀌었어요. 정해 둔 유형은 그대로 두었으니 맞는지 봐 주세요.'
-                        : '생활 선호가 바뀌어 새로 정리했어요. 다시 확인해 주세요.',
-                    style: warningText,
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: KoText(
+                      '조건이 바뀌었어요. 이 유형이 맞는지 확인해 주세요.',
+                      style: warningText,
+                    ),
                   ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    if (type != null && !confirmed)
-                      FilledButton.tonal(
-                        onPressed: () => applyLifeType(context, chat, type),
-                        child: const Text('이 유형이 맞아요'),
+                    if (type != null)
+                      FilledButton(
+                        onPressed: () => chat.confirmLifeTypeAndRecommend(type),
+                        child: const Text('이 유형으로 추천받기'),
                       ),
                     OutlinedButton(
-                      onPressed: () => showLifeTypeDialog(context, chat),
-                      child: Text(
-                        type != null
-                            ? '이유 자세히 보기·고치기'
-                            : reading.isMixed
-                            ? '자세히 보고 고르기'
-                            : '생활 선호 알려 주기',
+                      onPressed: () => showLifeTypeDialog(
+                        context,
+                        chat,
+                        initialShowAll: type == null,
                       ),
-                    ),
-                    OutlinedButton(
-                      onPressed: chat.postponeLifeType,
-                      child: const Text('나중에 보기'),
+                      child: const Text('다른 유형 보기'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                KoText(lifeTypeEffect(chat.answers, type), style: smallMuted),
               ],
             ),
           ),
@@ -137,37 +106,28 @@ class LifeTypeCard extends StatelessWidget {
   }
 }
 
-/// 유형을 정하거나 빼고, 비중이 어떻게 됐는지 알려 준다.
+/// 생활유형 창에서 다른 유형으로 바꿨을 때 적용하고 안내한다.
 void applyLifeType(
   BuildContext context,
   RecommendChatController chat,
-  LifeType? type, {
+  LifeType type, {
   bool byHand = false,
 }) {
   final effect = chat.setLifeType(type, byHand: byHand);
-  showNotice(context, switch (effect) {
-    LifeTypeEffect.same =>
-      type == null ? '생활유형을 반영하지 않을게요.' : '생활유형을 정했어요. 비중은 그대로예요.',
-    LifeTypeEffect.review => '생활 세부 비중을 맞춰 두었어요. 추천받기를 누르면 반영돼요.',
-    LifeTypeEffect.editing => '생활 세부 비중을 바꿨어요. 다시 추천받기를 누르면 결과가 바뀌어요.',
-  });
-}
-
-/// 이 유형이 추천에 어떻게 쓰이는지 한 줄로 알려 준다.
-String lifeTypeEffect(Answers answers, LifeType? type) {
-  if (type == null) {
-    return '유형은 지금의 생활 선호를 정리한 예시예요. 유형을 정하면 생활 세부 비중에 반영해요.';
+  switch (effect) {
+    case LifeTypeEffect.same:
+      break;
+    case LifeTypeEffect.review:
+      showNotice(
+        context,
+        '${type.label} 유형으로 골랐어요. ‘이 유형으로 추천받기’를 누르면 추천을 계산해요.',
+      );
+    case LifeTypeEffect.editing:
+      showNotice(
+        context,
+        '${type.label} 유형으로 바꿨어요. 추천을 다시 받아야 새 유형의 가중치가 반영돼요.',
+      );
   }
-  if (type.groups.isEmpty) {
-    return '여러 생활을 고르게 보는 유형이라 따로 올리는 분류가 없어요. ‘필요한 시설’에서 고른 것은 그대로 중요하게 봐요.';
-  }
-  final groups = withObject(type.groups.join(', '));
-  if (type != answers.lifeType) {
-    return '이 유형으로 정하면 생활 세부 비중에서 $groups ‘중요해요’로 맞춰요. 추천 결과는 추천받기를 누른 뒤에 바뀌어요.';
-  }
-  return type.groups.every((g) => answers.lifeLevelOf(g) == LifeLevel.high)
-      ? '생활 세부 비중에서 $groups ‘중요해요’로 맞춰 두었어요.'
-      : '이 유형의 분류를 ‘생활 세부 조절’에서 직접 바꿔 두었어요. 직접 고친 값을 먼저 써요.';
 }
 
 /// 유형 이름과 그림을 나란히 놓은 띠.
@@ -187,7 +147,7 @@ class LifeTypeBanner extends StatelessWidget {
   final String subtitle;
   final String message;
 
-  /// 그림을 보여 줄 유형. 비어 있으면 유형 그림 대신 기본 캐릭터를 쓴다.
+  /// 그림을 보여 줄 유형. 비어 있으면 기본 캐릭터를 쓴다.
   final List<LifeType> types;
   final String? kicker;
   final String? status;
@@ -261,7 +221,7 @@ class LifeTypeBanner extends StatelessWidget {
   }
 }
 
-/// 유형을 읽은 근거. 사용자가 한 말을 그대로 보여 준다.
+/// 유형을 읽은 근거. 사용자가 한 말을 왼쪽 선과 함께 그대로 보여 준다.
 class LifeEvidenceList extends StatelessWidget {
   const LifeEvidenceList({super.key, required this.evidence, this.limit = 3});
   final List<LifeEvidence> evidence;
@@ -275,10 +235,20 @@ class LifeEvidenceList extends StatelessWidget {
       children: [
         for (final source in byKind.values.take(limit))
           Padding(
-            padding: const EdgeInsets.only(top: 9),
-            child: KoText(
-              '${source.kind.label}\n“${source.text.length > 120 ? '${source.text.substring(0, 120)}…' : source.text}”',
-              style: const TextStyle(fontSize: 13.5, height: 1.55),
+            padding: const EdgeInsets.only(top: 10),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(
+                  left: BorderSide(color: AppColors.green, width: 3),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: KoText(
+                  '${source.kind.label}\n“${source.text.length > 120 ? '${source.text.substring(0, 120)}…' : source.text}”',
+                  style: const TextStyle(fontSize: 13.5, height: 1.55),
+                ),
+              ),
             ),
           ),
       ],

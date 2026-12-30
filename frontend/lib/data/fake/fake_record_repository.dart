@@ -1,12 +1,13 @@
 import '../models/answers.dart';
 import '../models/conditions.dart';
+import '../models/life_type.dart';
 import '../models/recommendation.dart';
 import '../repositories.dart';
 import 'fake_auth_repository.dart';
 import 'fake_recommendation_repository.dart';
 
 /// 회원의 최근 추천을 메모리에만 두는 가짜 저장소. 앱을 다시 켜면 비워진다.
-/// 전에 써 본 회원으로 체험하면 예시 추천 6개와 지난번 비중을 넣어 둔다.
+/// 전에 써 본 회원으로 체험하면 예시 추천 6개와 지난번 순서를 넣어 둔다.
 class FakeRecordRepository implements RecordRepository {
   FakeRecordRepository(this._auth, {this._now = DateTime.now});
 
@@ -77,7 +78,8 @@ class FakeRecordRepository implements RecordRepository {
           'person-$index',
           _now(),
           person.conditions,
-          person.weights,
+          weights: person.weights,
+          lifeType: person.lifeType,
         ),
       ),
   ];
@@ -85,10 +87,14 @@ class FakeRecordRepository implements RecordRepository {
   Future<void> _seedExamples() async {
     if (_seeded || !_auth.hasUsedBefore) return;
     _seeded = true;
-    _lastWeights ??= const WeightSettings(
-      priority: '출퇴근이 편한 거요',
-      weights: Weights(housing: 30, commute: 50, infrastructure: 20),
-      lifeLevels: {'음식점·카페': LifeLevel.high, '차량': LifeLevel.off},
+    const priorOrder = [
+      ScoreKind.commute,
+      ScoreKind.housing,
+      ScoreKind.infrastructure,
+    ];
+    _lastWeights ??= WeightSettings(
+      priorities: priorOrder,
+      weights: Weights.fromPriorities(priorOrder),
     );
     for (final (index, example) in _examples.indexed) {
       final (days, place, minutes, deposit, rent, housing, areas) = example;
@@ -106,6 +112,7 @@ class FakeRecordRepository implements RecordRepository {
             ConditionKey.facilities: [index.isOdd ? '운동시설' : '마트'],
             if (areas.isNotEmpty) ConditionKey.area: areas,
           },
+          lifeType: index.isOdd ? LifeType.health : LifeType.convenience,
         ),
       );
     }
@@ -114,10 +121,17 @@ class FakeRecordRepository implements RecordRepository {
   Future<PastRecommendation> _makeExample(
     String id,
     DateTime madeAt,
-    Map<ConditionKey, Object> values, [
-    Weights weights = Weights.standard,
-  ]) async {
-    final answers = Answers()..weights = weights;
+    Map<ConditionKey, Object> values, {
+    Weights? weights,
+    LifeType lifeType = LifeType.convenience,
+  }) async {
+    final resolvedWeights = weights ?? Weights.standard;
+    final order = [...ScoreKind.values]
+      ..sort((a, b) => resolvedWeights.of(b).compareTo(resolvedWeights.of(a)));
+    final answers = Answers()
+      ..priorities = List.unmodifiable(order)
+      ..weights = resolvedWeights
+      ..lifeType = lifeType;
     values.forEach((key, value) {
       answers.conditions[key] = ConditionField(value: value, confirmed: true);
     });
@@ -162,6 +176,7 @@ const _people = [
       ConditionKey.facilities: ['운동시설', '마트'],
     },
     weights: Weights(housing: 25, commute: 55, infrastructure: 20),
+    lifeType: LifeType.health,
   ),
   (
     name: '수현',
@@ -176,5 +191,6 @@ const _people = [
       ConditionKey.facilities: ['스터디카페', '서점', '편의점'],
     },
     weights: Weights.standard,
+    lifeType: LifeType.growth,
   ),
 ];

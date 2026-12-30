@@ -121,7 +121,19 @@ class _RegionAnalysisState extends State<RegionAnalysis> {
       children: [
         CardLabel('${_index + 1}위 · 서울 ${region.district}'),
         const SizedBox(height: 4),
-        PageTitle('${region.name} 지역 분석'),
+        Semantics(
+          header: true,
+          child: KoText(
+            '${region.name} 지역 분석',
+            style: const TextStyle(
+              fontSize: 32,
+              height: 1.28,
+              letterSpacing: -0.8,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
         const SizedBox(height: 4),
         KoText(
           '${withObject(target.destination)} 기준으로 본 ${target.isExample ? '가상 추천' : '확인한 추천'}이에요.',
@@ -405,18 +417,36 @@ class _RegionTabs extends StatelessWidget {
 
   Widget _region(BuildContext context, RecommendedRegion region, int rank) {
     final average = region.detail?.commute.averageMinutes;
+    final isWide = MediaQuery.sizeOf(context).width >= Breakpoints.wide;
     final name = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        CardLabel('$rank위'),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(region.name, style: _tabName),
+          alignment: Alignment.centerLeft,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              KoText(
+                '$rank위',
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.green,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(region.name, style: _tabName),
+            ],
+          ),
         ),
+        const SizedBox(height: 2),
         FittedBox(
           fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
           child: Text(
             '${region.district} · ${average == null ? '통근 미확인' : '평균 ${average.round()}분'}',
             style: smallMuted,
@@ -424,34 +454,51 @@ class _RegionTabs extends StatelessWidget {
         ),
       ],
     );
-    final score = Text(
-      '${region.totalScore?.round() ?? '–'}',
-      semanticsLabel: '종합 점수 ${region.totalScore?.round() ?? '미확인'}',
-      style: const TextStyle(
-        fontSize: 28,
-        height: 1.2,
-        fontWeight: FontWeight.w800,
-        color: AppColors.deepGreen,
+    final scoreValue = region.totalScore?.round();
+    final score = Semantics(
+      label: '종합 점수 ${scoreValue ?? '미확인'}',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: isWide
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${scoreValue ?? '–'}',
+            style: const TextStyle(
+              fontSize: 27,
+              height: 1.05,
+              fontWeight: FontWeight.w800,
+              color: AppColors.deepGreen,
+            ),
+          ),
+          const Text(
+            '종합 점수',
+            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+          ),
+        ],
       ),
     );
-    return MediaQuery.sizeOf(context).width >= Breakpoints.wide
+    return isWide
         ? Row(
             children: [
               Expanded(child: name),
+              const SizedBox(width: 8),
               score,
             ],
           )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [name, score],
+            children: [name, const SizedBox(height: 4), score],
           );
   }
 }
 
 const _tabName = TextStyle(
-  fontSize: 18,
-  height: 1.35,
+  fontSize: 20,
+  height: 1.3,
   fontWeight: FontWeight.w800,
   color: AppColors.ink,
 );

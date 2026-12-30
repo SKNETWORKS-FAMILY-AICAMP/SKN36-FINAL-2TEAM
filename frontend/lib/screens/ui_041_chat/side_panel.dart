@@ -1,12 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
-import '../../data/models/conditions.dart';
-import '../../widgets/formatters.dart';
-import '../../widgets/ko_text.dart';
 import '../../widgets/card_frame.dart';
-import 'chat_texts.dart';
 import '../../widgets/input_fields.dart';
+import '../../widgets/ko_text.dart';
 import 'past_conditions.dart';
 import 'recommend_chat_controller.dart';
 
@@ -27,7 +24,8 @@ Future<void> showConditionsSheet(
   ),
 );
 
-/// 내 조건. 보기만 하고, 고치는 곳은 확인 카드 하나다(12-23 결정).
+/// 오른쪽 '내 조건' 패널. 한 줄에 항목 이름 · 값 · 상태를 보여 주고,
+/// 방금 바뀌거나 채워진 줄만 1.5초 동안 연한 초록으로 표시한다.
 class SidePanel extends StatelessWidget {
   const SidePanel({super.key, required this.chat});
   final RecommendChatController chat;
@@ -35,118 +33,127 @@ class SidePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: chat,
-    builder: (context, _) => ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            const CardTitle('내 조건'),
-            if (chat.pastChoices.isNotEmpty && !chat.asksToResume)
-              OutlinedButton(
-                onPressed: () => showPastConditions(context, chat),
-                child: const Text('지난 조건 불러오기'),
-              ),
+    builder: (context, _) {
+      final rows = chat.sidePanelRows;
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              const CardTitle('내 조건'),
+              if (chat.pastChoices.isNotEmpty && !chat.asksToResume)
+                OutlinedButton(
+                  onPressed: () => showPastConditions(context, chat),
+                  child: const Text('지난 조건 불러오기'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final (index, item) in rows.indexed) ...[
+            if (index > 0) const Divider(height: 1),
+            _SidePanelRow(
+              item: item,
+              turnId: chat.turnId,
+              isFresh: chat.freshRowKeys.contains(item.id),
+              previousValue: chat.previousRowValues[item.id],
+            ),
           ],
-        ),
-        const SizedBox(height: 8),
-        KoText(_guide, style: smallMuted),
-        const SizedBox(height: 12),
-        for (final (index, row) in _rows.indexed) ...[
-          if (index > 0) const Divider(),
-          row,
+          const SizedBox(height: 14),
+          KoText(_guide, style: smallMuted),
         ],
-      ],
-    ),
+      );
+    },
   );
 
   String get _guide => chat.isReviewing
       ? '가운데 카드에서 고치면 여기도 바로 바뀌어요.'
       : chat.questionsDone
       ? '이 조건으로 추천했어요. 바꾸려면 결과 위의 ‘조건·비중 바꾸기’를 눌러 주세요.'
-      : '대화하며 채워져요. ‘이전 질문’으로 돌아가 바꾸거나, 질문이 끝난 뒤 한 번에 고칠 수 있어요.';
-
-  List<Widget> get _rows {
-    final answers = chat.answers;
-    final maxRent = chat.plan.maxRentWon;
-    return [
-      for (final key in ConditionKey.values) ...[
-        if (key == ConditionKey.rent && maxRent != null)
-          _Row(label: '낼 수 있는 월세', text: formatManwon(maxRent), filled: true),
-        _Row(
-          label: key.label,
-          text: _shorten(describeCondition(key, answers)),
-          filled: answers.field(key).hasValue,
-          confirmed: answers.field(key).hasValue
-              ? answers.field(key).confirmed
-              : null,
-        ),
-      ],
-      if (answers.hasSize)
-        _Row(label: '전용면적', text: sizeText(answers.size!), filled: true),
-      _Row(
-        label: '가장 중요한 것',
-        text: answers.priority ?? '아직 비어 있어요',
-        filled: answers.priority != null,
-      ),
-    ];
-  }
-
-  /// 많이 고르면 앞의 네 개만 보여 준다.
-  String _shorten(String text) {
-    final items = text.split(', ');
-    return items.length > 5
-        ? '${items.take(4).join(', ')} 외 ${items.length - 4}개'
-        : text;
-  }
+      : '대화하며 채워져요. 말로 고치거나 마지막 확인 카드에서 고칠 수 있어요.';
 }
 
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.label,
-    required this.text,
-    required this.filled,
-    this.confirmed,
+class _SidePanelRow extends StatelessWidget {
+  const _SidePanelRow({
+    required this.item,
+    required this.turnId,
+    required this.isFresh,
+    this.previousValue,
   });
-  final String label;
-  final String text;
-  final bool filled;
 
-  /// null이면 확인 표시를 하지 않는다.
-  final bool? confirmed;
+  final SidePanelItem item;
+  final int turnId;
+  final bool isFresh;
+  final String? previousValue;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 11),
-    child: MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          KoText(label, style: smallMuted),
-          const SizedBox(height: 3),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (!isFresh) return _content(highlight: 0, showBeforeAfter: false);
+    if (disableAnimations) {
+      return Semantics(
+        liveRegion: true,
+        child: _content(highlight: 1, showBeforeAfter: previousValue != null),
+      );
+    }
+    return Semantics(
+      liveRegion: true,
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey('fresh-${item.id}-$turnId'),
+        tween: Tween(begin: 1, end: 0),
+        duration: const Duration(milliseconds: 1500),
+        curve: Curves.easeOut,
+        builder: (context, t, _) => _content(
+          highlight: t,
+          showBeforeAfter: previousValue != null && t > 0.05,
+        ),
+      ),
+    );
+  }
+
+  Widget _content({required double highlight, required bool showBeforeAfter}) {
+    final background = Color.lerp(
+      Colors.transparent,
+      AppColors.soft,
+      highlight,
+    );
+    final display = showBeforeAfter && previousValue != null
+        ? '$previousValue → ${item.value}'
+        : item.value;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+        child: MergeSemantics(
+          child: Row(
             children: [
+              SizedBox(width: 96, child: KoText(item.label, style: smallMuted)),
+              const SizedBox(width: 8),
               Expanded(
                 child: KoText(
-                  text,
+                  display,
                   style: TextStyle(
-                    fontSize: 15.5,
-                    height: 1.45,
-                    fontWeight: filled ? FontWeight.w700 : FontWeight.w400,
-                    color: filled ? AppColors.ink : AppColors.muted,
+                    fontSize: 14.5,
+                    height: 1.35,
+                    fontWeight: item.filled ? FontWeight.w700 : FontWeight.w400,
+                    color: item.filled ? AppColors.ink : AppColors.muted,
                   ),
                 ),
               ),
-              if (confirmed case final done?)
+              if (item.confirmed case final done?) ...[
+                const SizedBox(width: 6),
                 StatusTag(done ? '확인함' : '확인 필요', waiting: !done),
+              ],
             ],
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

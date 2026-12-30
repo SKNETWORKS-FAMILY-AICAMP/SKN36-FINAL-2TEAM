@@ -383,7 +383,7 @@ void main() {
   testWidgets('옮긴 조건은 도우미에서 지워도 추천 챗봇에 남는다', (tester) async {
     final chat = await openReview(tester);
     final assistant = assistantOf(tester);
-    await tapVisible(tester, find.text('이 조건으로 동네 찾기'));
+    await confirmReviewAndLifeType(tester);
     await settle(tester, chat.send('계약서를 확인하고 싶어요'));
     await tapVisible(tester, find.text('도우미 챗봇으로 옮기기'));
     await tapVisible(tester, find.text('옮기기'));

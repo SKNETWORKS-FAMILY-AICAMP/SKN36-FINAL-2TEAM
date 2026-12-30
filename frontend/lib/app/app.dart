@@ -17,6 +17,7 @@ class EscapeHomeApp extends StatefulWidget {
     required this.repositories,
     required this.guestSession,
     this.initialLocation,
+    this.minThinking = const Duration(seconds: 1),
   });
 
   final AppRepositories repositories;
@@ -24,6 +25,9 @@ class EscapeHomeApp extends StatefulWidget {
 
   /// 테스트에서 특정 화면부터 열 때 쓴다.
   final String? initialLocation;
+
+  /// 챗봇이 생각하는 모습을 보여 주는 최소 시간.
+  final Duration minThinking;
 
   @override
   State<EscapeHomeApp> createState() => _EscapeHomeAppState();
@@ -35,6 +39,7 @@ class _EscapeHomeAppState extends State<EscapeHomeApp> {
   late final _recommendChat = RecommendChatController(
     widget.repositories,
     widget.guestSession,
+    minThinking: widget.minThinking,
   );
   late final _assistant = AssistantController(
     widget.repositories,

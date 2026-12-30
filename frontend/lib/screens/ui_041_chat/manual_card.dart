@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../data/models/conditions.dart';
+import '../../data/models/recommendation.dart';
 import '../../data/repositories.dart';
-import '../../widgets/ko_text.dart';
 import '../../widgets/card_frame.dart';
+import '../../widgets/input_fields.dart';
+import '../../widgets/ko_text.dart';
 import 'chat_texts.dart';
 import 'condition_fields.dart';
-import '../../widgets/input_fields.dart';
 import 'recommend_chat_controller.dart';
 
 /// 챗봇 대신 직접 적는 카드. AI가 답하지 못할 때도 끝까지 진행할 수 있다.
@@ -21,13 +22,14 @@ class ManualCard extends StatefulWidget {
 
 class _ManualCardState extends State<ManualCard> {
   final _form = GlobalKey<FormState>();
-  late final ChatQuestion _question = widget.chat.question!;
+  late final List<ChatQuestion> _questions = widget.chat.manualQuestions;
+  late final List<AnswerKey> _keys = [for (final q in _questions) ...q.keys];
   late final Map<AnswerKey, Object?> _values = {
-    for (final key in _question.keys) key: _current(key),
+    for (final key in _keys) key: _current(key),
   };
-  late String _priority = priorityOptions.contains(widget.chat.answers.priority)
-      ? widget.chat.answers.priority!
-      : priorityOptions.first;
+  late List<ScoreKind> _priorities = [
+    ...widget.chat.answers.effectivePriorities,
+  ];
 
   Object? _current(AnswerKey key) {
     final answers = widget.chat.answers;
@@ -38,14 +40,31 @@ class _ManualCardState extends State<ManualCard> {
     return answers.size;
   }
 
+  void _movePriority(int index, int delta) {
+    final next = index + delta;
+    if (next < 0 || next >= _priorities.length) return;
+    setState(() {
+      final list = [..._priorities];
+      final item = list.removeAt(index);
+      list.insert(next, item);
+      _priorities = list;
+    });
+  }
+
   void _submit() {
     if (!_form.currentState!.validate()) return;
-    widget.chat.submitManual(_values, priority: _priority);
+    widget.chat.submitManual(
+      _values,
+      priorities: _questions.contains(ChatQuestion.priority)
+          ? _priorities
+          : null,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final chat = widget.chat;
+    final first = _questions.first;
     return CardFrame(
       label: '대화를 계속할 수 있어요',
       title: '직접 입력하기',
@@ -53,7 +72,7 @@ class _ManualCardState extends State<ManualCard> {
         const KoText('AI가 답하지 못해도 괜찮아요. 알고 계신 내용만 적어 주세요.'),
         const SizedBox(height: 12),
         KoText(
-          plainQuestion(_question),
+          _questions.map(plainQuestion).join(' '),
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             color: AppColors.ink,
@@ -65,16 +84,45 @@ class _ManualCardState extends State<ManualCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final key in _question.keys) _field(key),
-              if (_question == ChatQuestion.priority)
-                LabeledField(
-                  label: '가장 중요한 것',
-                  child: SelectField(
-                    value: _priority,
-                    options: {for (final text in priorityOptions) text: text},
-                    onChanged: (value) => setState(() => _priority = value!),
+              for (final (index, key) in _keys.indexed) ...[
+                if (index > 0) const SizedBox(height: 12),
+                _field(key),
+              ],
+              if (_questions.contains(ChatQuestion.priority))
+                for (final (index, kind) in _priorities.indexed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${index + 1}순위 · ${kind.label} (${priorityRankWeights[index]})',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            OutlinedButton(
+                              onPressed: index > 0
+                                  ? () => _movePriority(index, -1)
+                                  : null,
+                              child: const Text('위로'),
+                            ),
+                            const SizedBox(width: 6),
+                            OutlinedButton(
+                              onPressed: index < _priorities.length - 1
+                                  ? () => _movePriority(index, 1)
+                                  : null,
+                              child: const Text('아래로'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
             ],
           ),
         ),
@@ -92,12 +140,12 @@ class _ManualCardState extends State<ManualCard> {
               child: Text(
                 chat.isAskingAgain
                     ? '그대로 두기'
-                    : requiredLater(_question.keys.firstOrNull) == null
+                    : requiredLater(first.keys.firstOrNull) == null
                     ? '모르는 항목은 건너뛰기'
                     : '나중에 적기',
               ),
             ),
-            if (chat.step > 0)
+            if (chat.canGoBack)
               OutlinedButton(
                 onPressed: chat.busy ? null : chat.goToPreviousQuestion,
                 child: const Text('이전 질문'),

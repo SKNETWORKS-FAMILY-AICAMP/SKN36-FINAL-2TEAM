@@ -2,17 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../data/models/conditions.dart';
-import '../../widgets/formatters.dart';
-import '../../widgets/ko_text.dart';
 import '../../widgets/card_frame.dart';
-import 'condition_fields.dart';
+import '../../widgets/formatters.dart';
 import '../../widgets/input_fields.dart';
+import '../../widgets/ko_text.dart';
+import 'condition_fields.dart';
 import 'recommend_chat_controller.dart';
 import 'review_finance.dart';
 import 'review_weights.dart';
 
-/// 확인 카드. 조건·예산·비중을 한 장에서 확인하고, 추천은 맨 아래 버튼을 눌러야
-/// 한 번만 요청한다.
+/// 확인 카드. 조건·예산·우선순위를 한 장에서 확인하고,
+/// 맨 아래 버튼을 누르면 생활유형 분류·확인 단계(또는 이미 유형을 정했으면 추천 계산)로 넘어간다.
 class ReviewCard extends StatefulWidget {
   const ReviewCard({super.key, required this.chat, required this.submitKey});
   final RecommendChatController chat;
@@ -28,15 +28,12 @@ class ReviewCardState extends State<ReviewCard> {
   final _form = GlobalKey<FormState>();
   final _conditionsKey = GlobalKey();
   final _financeKey = GlobalKey();
-  final _lifeKey = GlobalKey();
   final _moreFields = ExpansibleController();
-  final _lifeTune = ExpansibleController();
   String? _problem;
 
   @override
   void dispose() {
     _moreFields.dispose();
-    _lifeTune.dispose();
     super.dispose();
   }
 
@@ -49,7 +46,6 @@ class ReviewCardState extends State<ReviewCard> {
       return;
     }
     setState(() => _problem = problem?.message ?? '표시된 칸을 고치거나 비워 주세요.');
-    if (problem == ReviewProblem.lifeAllOff) _lifeTune.expand();
     if (const [
       ReviewProblem.depositRange,
       ReviewProblem.sizeRange,
@@ -58,8 +54,9 @@ class ReviewCardState extends State<ReviewCard> {
       _moreFields.expand();
     }
     final part = switch (problem) {
-      ReviewProblem.lifeAllOff => _lifeKey,
-      ReviewProblem.income || ReviewProblem.savingGoal => _financeKey,
+      ReviewProblem.income ||
+      ReviewProblem.expenses ||
+      ReviewProblem.savingGoal => _financeKey,
       _ => _conditionsKey,
     };
     Scrollable.ensureVisible(
@@ -78,7 +75,7 @@ class ReviewCardState extends State<ReviewCard> {
       key: _form,
       child: CardFrame(
         label: editing ? '바꾼 뒤 다시 추천받아요' : '추천 전에 함께 확인해요',
-        title: editing ? '조건과 비중을 바꿔 볼까요?' : '이렇게 이해했어요',
+        title: editing ? '조건과 우선순위를 바꿔 볼까요?' : '이렇게 이해했어요',
         children: [
           ReviewPart(
             key: _conditionsKey,
@@ -107,16 +104,14 @@ class ReviewCardState extends State<ReviewCard> {
             key: _financeKey,
             number: 2,
             title: '내 독립 예산',
-            description: '월 실수령액과 매달 저축할 돈은 꼭 필요해요. 저축하지 않으면 0을 적어 주세요. 나머지는 비워 두어도 돼요.\n생활비는 독립한 뒤에 들 관리비·공과금·식비·교통비를 어림잡아 더하고, 월세와 저축은 빼 주세요.',
+            description: '월 실수령액, 한 달 생활비, 매달 저축할 돈은 꼭 필요해요. 저축하지 않으면 0을 적어 주세요. 나머지는 비워 두어도 돼요.\n생활비는 독립한 뒤에 들 관리비·공과금·식비·교통비를 어림잡아 더하고, 월세와 저축은 빼 주세요.',
             children: [ReviewFinance(chat: chat)],
           ),
           ReviewPart(
-            key: _lifeKey,
             number: 3,
-            title: '비중 조절',
-            description:
-                '가장 중요한 것을 고르면 비중이 자동으로 바뀌어요. 추천은 맨 아래 버튼을 누를 때 한 번만 계산해요.',
-            children: [ReviewWeights(chat: chat, lifeTune: _lifeTune)],
+            title: '우선순위와 비중',
+            description: '세 항목의 순서를 위아래로 바꾸면 비중이 45 · 35 · 20으로 맞춰져요. 생활 시설의 세부 비중은 다음 단계의 생활유형으로 정해요.',
+            children: [ReviewWeights(chat: chat)],
           ),
           if (_problem case final problem?)
             Padding(
