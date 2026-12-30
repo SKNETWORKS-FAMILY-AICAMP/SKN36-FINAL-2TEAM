@@ -86,6 +86,9 @@ class Settings:
     contract_quarantine_dir: str = field(default="", repr=False)
     contract_processor_url: str = field(default="", repr=False)
     contract_standard_catalog: str = field(default="", repr=False)
+    notification_sources_file: str = field(default="", repr=False)
+    notification_push_gateway_url: str = field(default="", repr=False)
+    notification_push_gateway_token: str = field(default="", repr=False)
     @property
     def consent_version(self) -> str:
         return f"{self.terms_version}+{self.privacy_version}"
@@ -143,6 +146,9 @@ class Settings:
             contract_quarantine_dir=environ.get("CONTRACT_QUARANTINE_DIR", "").strip(),
             contract_processor_url=environ.get("CONTRACT_PROCESSOR_URL", "").strip(),
             contract_standard_catalog=environ.get("CONTRACT_STANDARD_CATALOG", "").strip(),
+            notification_sources_file=environ.get("NOTIFICATION_SOURCES_FILE", "").strip(),
+            notification_push_gateway_url=environ.get("NOTIFICATION_PUSH_GATEWAY_URL", "").strip(),
+            notification_push_gateway_token=environ.get("NOTIFICATION_PUSH_GATEWAY_TOKEN", "").strip(),
             database_url=environ.get("DATABASE_URL", ""),
             jwt_secret=environ.get("AUTH_JWT_SECRET", ""),
             terms_version=environ.get("AUTH_TERMS_VERSION", ""),

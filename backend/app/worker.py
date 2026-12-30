@@ -12,6 +12,8 @@ from .integrations.kakao import KakaoClient
 from .modules.account.deletion import process_next_deletion
 from .modules.contracts.processor import LocalContractProcessor, local_processor_base
 from .modules.contracts.review_worker import ContractReviewer, process_next_analysis
+from .modules.notifications.sources import load_sources
+from .modules.notifications.worker import PushGateway, process_delivery, process_schedule
 from .modules.contracts.worker import process_next_document
 from .modules.recommendations.lease import recover_expired_development_jobs
 from .modules.recommendations.runtime import (
@@ -40,6 +42,10 @@ def main(*, fail_next_recommendation: bool = False) -> None:
             contract_base = local_processor_base(settings)
             contract_processor = LocalContractProcessor(model_client, settings, contract_base) if contract_base else None
             contract_reviewer = ContractReviewer(model_client, settings, contract_base) if contract_base else None
+            push_gateway = None
+            if settings.notification_push_gateway_url.startswith("https://") and settings.notification_push_gateway_token:
+                push_gateway = PushGateway(model_client, settings.notification_push_gateway_url,
+                                           settings.notification_push_gateway_token)
             logger.info("Recommendation worker mode: %s", settings.recommendation_job_mode)
 
             while True:
@@ -99,7 +105,17 @@ def main(*, fail_next_recommendation: bool = False) -> None:
                     except SQLAlchemyError:
                         logger.warning("Contract analysis worker could not process its queue. Retrying.")
 
-                if not any((processed, recommended, reported, contract_processed, analyzed)):
+                scheduled = delivered = False
+                try:
+                    with sessions() as db:
+                        scheduled = process_schedule(db, load_sources(settings.notification_sources_file))
+                    if push_gateway is not None:
+                        with sessions() as db:
+                            delivered = process_delivery(db, push_gateway)
+                except SQLAlchemyError:
+                    logger.warning("Notification worker could not process its queue. Retrying.")
+
+                if not any((processed, recommended, reported, contract_processed, analyzed, scheduled, delivered)):
                     sleep(2)
 
     except KeyboardInterrupt:
