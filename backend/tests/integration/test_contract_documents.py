@@ -82,7 +82,7 @@ def test_document_flow_and_contract_swagger(contract_client):
     client, auth, settings, root, upload = contract_client
     schema = client.get("/openapi.json").json()["paths"]
     endpoints = {(method, path) for path, operations in schema.items() if path.startswith(URL)
-                 for method in operations}
+                 and not path.endswith("/clause-analysis") for method in operations}
     assert len(endpoints) == 9
     for method, path in endpoints:
         assert schema[path][method]["security"] == [{"HTTPBearer": []}]

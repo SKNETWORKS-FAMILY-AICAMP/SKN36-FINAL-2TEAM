@@ -905,3 +905,27 @@ Swagger의 **health**에서 두 경로를 엽니다. 토큰과 입력값 없이 
 2. **API-062** `PUT /contracts/documents/{document_id}/fields`에 API-061에서 받은 `version`, 확인한 전체 `fields`, `confirmed: true`를 보냅니다. 이전 버전을 다시 보내면 `409 FIELD_VERSION_CONFLICT`입니다. 수정한 필드는 이전 추출 근거가 제거됩니다.
 
 검토 기한은 검토 필요 판정부터 최대 1시간이며, 원본 보관 기한은 접수부터 24시간입니다. 만료된 파일로 검사·승인·추출을 진행할 수 없으며, 워커가 정리를 재시도합니다. 파일 만료로 검증을 마친 구조화 결과가 지워지지는 않습니다. API-075로 문서를 삭제하면 문서의 검사·추출 결과도 제거합니다. **API-055·056의 OCR 원문 경로는 1차 제외**입니다.
+
+## 25. 회원 계약 관리·특약 분석 (#188)
+
+격리 PostgreSQL에 `python -m alembic -c database/alembic.ini upgrade head`를 실행하고 Swagger의 **Authorize**에 회원 JWT를 입력합니다. 아래 경로의 공통 접두사는 `/api/v1`입니다. 문서 기반 시나리오는 24절의 API-062까지 진행합니다. 분석 워커는 루프백 `CONTRACT_PROCESSOR_URL`의 M-011 `POST /internal/v1/contracts/review`와 `MODEL_SERVICE_TOKEN`을 사용합니다.
+
+### 25-1. 계약 등록 전 문서 특약 분석
+
+1. **TBD-DOC-ANALYZE** `POST /contracts/documents/{document_id}/clause-analysis`를 본문 없이 호출하고 `202`와 `CLAUSE_ANALYSIS` 작업을 확인합니다. 필드 확인 전에는 `409`입니다. 같은 버전의 요청을 반복하면 진행 중이거나 완료된 작업을 재사용합니다.
+2. **TBD-DOC-ANALYSIS-GET** 같은 경로의 `GET`으로 작업 진행 중 `409`, 완료 후 `200`을 확인합니다. `document_version`, `analysis_version`, `warnings`, `clauses`가 나옵니다. API-062로 필드를 다시 확정하면 이전 결과는 `stale: true`가 됩니다. 타인 문서는 `404`입니다.
+
+### 25-2. 계약 정보 등록·목록·변경·삭제
+
+1. **API-071** `POST /contracts`에 `{"document_id":"<확정 문서 UUID>"}` 또는 `{"fields":{"lease_type":"MONTHLY","deposit":10000000,"monthly_rent":650000,"end_date":"2027-12-31"}}`를 보내 `201`과 `version: 1`을 확인합니다. 특약 분석 전에도 등록할 수 있습니다.
+2. **API-072** `GET /contracts?limit=1`의 `next_cursor`로 다음 페이지를 조회합니다. 잘못된 커서는 `400`입니다. 목록 요약에는 직접 입력한 특약 자유문을 제외합니다.
+3. **API-073** `PATCH /contracts/{contract_id}`에 `{"version":1,"fields":{"end_date":"2028-01-01"},"notification_opt_in":true}`를 보내 `200`과 증가한 버전을 확인합니다. 끝 날짜에 대한 일정 규칙이 생성됩니다. 이전 버전은 `409`, 동의 철회는 일정 규칙 제거로 처리합니다.
+4. **API-074** `DELETE /contracts/{contract_id}`에서 `204` 및 빈 본문을 확인합니다. 저장한 분석과 일정 규칙은 함께 제거되며, 연결된 업로드 문서는 API-075로 별도 삭제합니다.
+
+### 25-3. 등록 계약 특약 분석·표준 비교
+
+1. **API-063** `POST /contracts/{contract_id}/clause-analysis`에 `{"version":1}`처럼 현재 버전을 보내 `202`를 확인합니다. 이전 버전은 `409`입니다. 모델에는 확정된 구조화 필드와 서버에 등록된 근거를 보냅니다.
+2. **API-064** 같은 경로의 `GET`으로 `contract_version`과 근거를 확인합니다. 검증된 ID가 없는 항목은 `NOT_VERIFIED`로 표시됩니다. 계약 수정 후 이전 결과는 `stale: true`가 됩니다. 모델 작업이 실패하면 조회는 `503`을 반환하며 다시 요청할 수 있습니다.
+3. **API-065** `GET /contracts/{contract_id}/standard-comparison`에서 버전, 근거, `MATCH`, `DIFFERENT`, `MISSING`을 확인합니다. 이 경로는 저장한 계약과 서버 기준을 비교합니다. `CONTRACT_STANDARD_CATALOG`에는 검증한 표준 문서의 `standard_version`, 각 `rules[].field_name`, `expected_fields`, `evidence`의 ID·제목·HTTPS URL·발췌를 설정합니다. 설정이 빠지거나 유효하지 않으면 `503 STANDARD_UNAVAILABLE`입니다.
+
+Swagger 스키마에서 9개 경로·메서드의 회원 인증을 검증했습니다. PostgreSQL 테스트에는 합성 표준 기준과 HTTP Mock을 사용했습니다. 실제 M-011·OCR·VLM, 운영 표준 데이터와 알림 발송은 별도 확인이 필요합니다. API-055·056은 1차 제외입니다.
