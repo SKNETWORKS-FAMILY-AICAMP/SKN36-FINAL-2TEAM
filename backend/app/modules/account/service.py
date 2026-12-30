@@ -7,7 +7,7 @@ from ...api.errors import ApiError
 from ...config import Settings
 from ...security import issue_access_token, new_refresh_token, refresh_token_hash
 from .models import AuthSession, User, UserProfile
-from .repository import lock_profile_for_update, lock_token_session, revoke_family, unlink_device
+from .repository import claim_refresh_rotation, lock_profile_for_update, lock_token_session, revoke_family, unlink_device
 from .schemas import AgeBand, AgeBandDetail, ProfileFields, ProfileUpdate, Tokens, UserData
 
 
@@ -57,10 +57,10 @@ def _rotate_refresh(db: Session, token: str, settings: Settings) -> Tokens | Non
         if expires_at <= now:
             return None
         user = db.get(User, current.user_id)
-        if current.rotated_at is not None or user is None or user.disabled_at is not None:
+        if (current.rotated_at is not None or user is None or user.disabled_at is not None
+                or not claim_refresh_rotation(db, current.session_id, now)):
             revoke_family(db, current.family_id, now)
             return None
-        current.rotated_at = now
         return _issue_session(db, settings, current.user_id, expires_at, current.family_id)
 
 

@@ -11,7 +11,7 @@ from .data_contract import RecommendationDataRequest
 from .fixtures import SUPPORTED_VERSIONS
 from .housing_aggregation import HousingSamplePolicy
 from .local_housing_provider import LocalParquetHousingProvider
-from .model_contract import RecommendationEvaluationRequest
+from .model_contract import EvaluationMode, RecommendationEvaluationRequest
 from .result_builder import build_recommendation_result
 from .scoring import RankingPolicy, rank_regions
 from .spatial_contract import SpatialEvaluationRequest
@@ -125,7 +125,22 @@ class DevelopmentRecommendationExecutor:
 
         location = Location.model_validate(snapshot["location"])
         weights = Weights.model_validate(snapshot["weights"])
+        ranking, evaluation, analysis, selected = self.rank_request(job_id, request, location, weights, mode="MOCK")
+        result = build_recommendation_result(
+            job_id, ranking, evaluation, analysis.aggregation,
+            selected_dongs=selected,
+            has_selection=bool(location.selected_dong_ids or location.region_selections),
+            limit=self.ranking_policy.limit,
+        )
+        result["metadata"]["expansion_required"] = list(analysis.expansion_required)
+        result["metadata"]["housing_sample_policy"] = saved_sample_policy.model_dump(mode="json")
+        result["metadata"]["ranking_policy"] = saved_ranking_policy.model_dump(mode="json")
+        return result
 
+    def rank_request(
+        self, evaluation_id: UUID, request: RecommendationDataRequest,
+        location: Location, weights: Weights, *, mode: EvaluationMode,
+    ):
         if location.destination is None or location.max_commute_minutes is None:
             raise ValueError("Confirmed commute conditions required")
 
@@ -148,9 +163,9 @@ class DevelopmentRecommendationExecutor:
         )
 
         payload = RecommendationEvaluationRequest(
-            evaluation_id=job_id,
-            mode="MOCK",
-            formula_version=snapshot["formula_version"],
+            evaluation_id=evaluation_id,
+            mode=mode,
+            formula_version=self.ranking_policy.formula_version,
             housing=request,
             spatial=SpatialEvaluationRequest(
                 data_version=request.data_version,
@@ -178,23 +193,4 @@ class DevelopmentRecommendationExecutor:
             policy=full_policy,
         )
 
-        result = build_recommendation_result(
-            job_id, ranking, evaluation, analysis.aggregation,
-            selected_dongs=selected,
-            has_selection=bool(
-                location.selected_dong_ids or location.region_selections
-            ),
-            limit=self.ranking_policy.limit,
-        )
-
-        result["metadata"]["expansion_required"] = list(
-            analysis.expansion_required
-        )
-        result["metadata"]["housing_sample_policy"] = (
-            saved_sample_policy.model_dump(mode="json")
-        )
-        result["metadata"]["ranking_policy"] = (
-            saved_ranking_policy.model_dump(mode="json")
-        )
-
-        return result
+        return ranking, evaluation, analysis, selected

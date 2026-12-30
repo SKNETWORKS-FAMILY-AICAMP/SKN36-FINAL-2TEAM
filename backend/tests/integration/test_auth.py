@@ -1,11 +1,21 @@
 """Integration tests: auth."""
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from sqlite3 import connect
+from threading import Barrier
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
+import httpx
 import jwt
 import pytest
-from sqlalchemy import select, text, update
+from sqlalchemy import URL, create_engine, select, text, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import sessionmaker
+from backend.app.integrations.kakao import ISSUER, KakaoClient
+from backend.app.modules.account import service
 from backend.app.modules.account.deletion import process_next_deletion
 from backend.app.modules.account.models import AccountDeletion, AuthSession, DeletionAuthorization, KakaoAccount, KakaoFlow, KakaoSignup, PushDevice, User, UserConsent, UserProfile
 from backend.app.modules.account.rate_limit import LoginRateLimiter
@@ -89,6 +99,88 @@ def test_checks_redirect_state_expiry_origin_and_rate_limit(client):
     assert client.post(start, json={"redirect_uri": REDIRECT}).status_code == 429
 
 
+def test_kakao_start_v08_binds_api_115_to_the_same_attempt_without_admin_key(client, monkeypatch):
+    start = f"{AUTH}/kakao/start"
+    callback = f"{AUTH}/kakao"
+    other_redirect = f"{REDIRECT}/other"
+    stub = client.app.state.kakao_stub
+    settings = replace(stub.settings, kakao_admin_key="", kakao_redirect_uris=(REDIRECT, other_redirect))
+    provider_calls = []
+
+    def record_kakao(request):
+        provider_calls.append(request.url.path)
+        return stub.handle(request)
+
+    with httpx.Client(transport=httpx.MockTransport(record_kakao)) as provider:
+        monkeypatch.setattr(client.app.state, "kakao", KakaoClient(settings, provider))
+        operation = client.get("/openapi.json").json()["paths"][start]["post"]
+        assert not operation.get("security")
+        assert {"200", "422", "429", "503"} <= operation["responses"].keys()
+        first = client.post(start, json={"redirect_uri": REDIRECT})
+        assert first.status_code == 200 and first.headers["Cache-Control"] == "no-store"
+        assert first.json()["meta"]["request_id"] == first.headers["X-Request-ID"]
+        data = first.json()["data"]
+        assert set(data) == {"authorization_url", "flow_token"}
+        url = urlsplit(data["authorization_url"])
+        query = parse_qs(url.query)
+        assert f"{url.scheme}://{url.netloc}{url.path}" == f"{ISSUER}/oauth/authorize"
+        assert query["redirect_uri"] == [REDIRECT] and query["response_type"] == ["code"]
+        assert query["scope"] == ["openid"] and "prompt" not in query
+        state, nonce, proof = query["state"][0], query["nonce"][0], data["flow_token"]
+        assert len({state, nonce, proof}) == 3
+        assert proof not in data["authorization_url"] and settings.kakao_client_secret not in data["authorization_url"]
+        with client.app.state.session_factory() as db:
+            flow = db.get(KakaoFlow, refresh_token_hash(state))
+            assert flow.proof_hash == refresh_token_hash(proof) and flow.nonce == nonce
+            assert flow.redirect_uri == REDIRECT and flow.user_id is None and flow.session_id is None
+            assert flow.expires_at - flow.started_at == timedelta(minutes=5)
+            assert db.scalar(select(User)) is None and db.scalar(select(AuthSession)) is None
+
+        second = authorization(client)
+        assert provider_calls == []
+        for mixed in (
+            {**second, "state": state},
+            {**second, "flow_token": proof},
+            {**second, "redirect_uri": other_redirect},
+        ):
+            bad = client.post(callback, json=mixed)
+            assert bad.status_code == 401 and bad.json()["error"]["code"] == "INVALID_KAKAO_FLOW"
+            assert bad.headers["Cache-Control"] == "no-store"
+        assert provider_calls == []
+
+        pending = client.post(callback, json=second)
+        assert pending.status_code == 409 and pending.json()["error"]["code"] == "CONSENT_REQUIRED"
+        assert provider_calls == ["/oauth/token", "/.well-known/jwks.json"]
+        assert client.post(callback, json=second).status_code == 401
+        signup = pending.json()["data"]
+        result = client.post(callback, json={
+            "signup_token": signup["signup_token"],
+            "flow_token": second["flow_token"],
+            "consents": [{**item, "accepted": True} for item in signup["required_consents"]],
+        })
+        assert result.status_code == 200 and result.json()["data"]["is_new_user"] is True
+        existing = client.post(callback, json=authorization(client))
+        assert existing.status_code == 200 and existing.json()["data"]["is_new_user"] is False
+        assert existing.json()["data"]["user"]["user_id"] == result.json()["data"]["user"]["user_id"]
+        deletion_start = client.post(f"{REAUTH}/start", headers=bearer(existing.json()["data"]["tokens"]),
+                                     json={"redirect_uri": REDIRECT})
+        assert deletion_start.status_code == 503 and deletion_start.json()["error"]["code"] == "KAKAO_UNAVAILABLE"
+
+
+@pytest.mark.parametrize("missing_config", [
+    {"kakao_redirect_uris": ()}, {"kakao_rest_api_key": ""}, {"kakao_client_secret": " "},
+])
+def test_kakao_start_unavailable_does_not_create_flow(client, missing_config, monkeypatch):
+    kakao = client.app.state.kakao
+    settings = replace(kakao.settings, **missing_config)
+    monkeypatch.setattr(client.app.state, "kakao", KakaoClient(settings, kakao.client))
+    response = client.post(f"{AUTH}/kakao/start", json={"redirect_uri": REDIRECT})
+    assert response.status_code == 503 and response.json()["error"]["code"] == "KAKAO_UNAVAILABLE"
+    assert response.headers["Cache-Control"] == "no-store"
+    with client.app.state.session_factory() as db:
+        assert db.scalar(select(KakaoFlow)) is None
+
+
 def test_signup_consent_write_failure_rolls_back_account_and_link(client):
     with client.app.state.session_factory.begin() as db:
         db.execute(text("CREATE TRIGGER reject_privacy BEFORE INSERT ON user_consents "
@@ -133,6 +225,95 @@ def test_reused_and_expired_refresh_are_rejected(client):
     with client.app.state.session_factory.begin() as db:
         db.execute(update(AuthSession).values(expires_at=datetime.now(UTC) - timedelta(seconds=1)))
     assert refresh(client, other["refresh_token"]).status_code == 401
+
+
+def test_concurrent_refresh_only_issues_one_replacement(client, tmp_path, monkeypatch):
+    tokens = login(client)["tokens"]
+    token = tokens["refresh_token"]
+    original = client.app.state.session_factory
+    database_path = tmp_path / "refresh-race.sqlite"
+    with original.kw["bind"].connect() as source, closing(connect(database_path)) as destination:
+        source.connection.driver_connection.backup(destination)
+
+    engine = create_engine(URL.create("sqlite", database=str(database_path))).execution_options(
+        schema_translate_map=original.kw["bind"].get_execution_options()["schema_translate_map"],
+    )
+    monkeypatch.setattr(client.app.state, "session_factory", sessionmaker(bind=engine))
+    simultaneous = Barrier(2, timeout=5)
+    claim = service.claim_refresh_rotation
+
+    def competing_claim(db, session_id, now):
+        simultaneous.wait()
+        return claim(db, session_id, now)
+
+    monkeypatch.setattr(service, "claim_refresh_rotation", competing_claim)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            requests = [workers.submit(refresh, client, token) for _ in range(2)]
+            results = [pending.result() for pending in requests]
+        assert sorted(response.status_code for response in results) == [200, 401]
+        rejected = next(response for response in results if response.status_code == 401)
+        assert rejected.json()["error"]["code"] == "INVALID_REFRESH_TOKEN"
+        issued = next(response.json()["data"]["tokens"] for response in results if response.status_code == 200)
+        assert client.get(ME, headers=bearer(issued)).status_code == 401
+        with client.app.state.session_factory() as db:
+            rows = db.scalars(select(AuthSession)).all()
+            assert len(rows) == 2 and len({row.family_id for row in rows}) == 1
+            assert all(row.revoked_at is not None for row in rows)
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("transport", ["body", "cookie"])
+def test_kakao_v08_uses_versioned_agreements_and_explicit_transport(client, transport):
+    paths = client.get("/openapi.json").json()["paths"]
+    kakao = paths[f"{AUTH}/kakao"]["post"]
+    assert not kakao.get("security") and not paths[f"{AUTH}/refresh"]["post"].get("security")
+    assert any(parameter["name"] == "transport" and parameter["in"] == "query" for parameter in kakao["parameters"])
+    params = {"transport": transport}
+    headers = {"Origin": "https://testserver"} if transport == "cookie" else {}
+    code = authorization(client)
+    if transport == "cookie":
+        assert client.post(f"{AUTH}/kakao", params=params, json=code).status_code == 403
+    pending = client.post(f"{AUTH}/kakao", params=params, headers=headers, json=code)
+    assert pending.status_code == 409 and "set-cookie" not in pending.headers
+    ticket = pending.json()["data"]
+    assert ticket["required_consents"] == [
+        {"consent_type": "TERMS", "version": "2026-12"}, {"consent_type": "PRIVACY", "version": "2026-11"},
+    ]
+    agreements = [{**required, "accepted": True} for required in ticket["required_consents"]]
+    body = {
+        "signup_token": ticket["signup_token"], "flow_token": code["flow_token"], "consents": agreements,
+        "transfer_guest_conditions": True,
+    }
+    for invalid in (
+        {**body, "consents": agreements[:1]},
+        {**body, "consents": [agreements[0], agreements[0]]},
+        {**body, "consents": [agreements[0], {**agreements[1], "accepted": False}]},
+        {**body, "consents": [agreements[0], {**agreements[1], "version": "1999-12"}]},
+        {**body, "consent": CONSENT},
+        {**body, **code},
+    ):
+        assert client.post(f"{AUTH}/kakao", params=params, headers=headers, json=invalid).status_code == 422
+    registered = client.post(f"{AUTH}/kakao", params=params, headers=headers, json=body)
+    assert registered.status_code == 200, registered.text
+    data = registered.json()["data"]
+    assert data["is_new_user"] is True
+    if transport == "cookie":
+        assert "refresh_token" not in data["tokens"]
+        assert "HttpOnly" in registered.headers["set-cookie"]
+        renewed = client.post(f"{AUTH}/refresh", headers=headers)
+        assert renewed.status_code == 200 and "refresh_token" not in renewed.json()["data"]["tokens"]
+    else:
+        assert data["tokens"]["refresh_token"] and "set-cookie" not in registered.headers
+    assert client.post(f"{AUTH}/kakao", params=params, headers=headers, json=body).status_code == 401
+    existing = client.post(f"{AUTH}/kakao", params=params, headers=headers, json=authorization(client))
+    assert existing.status_code == 200 and not existing.json()["data"]["is_new_user"]
+    with client.app.state.session_factory() as db:
+        assert db.scalar(select(Design)) is None
+        assert {(row.consent_type, row.policy_version) for row in db.scalars(select(UserConsent))} == {
+            ("TERMS", "2026-12"), ("PRIVACY", "2026-11"),
+        }
 
 
 def test_browser_kakao_login_and_refresh_keep_refresh_token_in_cookie(client):

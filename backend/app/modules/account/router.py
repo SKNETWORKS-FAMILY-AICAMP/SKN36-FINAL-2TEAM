@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Request, Response
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 
 from ...api.dependencies import BearerCredentials, DatabaseSession, get_access_identity
@@ -7,7 +9,7 @@ from . import kakao_auth, service
 from .refresh_cookie import RefreshCookie, RefreshTransport, clear_refresh_cookie, set_refresh_cookie
 from .schemas import (
     BrowserLoginResponse, BrowserTokenResponse, KakaoConsentData, KakaoLogin, KakaoSignupRequest, KakaoStart, KakaoStartResponse,
-    LoginResponse, LogoutRequest, LogoutResponse, RefreshRequest, TokenResponse,
+    LegacyKakaoSignupRequest, LoginResponse, LogoutRequest, LogoutResponse, RefreshRequest, TokenResponse,
 )
 
 
@@ -49,11 +51,14 @@ class ConsentRequiredResponse(ErrorResponse):
 
 def check_kakao_rate_limit(request: Request) -> None:
     client_host = request.client.host if request.client else "unknown"
-    if not request.app.state.login_limiter.allow(client_host):
+    if not request.app.state.login_limiter.allow(f"{request.url.path}:{client_host}"):
         raise ApiError(429, "RATE_LIMITED", "로그인 요청이 많습니다. 잠시 후 다시 시도해 주세요.")
 
 
 @router.post("/kakao/start", operation_id="startKakaoLogin", dependencies=[Depends(check_kakao_rate_limit)],
+             summary="카카오 인증 시작",
+             description="등록된 콜백 주소로 카카오 인증 URL을 발급합니다. "
+                         "콜백의 code·state와 같은 요청에서 받은 flow_token을 API-115로 전달합니다.",
              responses={429: {"model": ErrorResponse}})
 def start_kakao_login(body: KakaoStart, request: Request, response: Response,
                       db: DatabaseSession) -> SuccessResponse[KakaoStartResponse]:
@@ -62,16 +67,22 @@ def start_kakao_login(body: KakaoStart, request: Request, response: Response,
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
-@router.post("/kakao", operation_id="loginWithKakao",
+@router.post("/kakao", operation_id="loginWithKakao", dependencies=[Depends(check_kakao_rate_limit)],
              response_model=SuccessResponse[LoginResponse | BrowserLoginResponse], responses={
-    401: {"model": ErrorResponse}, 409: {"model": ErrorResponse | ConsentRequiredResponse}, 502: {"model": ErrorResponse},
+    401: {"model": ErrorResponse}, 409: {"model": ConsentRequiredResponse | ErrorResponse},
+    429: {"model": ErrorResponse}, 502: {"model": ErrorResponse},
 })
-def login_with_kakao(body: KakaoLogin | KakaoSignupRequest, request: Request, response: Response,
-                     db: DatabaseSession, transport: RefreshTransport = None,
+def login_with_kakao(body: KakaoLogin | KakaoSignupRequest | LegacyKakaoSignupRequest,
+                     request: Request, response: Response, db: DatabaseSession,
+                     transport: Annotated[Literal["body", "cookie"] | None, Query()] = None,
+                     transport_header: RefreshTransport = None,
                      ) -> SuccessResponse[LoginResponse | BrowserLoginResponse] | JSONResponse:
-    if transport == "cookie":
+    if transport == "body" and transport_header == "cookie":
+        raise ApiError(422, "INVALID_INPUT", "갱신 토큰 전달 방식을 하나로 지정해 주세요.")
+    use_cookie = (transport or transport_header) == "cookie"
+    if use_cookie:
         require_browser_origin(request)
-    if isinstance(body, KakaoSignupRequest):
+    if isinstance(body, (KakaoSignupRequest, LegacyKakaoSignupRequest)):
         data = kakao_auth.finish_signup(db, request.app.state.settings, body)
     else:
         data = kakao_auth.login_with_code(db, request.app.state.kakao, body)
@@ -81,7 +92,7 @@ def login_with_kakao(body: KakaoLogin | KakaoSignupRequest, request: Request, re
         })
         return JSONResponse(result.model_dump(mode="json"), status_code=409, headers={"Cache-Control": "no-store"})
     response.headers["Cache-Control"] = "no-store"
-    if transport == "cookie":
+    if use_cookie:
         data = BrowserLoginResponse(user=data.user, is_new_user=data.is_new_user,
                                     tokens=set_refresh_cookie(response, data.tokens))
     return SuccessResponse(data=data, meta=response_meta(request))

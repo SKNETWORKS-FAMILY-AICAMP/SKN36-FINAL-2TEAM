@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
+from ...integrations.kakao_local import PlaceType
 from ..designs.schemas import HousingType
 from ..recommendations.schemas import DataStatus
 
@@ -40,6 +41,8 @@ class Place(BaseModel):
     address: str
     coordinate: PlaceCoordinate
     admin_dong_id: str | None = None
+    place_type: PlaceType
+    line_names: tuple[str, ...] | None = None
 
 
 type LinearRing = tuple[tuple[float, float], ...]
@@ -88,8 +91,26 @@ class PriceFilters(BaseModel):
     max_area_m2: float | None = None
 
 
+class PriceBin(BaseModel):
+    min_won: int
+    upper_exclusive_won: int
+    count: int
+
+
+class PriceHistograms(BaseModel):
+    monthly_rent: list[PriceBin] = Field(default_factory=list)
+    deposit: list[PriceBin] = Field(default_factory=list)
+    jeonse: list[PriceBin] = Field(default_factory=list)
+
+
 class PriceDistribution(BaseModel):
     sample_count: int
+    local_trade_count: int
+    expanded_trade_count: int
+    area_excluded_count: int
+    estimated_trade_count: int
+    sample_scope: Literal["ADMIN_DONG", "LEGAL_DONG"]
+    histograms: PriceHistograms
     deposit_p25: int | None = None
     deposit_median: int | None = None
     deposit_p75: int | None = None

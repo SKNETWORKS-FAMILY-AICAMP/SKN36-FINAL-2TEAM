@@ -1,6 +1,7 @@
 from datetime import date
 
-from ..recommendations.fixtures import CANDIDATES, Trade
+from ..recommendations.fixtures import CANDIDATES
+from .prices import PriceSample
 from .schemas import LinearRing, MultiPolygon, Polygon
 
 
@@ -12,7 +13,13 @@ PRICE_PERIOD = (date(2026, 10, 1), date(2026, 10, 31))
 
 # The same synthetic representative points and local transaction groups used by recommendation.
 CENTERS = {candidate.code: (candidate.longitude, candidate.latitude) for candidate in CANDIDATES}
-LOCAL_TRADES = {candidate.code: candidate.trades for candidate in CANDIDATES}
+LOCAL_TRADES = {
+    candidate.code: tuple(
+        PriceSample(row.housing_type, row.deposit, row.rent, row.area_m2, row.count, "MONTHLY_RENT")
+        for row in candidate.trades
+    )
+    for candidate in CANDIDATES
+}
 
 # The crosswalk and October transaction groups are synthetic. Transactions are
 # keyed only by legal dong so both administrative dongs see the same statistics.
@@ -24,11 +31,11 @@ ADMIN_TO_LEGAL = {
 LEGAL_DONG_NAMES = {"1162010100": "봉천동", "1159010200": "상도동"}
 LEGAL_DONG_TRADES = {
     "1162010100": (
-        Trade("APARTMENT", 8_000_000, 420_000, 24, 20),
-        Trade("APARTMENT", 10_000_000, 500_000, 30, 16),
-        Trade("MULTI_FAMILY", 7_000_000, 350_000, 23, 8),
+        PriceSample("APARTMENT", 8_000_000, 420_000, 24, 20, "MONTHLY_RENT"),
+        PriceSample("APARTMENT", 10_000_000, 500_000, 30, 16, "MONTHLY_RENT"),
+        PriceSample("MULTI_FAMILY", 7_000_000, 350_000, 23, 8, "MONTHLY_RENT"),
     ),
-    "1159010200": (Trade("APARTMENT", 11_000_000, 500_000, 25, 32),),
+    "1159010200": (PriceSample("APARTMENT", 11_000_000, 500_000, 25, 32, "MONTHLY_RENT"),),
 }
 
 

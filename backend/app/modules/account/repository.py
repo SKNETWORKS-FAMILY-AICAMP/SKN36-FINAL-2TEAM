@@ -26,6 +26,18 @@ def revoke_family(db: Session, family_id: UUID, now: datetime) -> None:
     )
 
 
+def claim_refresh_rotation(db: Session, session_id: UUID, now: datetime) -> bool:
+    claimed = db.scalar(
+        update(AuthSession)
+        .where(AuthSession.session_id == session_id, AuthSession.rotated_at.is_(None),
+               AuthSession.revoked_at.is_(None), AuthSession.expires_at > now)
+        .values(rotated_at=now)
+        .returning(AuthSession.session_id)
+        .execution_options(synchronize_session=False)
+    )
+    return claimed is not None
+
+
 def lock_profile_for_update(db: Session, user: User) -> UserProfile | None:
     # Lock the user row so simultaneous first edits cannot both create a profile.
     db.refresh(user, with_for_update=True)
