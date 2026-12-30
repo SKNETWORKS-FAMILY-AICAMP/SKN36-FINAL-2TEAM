@@ -10,6 +10,7 @@ from backend.app.modules.account import models as account_models
 from backend.app.modules.chats import models as chat_models
 from backend.app.modules.contracts import models as contract_models
 from backend.app.modules.contracts import management_models as contract_management_models
+from backend.app.modules.notifications import models as notification_models
 from backend.app.modules.designs import models as design_models
 from backend.app.modules.recommendations import models as recommendation_models
 from backend.app.modules.reports import models as report_models

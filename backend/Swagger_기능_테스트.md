@@ -929,3 +929,29 @@ Swagger의 **health**에서 두 경로를 엽니다. 토큰과 입력값 없이 
 3. **API-065** `GET /contracts/{contract_id}/standard-comparison`에서 버전, 근거, `MATCH`, `DIFFERENT`, `MISSING`을 확인합니다. 이 경로는 저장한 계약과 서버 기준을 비교합니다. `CONTRACT_STANDARD_CATALOG`에는 검증한 표준 문서의 `standard_version`, 각 `rules[].field_name`, `expected_fields`, `evidence`의 ID·제목·HTTPS URL·발췌를 설정합니다. 설정이 빠지거나 유효하지 않으면 `503 STANDARD_UNAVAILABLE`입니다.
 
 Swagger 스키마에서 9개 경로·메서드의 회원 인증을 검증했습니다. PostgreSQL 테스트에는 합성 표준 기준과 HTTP Mock을 사용했습니다. 실제 M-011·OCR·VLM, 운영 표준 데이터와 알림 발송은 별도 확인이 필요합니다. API-055·056은 1차 제외입니다.
+
+## 26. 회원 알림 규칙·알림함·푸시 기기 (#192)
+
+격리 DB에 Alembic `0018_notifications`까지 적용하고 Swagger에서 회원 JWT로 **Authorize**합니다. 아래 경로의 접두사는 `/api/v1`이며, 발생 건 처리를 확인할 때 `python -m backend.app.worker`를 실행합니다.
+
+### 26-1. 규칙과 발생 건
+
+1. **API-088** `POST /notification-rules`에 `{"rule_type":"RENT_DUE","scheduled_at":"2030-01-31T09:00:00+09:00","title":"월세 납부","enabled":true,"recurrence":"MONTHLY","day_of_month":31,"lead_days":1}`을 보내 `201`을 확인합니다. 월말이 31일보다 이르면 말일로 조정합니다. 워커 검증 시 테스트 시각으로 발생 시점을 넘겨 확인합니다.
+2. **API-087** `GET /notification-rules?limit=1`에서 본인 규칙과 `next_cursor`를 확인합니다. **API-089** `PATCH /notification-rules/{rule_id}`에 `{"version":1,"enabled":false}`를 보내고, 이전 버전을 반복하면 `409`인지 확인합니다. **API-090** 같은 경로의 `DELETE`는 `204`이고 대기 발송은 차단됩니다.
+3. `MOVE_IN` 일정 하나를 등록하면 7일 전·1일 전 규칙이 생깁니다. 어느 한 규칙에서 날짜를 변경하거나 삭제하면 두 규칙에 반영됩니다. #188 계약 종료일이나 알림 동의가 바뀌면 연동된 종료일 규칙도 갱신됩니다.
+4. **API-096** `POST /notification-rules/price-watch`에 `admin_dong_id`, `threshold_pct`, 선택적으로 `housing_types`를 보냅니다. 합의된 비교 기간·변동 방향·최소 표본 수와 버전이 있는 데이터가 필요합니다. 조건을 충족하는 시세 자료가 없으면 `503 PRICE_DATA_UNAVAILABLE`을 반환합니다. 같은 버전으로 워커를 반복 실행해도 발생 건은 한 번만 생성됩니다.
+5. **API-097** `POST /notification-rules/policy-deadline`에 공개 `policy_id`와 `lead_days`를 보냅니다. 검증된 마감일과 정책 버전을 사용하며, 기한이 지났거나 신청 상태가 유효하지 않으면 등록을 거부합니다.
+
+`NOTIFICATION_SOURCES_FILE`에는 운영에서 검증한 데이터의 JSON 스냅샷을 지정합니다. 상위 `period_days`, `min_samples`, `direction`(`UP`, `DOWN`, `EITHER`)은 시세 기준 협의 결과로 설정합니다. `prices`의 각 항목은 `version`, `admin_dong_id`, `housing_types`, `period_days`, `previous`, `current`, `previous_samples`, `current_samples`를 사용합니다. `policies`의 각 항목은 `policy_id`, `version`, `deadline`(`YYYY-MM-DD`), `status`를 사용합니다. 통합 테스트는 합성 스냅샷을 사용합니다.
+
+### 26-2. 알림함·읽음·납부 확인
+
+1. **API-084** `GET /notifications?unread_only=true`에서 발생 건과 미읽음 수를 확인합니다. **API-085** `PATCH /notifications/{notification_id}/read`로 개별 읽음을 처리합니다. 같은 알림을 다시 읽어도 `read_at`은 유지됩니다.
+2. **TBD-NOTI-READ-BATCH** `POST /notifications/read-batch`에 `{"notification_ids":["<본인 알림 UUID>"]}`를 보냅니다. 타인 또는 존재하지 않는 ID를 섞으면 `404`이며 이전 상태가 유지됩니다. **API-086** `POST /notifications/read-all`은 전체 읽음 처리 수와 남은 미읽음 수를 반환합니다.
+3. **TBD-RENT-PAYMENT** `PATCH /notifications/{notification_id}/payment`에 `{"confirmed":true}`로 확인하고 `false`로 취소합니다. 읽음 시각과 다른 월의 납입 상태가 유지되며, 월세 외 알림은 `422`입니다.
+
+### 26-3. 푸시 기기와 발송
+
+1. 알림 동의가 기록된 테스트 회원으로 **API-116** `POST /users/me/devices`에 `platform`과 `push_token`을 보냅니다. 동일 토큰을 반복 등록해도 기기 ID는 같고 토큰은 응답에 표시되지 않습니다. 동의가 없으면 `403`입니다.
+2. **API-117** `DELETE /users/me/devices/{device_id}`로 수신을 해제합니다. 본인 기기의 반복 해제는 `204`, 타인 기기는 `404`입니다. 계정 전환 후 재등록하면 이전 사용자의 대기 발송을 차단합니다.
+3. 실제 발송은 `NOTIFICATION_PUSH_GATEWAY_URL`과 `NOTIFICATION_PUSH_GATEWAY_TOKEN` 설정이 필요합니다. 게이트웨이는 HTTPS 요청의 `Idempotency-Key`로 중복을 방지하고, 본문의 `push_token`, `platform`, `notification_id`, `title`, `message`를 받아 전달합니다. 공급자와 테스트 기기를 사용한 실제 수신은 별도 확인이 필요합니다.

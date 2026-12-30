@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
 from ..recommendations.repository import owned_completed_job_for_item
+from ..notifications.rules import sync_contract_rule
 from .management_models import ContractReminder, LeaseContract
 from .management_schemas import ContractCreate, ContractData, ContractFields, ContractPage, ContractPatch
 from .models import ContractDocument
@@ -100,6 +101,7 @@ def change_contract(db: Session, row: LeaseContract, body: ContractPatch) -> Con
 
 
 def _sync_reminder(db: Session, row: LeaseContract, fields: ContractFields) -> None:
+    sync_contract_rule(db, row.owner_id, row.contract_id, fields.end_date if row.notification_opt_in else None)
     reminder = db.get(ContractReminder, row.contract_id)
     if not row.notification_opt_in or fields.end_date is None:
         if reminder is not None:
