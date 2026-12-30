@@ -10,7 +10,10 @@ from ...config import Settings
 from ...integrations.kakao import KakaoClient, KakaoIdentity, KakaoRejected, KakaoUnavailable
 from ...security import new_refresh_token, refresh_token_hash
 from .models import KakaoAccount, KakaoFlow, KakaoSignup, User, UserConsent
-from .schemas import Consent, KakaoCode, KakaoConsentData, KakaoLogin, KakaoSignupRequest, KakaoStartResponse, LoginResponse
+from .schemas import (
+    Consent, ConsentVersion, KakaoCode, KakaoConsentData, KakaoLogin, KakaoSignupRequest, KakaoStartResponse,
+    LegacyKakaoSignupRequest, LoginResponse,
+)
 from .service import get_profile, issue_login_session
 
 
@@ -90,11 +93,18 @@ def login_with_code(db: Session, kakao: KakaoClient, body: KakaoLogin) -> LoginR
                        kakao_id=identity.kakao_id, nickname=identity.nickname,
                        expires_at=datetime.now(UTC) + FLOW_TTL))
     db.commit()
-    return KakaoConsentData(signup_token=ticket, consent_version=settings.consent_version)
+    return KakaoConsentData(signup_token=ticket, consent_version=settings.consent_version,
+                            required_consents=_required_consents(settings))
 
 
-def finish_signup(db: Session, settings: Settings, body: KakaoSignupRequest) -> LoginResponse:
-    _validate_consent(settings, body.consent)
+def finish_signup(db: Session, settings: Settings, body: KakaoSignupRequest | LegacyKakaoSignupRequest) -> LoginResponse:
+    if isinstance(body, LegacyKakaoSignupRequest):
+        _validate_consent(settings, body.consent)
+    else:
+        accepted = {entry.consent_type: entry.version for entry in body.consents if entry.accepted}
+        required = {entry.consent_type: entry.version for entry in _required_consents(settings)}
+        if accepted != required:
+            raise _invalid_consent()
     pending = db.execute(
         delete(KakaoSignup).where(
             KakaoSignup.token_hash == refresh_token_hash(body.signup_token.get_secret_value()),
@@ -109,7 +119,18 @@ def finish_signup(db: Session, settings: Settings, body: KakaoSignupRequest) -> 
 
 def _validate_consent(settings: Settings, consent: Consent) -> None:
     if not consent.accepted or consent.version != settings.consent_version:
-        raise ApiError(422, "INVALID_CONSENT", "현행 이용약관과 개인정보 처리방침을 확인하고 동의해 주세요.")
+        raise _invalid_consent()
+
+
+def _required_consents(settings: Settings) -> list[ConsentVersion]:
+    return [
+        ConsentVersion(consent_type="TERMS", version=settings.terms_version),
+        ConsentVersion(consent_type="PRIVACY", version=settings.privacy_version),
+    ]
+
+
+def _invalid_consent() -> ApiError:
+    return ApiError(422, "INVALID_CONSENT", "현행 이용약관과 개인정보 처리방침을 확인하고 동의해 주세요.")
 
 
 def _find_user(db: Session, kakao_id: str) -> User | None:

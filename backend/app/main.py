@@ -1,9 +1,11 @@
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from threading import Lock
 
 import httpx
 
+from anyio import Lock as AsyncLock
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -19,12 +21,16 @@ from .integrations.budget_model import BudgetLimitModelClient
 from .integrations.recommendation_model import RecommendationModelClient
 from .integrations.assistant_model import AssistantModelClient
 from .integrations.lifestyle_model import LifestyleModelClient
+from .integrations.model_http import ModelHttpClient
+from .integrations.recommendation_evaluation import RecommendationEvaluationClient
 
 from .integrations.kakao import KakaoClient
 from .integrations.kakao_local import KakaoLocalClient
 from .integrations.lifestyle_ai import LifestyleAIClient
 
 from .modules.account.rate_limit import LoginRateLimiter
+from .modules.guest.flow import GuestMarketCommuteClient
+from .modules.recommendations.data_executor import DevelopmentRecommendationExecutor
 from .modules.recommendations.runtime import load_development_profile
 
 def create_app(
@@ -136,6 +142,36 @@ def create_app(
                     else None
                 )
 
+                assistant_model_endpoints = {
+                    "guest_recommend_chat": settings.recommendation_model_endpoint,
+                    "guest_assist_chat": settings.guest_assist_model_endpoint,
+                    "guest_market_commute": settings.guest_market_commute_endpoint,
+                    "public_policy_model": settings.public_policy_model_endpoint,
+                    "guest_legal_model": settings.guest_legal_model_endpoint,
+                }
+                app.state.guest_lifestyle_model = LifestyleModelClient(
+                    model_client, settings.lifestyle_classification_endpoint, "", settings.model_service_token,
+                    timeout_seconds=settings.model_timeout_seconds,
+                ) if settings.lifestyle_classification_endpoint else None
+                for name, endpoint in assistant_model_endpoints.items():
+                    setattr(app.state, name, ModelHttpClient(
+                        model_client, endpoint, settings.model_service_token,
+                        timeout_seconds=settings.model_timeout_seconds,
+                    ) if endpoint else None)
+                if app.state.guest_market_commute is not None:
+                    app.state.guest_market_commute = GuestMarketCommuteClient(app.state.guest_market_commute)
+
+                app.state.guest_recommendation_executor = None
+                if development_profile is not None and settings.guest_recommendation_endpoint:
+                    app.state.guest_recommendation_executor = DevelopmentRecommendationExecutor(
+                        housing_provider=development_profile.housing_provider,
+                        ranking_policy=development_profile.ranking_policy,
+                        legal_to_admin=development_profile.legal_to_admin,
+                        model_provider=RecommendationEvaluationClient(
+                            model_client, settings.guest_recommendation_endpoint, settings.model_service_token,
+                            mode="LIVE", timeout_seconds=settings.model_timeout_seconds,
+                        ),
+                    )
                 yield
 
         finally:
@@ -151,6 +187,8 @@ def create_app(
     # 애플리케이션 설정
     app.state.settings = settings
     app.state.recommendation_development_profile = development_profile
+    app.state.readiness_request_lock = AsyncLock()
+    app.state.readiness_probe_lock = Lock()
 
     # 데이터베이스 세션 팩토리
     app.state.session_factory = sessionmaker(
@@ -172,6 +210,7 @@ def create_app(
 
     # 비회원 API 요청 제한
     app.state.guest_limiter = LoginRateLimiter(30)
+    app.state.public_region_limiter = LoginRateLimiter(30)
 
     # 공통 예외 처리 등록
     register_error_handlers(app)

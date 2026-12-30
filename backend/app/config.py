@@ -65,6 +65,14 @@ class Settings:
     recommendation_job_mode: str = "FIXTURE"
     recommendation_development_config: str = field(default="", repr=False)
     recommendation_evaluation_endpoint: str = field(default="", repr=False)
+    guest_assist_model_endpoint: str = field(default="", repr=False)
+    guest_market_commute_endpoint: str = field(default="", repr=False)
+    guest_market_min_samples: int | None = None
+    guest_recommendation_endpoint: str = field(default="", repr=False)
+    guest_lifestyle_presets: str = field(default="", repr=False)
+    public_policy_model_endpoint: str = field(default="", repr=False)
+    guest_legal_model_endpoint: str = field(default="", repr=False)
+    guest_legal_source_registry: str = field(default="", repr=False)
     @property
     def consent_version(self) -> str:
         return f"{self.terms_version}+{self.privacy_version}"
@@ -109,7 +117,16 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+        guest_market_min_samples = environ.get("GUEST_MARKET_MIN_SAMPLES", "").strip()
         return cls(
+            guest_assist_model_endpoint=environ.get("GUEST_ASSIST_MODEL_ENDPOINT", "").strip(),
+            guest_market_commute_endpoint=environ.get("GUEST_MARKET_COMMUTE_ENDPOINT", "").strip(),
+            guest_market_min_samples=int(guest_market_min_samples) if guest_market_min_samples else None,
+            guest_recommendation_endpoint=environ.get("GUEST_RECOMMENDATION_ENDPOINT", "").strip(),
+            guest_lifestyle_presets=environ.get("GUEST_LIFESTYLE_PRESETS", "").strip(),
+            public_policy_model_endpoint=environ.get("PUBLIC_POLICY_MODEL_ENDPOINT", "").strip(),
+            guest_legal_model_endpoint=environ.get("GUEST_LEGAL_MODEL_ENDPOINT", "").strip(),
+            guest_legal_source_registry=environ.get("GUEST_LEGAL_SOURCE_REGISTRY", "").strip(),
             database_url=environ.get("DATABASE_URL", ""),
             jwt_secret=environ.get("AUTH_JWT_SECRET", ""),
             terms_version=environ.get("AUTH_TERMS_VERSION", ""),

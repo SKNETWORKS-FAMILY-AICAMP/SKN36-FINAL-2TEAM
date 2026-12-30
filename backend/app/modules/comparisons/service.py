@@ -57,7 +57,11 @@ def _comparison_item(db: Session, user_id: UUID, revision_id: UUID, item_id: UUI
 def _sample_prices(dong_id: str, housing: Housing) -> PriceDistribution:
     filters = PriceFilters(housing_types=housing.housing_types, min_area_m2=housing.min_area_m2,
                            max_area_m2=housing.max_area_m2)
-    return summarize_prices(filter_transactions(LOCAL_TRADES.get(dong_id, ()), filters), PRICE_PERIOD)
+    trades, excluded = filter_transactions(LOCAL_TRADES.get(dong_id, ()), filters)
+    return summarize_prices(
+        trades, PRICE_PERIOD, area_excluded_count=excluded,
+        source_available=dong_id in LOCAL_TRADES, sample_scope="ADMIN_DONG",
+    )
 
 
 def _sample_costs(item: RecommendationItem, prices: PriceDistribution, housing_types: tuple[HousingType, ...],
