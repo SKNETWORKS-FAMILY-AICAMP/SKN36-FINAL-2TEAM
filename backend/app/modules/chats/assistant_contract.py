@@ -129,8 +129,3 @@ class AssistantResponse(DesignInput):
         list[dict[str, JsonValue]],
         Field(max_length=10),
     ] = Field(default_factory=list)
-
-    citations: Annotated[
-        list[ModelKey],
-        Field(max_length=30),
-    ] = Field(default_factory=list)
