@@ -5,9 +5,9 @@
 ## 준비
 
 - [카카오디벨로퍼스](https://developers.kakao.com/docs/ko/kakaologin/rest-api)에서 카카오 로그인, OpenID Connect, 클라이언트 시크릿을 활성화하고 테스트용 리다이렉트 URI를 등록합니다. 가입·탈퇴에 모두 쓸 수 있는 테스트 카카오 계정으로 진행합니다.
-- 프로젝트 루트의 `.env`에 `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_ADMIN_KEY`, `KAKAO_REDIRECT_URIS`를 설정합니다. 여러 콜백 주소는 쉼표로 구분합니다. 아래 URI는 예시이므로 카카오 콘솔에 실제로 등록한 값으로 바꿉니다. 어드민 키는 서버와 워커의 환경변수에만 넣습니다.
+- 카카오 로그인·가입에는 프로젝트 루트의 `.env`에 `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URIS`를 설정합니다. 여러 콜백 주소는 쉼표로 구분합니다. 아래 URI는 카카오 콘솔에 실제로 등록한 값으로 바꿉니다. 탈퇴 후 카카오 연결 해제까지 테스트할 때는 서버와 워커에 `KAKAO_ADMIN_KEY`도 설정합니다.
 - 기존 PostgreSQL을 켜 둔 채 마이그레이션을 적용하고 FastAPI를 실행합니다. 카카오 전환 마이그레이션(`0005_kakao_accounts`)을 처음 적용하는 DB에만 기존 이메일 테스트 계정을 비활성화하고 삭제 대기열에 등록하는 작업이 실행됩니다.
-- 1~9번의 Swagger 테스트에서는 `X-Refresh-Transport`를 비워 두고 아래 예시대로 JSON 본문을 보냅니다.
+- 1~9절의 Swagger 테스트에서는 `X-Refresh-Transport`를 비워 두고 아래 예시대로 JSON 본문을 보냅니다. API-115의 `transport`는 비워 두거나 `body`로 선택합니다.
 
 ```powershell
 uv pip install --python .\.venv\Scripts\python.exe -r backend/requirements-dev.txt
@@ -15,7 +15,9 @@ uv pip install --python .\.venv\Scripts\python.exe -r backend/requirements-dev.t
 .\.venv\Scripts\python.exe -m backend.app.main
 ```
 
-## 1. 카카오 인증 시작 · `POST /api/v1/auth/kakao/start`
+## 1. 카카오 인증 시작 · TBD-KAKAO-START · `POST /api/v1/auth/kakao/start`
+
+Swagger의 **Authorize**를 해제하고 카카오 콘솔과 서버에 등록한 콜백 주소를 보냅니다.
 
 ```json
 {
@@ -23,12 +25,19 @@ uv pip install --python .\.venv\Scripts\python.exe -r backend/requirements-dev.t
 }
 ```
 
-기대 결과는 **`200`**과 `data.authorization_url`, `data.flow_token`입니다. Swagger 탭을 유지한 채 새 브라우저 탭에서 `authorization_url`을 열고 카카오 로그인을 마칩니다. 돌아온 콜백의 URL에서 `code`와 `state`를 복사하고, `flow_token`은 Swagger 시작 응답에서 복사해 둡니다. 프론트 콜백을 연결해 둔 경우에는 개발자 도구나 해당 콜백의 처리를 통해 값을 확인하세요. 콜백이 이미 API를 자동 호출했다면 같은 코드를 Swagger에서 다시 쓰지 말고 새 인증을 시작합니다.
+**`200`**과 `Cache-Control: no-store`를 확인합니다. `data.authorization_url`을 새 브라우저 탭에서 열어 카카오 인증을 마칩니다. 콜백 URL의 `code`와 `state`, **같은 시작 응답**의 `data.flow_token`, 처음 보낸 `redirect_uri`를 2절의 API-115에 5분 안에 전달합니다. 프런트엔드 콜백이 API-115를 이미 호출했다면 Swagger 테스트용 인증을 새로 시작합니다.
 
 | 행동 | 기대 결과 |
 |---|---|
 | 등록하지 않은 콜백 주소로 시작 | `422 INVALID_REDIRECT_URI` |
+| 허용 출처에 없는 브라우저에서 시작 | `403 FORBIDDEN` |
+| 같은 클라이언트에서 시작 요청 한도 초과 | `429 RATE_LIMITED` |
+| 콜백 목록, REST API 키 또는 클라이언트 시크릿 설정 누락 | `503 KAKAO_UNAVAILABLE` |
+| 다른 인증 시도의 `state`나 `flow_token`을 섞거나 다른 등록 콜백 주소를 API-115에 전송 | `401 INVALID_KAKAO_FLOW`. 같은 시도의 값을 다시 확인합니다. |
+| 만료됐거나 이미 사용한 인증을 API-115에서 재사용 | `401 INVALID_KAKAO_FLOW`. 새 인증부터 시작합니다. |
 | 카카오 화면에서 인증 취소 | 가입·로그인 미완료. 새 인증부터 시작 |
+
+`test_auth.py`는 Swagger 계약, 시작 API와 API-115 간의 인증 시도 검증, 최초 동의 가입 및 재로그인을 모의 카카오 응답으로 검증합니다.
 
 ## 2. 카카오 가입·로그인 · API-115 · `POST /api/v1/auth/kakao`
 
@@ -43,26 +52,29 @@ uv pip install --python .\.venv\Scripts\python.exe -r backend/requirements-dev.t
 
 | 행동 | 기대 결과 |
 |---|---|
-| 가입 이력이 없는 카카오 계정으로 위 요청 실행 | `409 CONSENT_REQUIRED`, `data.signup_token`과 `data.consent_version` 반환 |
+| 가입 이력이 없는 카카오 계정으로 위 요청 실행 | `409 CONSENT_REQUIRED`, `data.signup_token`과 약관별 종류·버전을 담은 `data.required_consents` 반환 |
 | 가입된 같은 카카오 계정으로 새 인증을 시작해 다시 요청 | `200`, `data.is_new_user: false`. 최초 가입과 같은 `data.user.user_id` |
 | 이미 사용한 코드·상태를 그대로 다시 전송 | `401 INVALID_KAKAO_FLOW` |
 
-최초 가입이라면 서비스 이용약관과 개인정보 처리방침을 확인하고, **같은 API-115**에 아래처럼 동의와 가입 토큰을 보냅니다. `version`에는 서버가 반환한 `data.consent_version` 값을 사용하세요.
+최초 가입이라면 서비스 이용약관과 개인정보 처리방침을 확인하고, **같은 API-115**에 아래처럼 동의와 가입 토큰을 보냅니다. 각 `version`은 앞의 `data.required_consents`에서 해당 약관의 값으로 바꿉니다.
 
 ```json
 {
   "signup_token": "<409 응답에서 받은 signup_token>",
   "flow_token": "<같은 인증 시작 응답의 flow_token>",
-  "consent": {
-    "accepted": true,
-    "version": "2026-12+2026-12"
-  }
+  "consents": [
+    {"consent_type": "TERMS", "accepted": true, "version": "2026-12"},
+    {"consent_type": "PRIVACY", "accepted": true, "version": "2026-12"}
+  ],
+  "transfer_guest_conditions": false
 }
 ```
 
 기대 결과는 **`200`**, `data.is_new_user: true`, `data.user`, `data.tokens`입니다. `user_id`를 기록하고 `access_token`은 Swagger 상단 **Authorize**에 따옴표나 `Bearer` 접두사 없이 붙여 넣습니다. `refresh_token`은 재발급과 로그아웃의 본문에 넣으므로 따로 복사해 두세요.
 
 최초 가입과 재로그인 모두 `data.tokens.expires_in: 1800`을 반환합니다. 액세스 토큰의 유효기간은 발급 시점부터 30분입니다.
+
+두 필수 동의 중 하나를 빼거나 거절하거나 이전 버전을 보내면 `422`입니다. 인가 코드와 가입 토큰을 같은 본문에 넣어도 `422`입니다. `transfer_guest_conditions`는 선택 사항이며, 조건 이관을 선택한 경우 프런트엔드가 로그인 성공 후 설계 API에 조건을 보내 재계산합니다.
 
 ## 3. 내 정보 조회 · API-005 · `GET /api/v1/users/me`
 
@@ -112,6 +124,7 @@ uv pip install --python .\.venv\Scripts\python.exe -r backend/requirements-dev.t
 |---|---|
 | `{"refresh_token":"invalid-token"}` 전송 | `401`, `error.code`는 `INVALID_REFRESH_TOKEN` |
 | 이미 교체된 이전 갱신 토큰을 다시 전송 | `401`, `error.code`는 `INVALID_REFRESH_TOKEN`. 재사용 감지로 해당 로그인 세션도 폐기되므로 이 테스트를 했다면 다음 단계 전에 다시 로그인합니다. |
+| 격리된 테스트 계정에서 같은 갱신 토큰으로 동시에 두 번 요청 | 성공은 한 건만 `200`입니다. 다른 요청은 `401 INVALID_REFRESH_TOKEN`이고, 재사용이 감지된 로그인 세션은 폐기됩니다. 동시 요청은 `test_auth.py`의 통합 테스트로 재현할 수 있습니다. |
 
 ## 6. 로그아웃 · API-004 · `POST /api/v1/auth/logout`
 
@@ -334,7 +347,7 @@ UNION ALL SELECT 'designs', count(*) FROM design.designs WHERE user_id = :'test_
 
 ## 10. 웹 쿠키 로그인·재발급·로그아웃 · API-115·003·004
 
-HTTPS 웹 프런트엔드에서 아래 순서대로 확인합니다. 프런트와 API는 같은 사이트에 두고, 프런트 출처가 API와 다르면 `AUTH_ALLOWED_ORIGINS`에 해당 출처를 넣으세요. 브라우저 요청에는 `credentials: "include"`와 `X-Refresh-Transport: cookie`를 사용합니다. Swagger에서 1~6번의 JSON 방식도 계속 테스트할 수 있습니다.
+HTTPS 웹 프런트엔드에서 아래 순서대로 확인합니다. 프런트와 API는 같은 사이트에 두고, 프런트 출처가 API와 다르면 `AUTH_ALLOWED_ORIGINS`에 해당 출처를 넣으세요. 브라우저 요청에는 `credentials: "include"`를 사용합니다. API-115는 `?transport=cookie`, API-003·004는 `X-Refresh-Transport: cookie`를 사용합니다. API-115에서 기존 헤더 방식도 지원합니다.
 
 | 행동 | 기대 결과 |
 |---|---|
@@ -615,17 +628,18 @@ Swagger UI에서 로그인 후 **Authorize**에 액세스 토큰을 넣습니다
 
 ## 16. 지역·목적지 검색부터 추천까지 · API-101·020·022
 
-기존 DB가 15절의 마이그레이션까지 적용된 상태라면 API 서버를 다시 실행하고 Swagger를 새로고침합니다. 로그인 후 **Authorize**에 액세스 토큰을 넣고 **`regions`** 섹션을 엽니다. 새 DB라면 15절의 마이그레이션을 먼저 적용합니다.
+API 서버를 실행하고 Swagger의 **`regions`** 섹션을 엽니다. **Authorize**에서 인증 정보를 지운 상태로 API-101·020·022를 호출합니다. 세 공개 조회는 회원 세션 없이 실행할 수 있습니다.
 
-`.env`의 `KAKAO_LOCAL_API_KEY`가 비어 있으면 아래 샘플 절차를 실행할 수 있습니다. 실제 검색을 확인하려면 카카오 로컬을 사용할 수 있는 REST API 키를 이 변수에 설정하고 서버를 다시 시작합니다. 카카오 로그인 설정인 `KAKAO_REST_API_KEY`는 별도입니다.
+기본 지역 데이터 모드에서는 아래의 예시 지역 데이터가 반환됩니다. 행정동 마스터를 설정한 `DEVELOPMENT` 모드에서는 해당 마스터의 구·동 목록과 `data_version`을 확인합니다. 실제 목적지 검색은 카카오 로컬 REST API 키를 `KAKAO_LOCAL_API_KEY`에 설정하고 서버를 다시 시작해 확인합니다. 키가 비어 있으면 테스트용 목적지 목록을 사용합니다.
 
 | 순서 | Swagger에서 실행할 요청 | 기대 결과 |
 |---|---|---|
 | 1 | **API-101** `GET /api/v1/regions`를 입력 없이 호출 | `200`, 종로구·동작구·관악구와 추천 테스트에 쓰는 행정동 7곳. `data_version: api_design_v3-region-fixtures-v1` |
 | 2 | **API-020** `GET /api/v1/regions/search`에서 `q=관악구`, `limit=1` | `200`, 보라매동과 `district_id: "11620"`, `next_cursor`. 같은 `q`, `limit`에 이 커서를 넣으면 다음 동이 나옵니다. |
-| 3 | **API-022** `GET /api/v1/locations/search`에서 `q=테스트 관악` | 키가 비어 있으면 `200`, `name: "테스트 관악 목적지"`와 `coordinate`. 키가 설정되어 있으면 `서울특별시청` 등 실제 서울 주소·장소로 검색합니다. |
+| 3 | **API-022** `GET /api/v1/locations/search`에서 `q=테스트 관악` | 키가 비어 있으면 `200`, `name: "테스트 관악 목적지"`, `place_type: ADDRESS` 및 `coordinate`. |
+| 4 | 카카오 로컬 키를 설정한 뒤 **API-022**에서 서울 주소, 강남역 또는 수도권 역 이름 검색 | `200`, 경도·위도와 `place_type`을 확인합니다. 카카오 분류상 지하철역은 `STATION`, 건물은 `BUILDING`, 주소 및 주소로 전달하는 장소는 `ADDRESS`입니다. 호선이 제공된 역은 `line_names`를 확인합니다. |
 
-검색 결과의 `district_id`를 희망 지역 코드로, 장소의 `name`과 `coordinate`를 목적지로 사용합니다. **API-013** `PUT /api/v1/designs/{design_id}/location`에서 아래 `version`을 현재 초안 버전으로 바꿔 실행하세요. 실제 장소를 검색했다면 `destination_name`과 `destination`도 응답 값으로 바꿉니다.
+비회원 추천 요청에는 API-022의 `coordinate`를 `input.location.destination`으로 전달합니다. 회원 추천까지 확인하려면 15절에 따라 로그인하고 **Authorize**에 액세스 토큰을 넣습니다. 검색 결과의 `district_id`와 목적지 정보를 **API-013** `PUT /api/v1/designs/{design_id}/location`에 전달하면서 아래 `version`을 현재 초안 버전으로 바꿉니다.
 
 ```json
 {
@@ -645,23 +659,27 @@ Swagger UI에서 로그인 후 **Authorize**에 액세스 토큰을 넣습니다
 
 | 추가 확인 | 기대 결과 |
 |---|---|
-| 인증을 해제하고 101·020·022 호출 | `401 UNAUTHENTICATED` |
+| 인증을 해제하고 유효한 입력으로 101·020·022 호출 | `200`, `Cache-Control: no-store` |
+| 같은 IP에서 지역 공개 조회 경로 합산 분당 30회 초과 | `429 RATE_LIMITED` |
+| 인증 없이 지역 경계·시설·시세 조회 | `200`, 자세한 예시는 17절과 20절 |
 | 빈 검색어 또는 공백만 입력 | `422 INVALID_QUERY` |
 | API-020에서 기존 커서를 넣고 검색어나 `limit` 변경 | `400 INVALID_CURSOR` |
-| 일치하는 검색 결과가 없음 | `200`, `items: []`. 실제 검색은 서울 밖 결과만 있는 페이지에 `next_cursor`가 있을 수 있습니다. |
+| 일치하는 검색 결과가 없음 | `200`, `items: []`. 서울의 건물·주소 및 서울·경기·인천의 역이 공개 범위입니다. 지역 범위 필터로 현재 페이지가 비어도 원천에 다음 페이지가 있으면 `next_cursor`가 반환될 수 있습니다. |
 | 주소 제공자 오류 또는 시간 초과 | 각각 `502 LOCATION_UPSTREAM_ERROR`, `504 LOCATION_TIMEOUT` |
 
 ## 17. 추천 지역의 경계·시설·시세 조회 · API-021·024·025
 
-15절 또는 16절을 진행해 추천 결과를 준비합니다. **API-031**의 `data.item.admin_dong_id`를 복사한 뒤 Swagger의 **`regions`** 섹션에서 아래 세 요청의 `dong_id`에 사용합니다. **Authorize**에는 로그인에서 받은 액세스 토큰을 넣습니다. 경계·시설·시세는 기존 7개 동의 샘플이며, 각 응답의 `data_version`에서 확인할 수 있습니다.
+Swagger **Authorize**를 해제하고, API-101·020이 반환한 `admin_dong_id`를 아래 `dong_id`에 사용합니다. 회원도 같은 경로를 호출할 수 있습니다. 아래 예시는 기본 `FIXTURE` 모드의 샘플이며 `data_version`으로 식별합니다. 실제 자료를 사용하는 `DEVELOPMENT` 모드에서 공개 상세용 원천이 준비되지 않으면 503을 반환합니다.
 
 | API | 요청 | 기대 결과 |
 |---|---|---|
 | **021** | `GET /api/v1/regions/{dong_id}/boundary` | `200`, `data.boundary.type: Feature`. `properties.admin_dong_id`는 API-031에서 복사한 코드와 같습니다. 좌표는 경도·위도 순입니다. |
 | **024** | `GET /api/v1/regions/{dong_id}/facilities` | `200`, `data.items`에 시설명·분류·좌표, `data_status: ESTIMATED`. `limit=1`로 조회한 뒤 `next_cursor`가 있으면 같은 조건으로 다음 페이지를 요청할 수 있습니다. |
-| **025** | `GET /api/v1/regions/{dong_id}/price-distribution`에 `housing_types`로 `APARTMENT` 선택 | `200`, `data.distribution`에 거래 건수, 표본 기간과 상태. 표본이 30건 이상이면 보증금·월세의 25·50·75분위가 표시됩니다. |
+| **025** | `GET /api/v1/regions/{dong_id}/price-distribution`에 `housing_types`로 `APARTMENT` 선택 | `200`, 거래 건수·기간·상태, 지역 내·확장·면적 제외·추정 배정 건수와 `histograms`. 월세 표본이 30건 이상이면 보증금·월세 분위수도 표시됩니다. |
 
 위 요청에 보라매동 `1162052500`을 쓰면 API-021에서 `Polygon`, API-025에서 아파트 표본 `32건`, 보증금 중앙값 `9000000`, 월세 중앙값 `400000`을 확인할 수 있습니다. API-024에서 `category=FOOD`를 보내면 `restaurant`와 `cafe` 시설만 반환됩니다.
+
+`histograms.monthly_rent`와 `histograms.deposit`은 월세 계약의 월세·보증금을 각각 집계합니다. `histograms.jeonse`는 전세 보증금만 집계합니다. 각 구간은 `min_won` 이상, `upper_exclusive_won` 미만입니다. 예시 보라매동에서는 월세·보증금 분포가 각각 32건이고 전세 분포는 비어 있습니다.
 
 ### 빈 데이터와 표본 부족 구분
 
@@ -671,10 +689,10 @@ Swagger UI에서 로그인 후 **Authorize**에 액세스 토큰을 넣습니다
 | API-024에 보라매동 `1162052500`, `category=pharmacy` | `200`, `items: []`, `NO_FACILITY` |
 | API-024에 같은 동, `category=shopping` | `200`, `items: []`, `MISSING_DATA` |
 | API-025에 상도제1동 `1159053000`, `housing_types=APARTMENT` | `200`, `sample_count: 8`, `INSUFFICIENT_SAMPLE`. 분위수 필드는 생략됩니다. |
-| 위 API-025 요청에 `max_area_m2=10` 추가 | `200`, `sample_count: 0`, `MISSING_DATA`. 분위수 필드는 생략됩니다. |
+| 위 API-025 요청에 `max_area_m2=10` 추가 | `200`, `sample_count: 0`, `area_excluded_count: 8`, 빈 분포. 샘플 원천이 있어 `ESTIMATED`가 표시됩니다. |
 | API-025에 `min_deposit=10000000`, `max_deposit=9000000` | `422 INVALID_RANGE` |
 | 세 API에 등록되지 않은 10자리 코드 `1100000000` | `404 REGION_NOT_FOUND` |
-| Authorize 해제 후 세 API 호출 | `401 UNAUTHENTICATED` |
+| 같은 IP에서 공개 지역 조회의 분당 30회 한도 초과 | `429 RATE_LIMITED` |
 
 ## 18. 추천 대화와 핵심 정보 · API-066~070·108·109
 
@@ -718,78 +736,60 @@ Swagger UI에서 로그인 후 **Authorize**에 액세스 토큰을 넣습니다
 
 추천 챗봇은 API-106의 조건 추출을 재사용하므로 AI 키 없이 동작합니다. 대화에서 확인한 조건을 실제 설계에 적용하려면 별도로 설계 입력 API를 호출합니다. 재전송은 기존 메시지와 최신 핵심 정보를 반환합니다.
 
-## 19. 비회원 예산 계산과 추천, 가입 후 재계산 · API-102·GUEST-001
+## 19. 비회원 추천 흐름 · 챗봇, API-102, 시장 비교, 생활유형, GUEST-001
 
-기존 마이그레이션을 적용한 PostgreSQL을 켜 두고 API 서버를 다시 실행합니다. Swagger에서 **Authorize를 해제한 상태로** `guest` 섹션을 엽니다. 비회원 체험은 추천 워커와 외부 API 키 없이 실행할 수 있습니다.
+Swagger의 **Authorize**를 해제하고 `guest` 섹션을 엽니다. 호출은 동기이며 비회원 설계와 추천 작업을 저장하지 않습니다.
 
-### 19-1. 로그인 없이 계산·추천
+| 준비 항목 | 설정과 확인 |
+|---|---|
+| 예산 및 추천 대화 | `BUDGET_MODEL_ENDPOINT`, `RECOMMENDATION_MODEL_ENDPOINT`, `MODEL_SERVICE_TOKEN` |
+| 도우미 대화 | `GUEST_ASSIST_MODEL_ENDPOINT` |
+| 시장 비교 | 승인된 활성 거래 배포본, `GUEST_MARKET_MIN_SAMPLES`, `GUEST_MARKET_COMMUTE_ENDPOINT`. 통근 제공자는 `destination:{lat,lon},dong_codes,data_version`을 받아 `minutes_by_dong,method_version,data_version`을 반환합니다. |
+| 생활유형 | `LIFESTYLE_CLASSIFICATION_ENDPOINT`, 승인된 시설 프리셋 JSON을 담은 `GUEST_LIFESTYLE_PRESETS`. 예시 형식은 `{"version":"test-v1","facility_weights":{"health":{"fitness":1.0}}}`입니다. |
+| 최종 추천 | 기존 `DEVELOPMENT` 추천 데이터 프로필과 `GUEST_RECOMMENDATION_ENDPOINT`의 LIVE 공간 평가 서비스. 워커는 비회원 요청에 필요하지 않습니다. |
 
-1. **API-102** `POST /api/v1/guest/designs/calculate`에 아래 본문을 보냅니다.
+### 19-1. 로그인 없이 호출
 
-   ```json
-   {
-     "input": {
-       "assets": 9000000,
-       "monthly_income": 2500000,
-       "income_type": "ACTUAL",
-       "emergency_reserve_won": 1000000,
-       "savings_goal_won": 300000,
-       "expenses": [
-         {"category": "FOOD", "monthly_amount": 300000},
-         {"category": "TRANSPORT", "monthly_amount": 80000},
-         {"category": "TELECOM", "monthly_amount": 50000}
-       ],
-       "housing": {"max_deposit": 10000000, "rent_limit_won": 500000, "housing_types": ["APARTMENT"]},
-       "location": {
-         "region_selections": [{"region_level": "SIGUNGU", "region_code": "11620"}],
-         "destination": {"longitude": 127.03, "latitude": 37.5},
-         "max_commute_minutes": 40
-       }
-     }
-   }
-   ```
-
-   **기대 결과**는 `200`, `data.calculation.shortfall_won: 2240000`과 `preparation_months: null`입니다. `data_version`, `formula_version`과 계산 결과를 기록해 둡니다.
-
-2. **GUEST-001** `POST /api/v1/guest/recommendations`에 위와 같은 `input`을 넣고, **본문 최상위**에 아래 `weights`를 추가합니다.
+1. **TBD-GUEST-CHAT** `POST /api/v1/guest/chats/messages`에 `{"content":"월 실수령액은 300만 원이에요.","current_question_key":"monthly_income","structured_context":{}}`를 보냅니다. `assistant_message`, 추출 후보, 상태, 다음 질문 키를 확인합니다. 이전 답변을 수정할 때는 현재 질문 키와 갱신된 구조화 조건을 전달합니다.
+2. **API-102** `POST /api/v1/guest/designs/calculate`에 `{"input":{"monthly_income":3000000,"monthly_expenses_total_won":900000,"savings_goal_won":500000}}`를 보냅니다. `data.calculation.calculated_rent_limit_won`의 기대값은 `1600000`입니다.
+3. **TBD-GUEST-BUDGET-COMPARE** `POST /api/v1/guest/budget/compare`에 API-102의 상한과 API-022에서 받은 좌표를 전달합니다.
 
    ```json
    {
-     "housing_cost_weight": 0.45,
-     "commute_weight": 0.35,
-     "facility_weight": 0.20,
-     "facility_weights": {"hospital": 1}
+     "calculated_rent_limit_won": 1600000,
+     "housing": {"max_deposit": 10000000, "housing_types": ["APARTMENT"]},
+     "location": {"destination": {"longitude": 127.03, "latitude": 37.5}, "max_commute_minutes": 40}
    }
    ```
 
-   **기대 결과**는 `200`과 `SELECTED` 목록 한 개입니다. 항목에서 행정동 코드·이름·자치구·순위·점수를 확인합니다. 목록은 최대 3곳이며 샘플 경고 `FIXTURE_DATA`를 반환합니다. `job_id`, `item_id`, 승계 토큰은 발급하지 않습니다. 추천 가능한 희망 지역이 없으면 `SEOUL` 목록을 반환합니다.
+   `comparison_rent_won`, `monthly_rent_q2_won`, `sample_count`를 확인합니다. 비교 상한만 바꾸면 표본 수와 중앙값이 유지됩니다. 데이터가 부족하면 판정은 `null`입니다.
+4. **TBD-GUEST-LIFESTYLE** `POST /api/v1/guest/lifestyle/analyze`에 `{"answers":[{"question_id":"leisure","answer":"퇴근하면 운동해요."}]}`를 보냅니다. 실제 답변을 근거로 한 후보를 확인합니다. 최종 유형을 고른 뒤 `confirmed_lifestyle_type`과 중복 없는 `priority_order`를 함께 보내면 `suggested_weights`를 받을 수 있습니다.
+5. **GUEST-001** `POST /api/v1/guest/recommendations`에 `input.housing`의 희망 보증금·월세·주택 유형, `input.location`의 목적지·통근 상한, 최상위의 `weights`를 보냅니다. 계산 월세 상한과 최종 희망 월세를 구분합니다. 정상 응답은 목록 하나와 최대 3개 항목이며, 항목에는 동 코드·동 이름·구 이름·순위·종합 점수만 있습니다. `result_status`에서 정상 결과·빈 목록·통근 미확인을 확인합니다.
+
+설정이나 승인 데이터가 없으면 503을 확인합니다. 조회 및 계산 응답에 작업 ID, 회원 설계 ID, 모델 Tool 결과 전문이 노출되지 않는지 확인합니다.
 
 ### 19-2. 가입 후 같은 조건으로 다시 계산
 
-1. 카카오로 가입·로그인한 뒤 API-009 `GET /api/v1/designs`를 호출합니다. 신규 계정이라면 설계 목록이 비어 있어야 합니다. 로그인만으로 비회원 설계가 생성되지 않습니다.
-2. 비회원 입력을 가져오기로 동의한 상황을 가정하고, Swagger에서 **API-008**로 설계를 만든 뒤 **API-011·012·013·014**로 비상금·저축 목표, 지출, 지역·통근, 주거 조건을 위와 같은 값으로 저장합니다. 각 요청에는 직전 저장 응답의 최신 설계 버전을 사용합니다.
-3. **API-017**로 계산해 `calculation`과 `data_version`, `formula_version`이 API-102와 일치하는지 확인합니다. API-017의 `calculation_id`로 **API-018**에서 설계를 확정한 뒤, 확정본에 **API-027**로 같은 가중치를 저장합니다.
-4. **API-028**에 `revision_id`, `weight_id`, 새 `Idempotency-Key`를 보내고 회원 추천 워커를 실행합니다. **API-029**에서 `SUCCEEDED`가 나오면 **API-030**에서 `SELECTED`·`DEFAULT` 목록의 행정동 코드·순위·점수가 비회원 응답과 일치하는지 확인합니다.
-
-가입 후 조건 옮기기에 동의하지 않는 상황은 1번까지만 진행해 확인할 수 있습니다. 이 절차에서는 사용자가 동의한 뒤에만 2번의 회원 저장 요청을 실행합니다.
+카카오 가입 후 API-009에서 신규 설계가 자동 생성되지 않았는지 확인합니다. 조건 이관에 동의한 뒤 API-008·011~014로 설계를 저장하고 API-017 → 018 → 027 → 028 순으로 검증합니다. 같은 확정 입력의 비교 가능한 계산값을 대조하고, 회원 추천의 작업 상태와 목록은 API-029·030에서 확인합니다.
 
 ## 20. 행정동에서 연결된 법정동의 시세 조회 · API-104
 
-API 서버를 다시 시작하고, Swagger **Authorize**에 회원 액세스 토큰을 넣습니다. 15절의 추천 예시를 사용하면 **API-031**에서 보라매동 `1162052500` 또는 청림동 `1162054500`의 `data.item.admin_dong_id`를 얻을 수 있습니다. 복사한 행정동 코드를 **`regions`**의 `GET /api/v1/regions/{dong_id}/legal-dong-prices`에 넣고 `housing_types`로 `APARTMENT`를 선택합니다.
+Swagger **Authorize**를 해제하고 **`regions`**의 `GET /api/v1/regions/{dong_id}/legal-dong-prices`를 실행합니다. 기본 샘플 모드에서 보라매동 `1162052500` 또는 청림동 `1162054500`을 넣고 `housing_types`로 `APARTMENT`를 선택합니다.
 
 - **`200`**과 `data_version: api_design_v3-legal-price-fixtures-v1`을 확인합니다.
 - 두 행정동을 각각 조회하면 두 응답 모두 `items`에 봉천동 `legal_dong_id: "1162010100"`이 한 번씩 나옵니다. `distribution.sample_count`는 양쪽 모두 **36건**, 보증금 중앙값은 **`8000000`**, 월세 중앙값은 **`420000`**입니다. 같은 법정동의 통계이므로 두 응답의 건수를 합산하지 않습니다.
 - 기간은 `2026-10-01`~`2026-10-31`로 고정되어 있고, 충분한 표본으로 계산한 샘플 통계는 `ESTIMATED`로 표시됩니다.
+- 각 `distribution`의 `sample_scope`는 `LEGAL_DONG`입니다. 17절과 같은 세 분포와 지역 내·확장·면적 제외·추정 배정 건수를 확인합니다.
 
 | 입력 | 기대 결과 |
 |---|---|
 | 보라매동 `1162052500`에 `housing_types=APARTMENT`와 `MULTI_FAMILY`를 함께 입력 | `200`, 봉천동 표본 **44건** |
 | 사직동 `1111053000` | `200`, `items: []` · 연결된 법정동 샘플 없음 |
-| 보라매동에 `housing_types=OFFICETEL` | `200`, 봉천동 항목은 있고 `sample_count: 0`, `MISSING_DATA` |
+| 보라매동에 `housing_types=OFFICETEL` | `200`, 봉천동 항목은 있고 `sample_count: 0`, 빈 분포, `ESTIMATED` |
 | 보라매동에 `housing_types=MULTI_FAMILY` | `200`, `sample_count: 8`, `INSUFFICIENT_SAMPLE`. 분위수 필드는 생략됩니다. |
 | `min_deposit=10000000`, `max_deposit=9000000` | `422 INVALID_RANGE` |
 | 경로에 행정동 코드 대신 법정동 코드 `1162010100` 입력 | `404 REGION_NOT_FOUND` |
-| Authorize 해제 후 조회 | `401 UNAUTHENTICATED` |
+| 같은 IP에서 공개 지역 조회의 분당 30회 한도 초과 | `429 RATE_LIMITED` |
 
 ## 21. 추천 동네 비용 비교와 보고서 생성 · API-038·045~048
 
@@ -831,3 +831,52 @@ Swagger **Authorize**에 본인의 액세스 토큰을 넣습니다. 15절처럼
 3. **API-046** `GET /api/v1/reports/{report_id}/status`에서 `QUEUED`, **API-047** `GET /api/v1/reports`에서 접수한 보고서를 확인합니다. 워커를 켜기 전에 **API-048** `GET /api/v1/reports/{report_id}`를 호출하면 **`409 REPORT_NOT_READY`**가 나옵니다.
 4. 별도 PowerShell 창에서 `.\.venv\Scripts\python.exe -m backend.app.worker`로 워커를 실행합니다. API-046에서 **`SUCCEEDED`**, `data.version: 1`이 나오면 API-048을 다시 실행합니다. `200` 응답의 `data.content`에서 확정 설계의 예산, 추천 목록과 산식·데이터 버전을 확인합니다. API-045에서 추천 `job_id`를 생략하면 예산만 포함한 보고서를 생성합니다.
 5. API-011로 같은 설계 초안의 월소득을 바꾸고, API-048에 `version=1`로 다시 조회합니다. 앞에서 기록한 **`data.content`와 같은 값**이 나와야 합니다. 다른 계정의 토큰으로 같은 보고서를 조회하면 `404 REPORT_NOT_FOUND`가 나오고 목록에도 보이지 않습니다.
+
+## 22. 청년 주거정책·방문 점검표·비회원 법률 질의 · API-033·076·103
+
+Swagger UI의 `/docs`에서 아래 경로를 열고 **Try it out**을 선택합니다. 공개 조회를 확인할 때는 **Authorize**에서 토큰을 지웁니다. API-076은 바로 호출할 수 있습니다. API-033과 API-103의 성공 응답은 AI 모델과 자료 설정이 필요합니다.
+
+| API | 모델 및 설정 |
+|---|---|
+| API-033 | `PUBLIC_POLICY_MODEL_ENDPOINT`에 M-012 `/internal/v1/policies/search`의 전체 URL, `MODEL_SERVICE_TOKEN`에 모델 서비스 토큰 |
+| API-076 | 별도 설정 없이 템플릿 버전 `1` 사용 |
+| API-103 | `GUEST_LEGAL_MODEL_ENDPOINT`에 M-015 `/internal/v1/legal/answer`의 전체 URL, `MODEL_SERVICE_TOKEN`과 `GUEST_LEGAL_SOURCE_REGISTRY` 설정 |
+
+`GUEST_LEGAL_SOURCE_REGISTRY`는 M-015가 인용하는 `evidence_id`를 키로 삼습니다. 값은 팀에서 확인한 `source_id`, `title`, `reference`, `url`, `effective_date`(YYYY-MM-DD), `data_status`(`AVAILABLE`)를 담은 JSON 객체입니다. `url`은 HTTPS 출처 주소이고, `effective_date`는 법적 효력일입니다.
+
+### 22-1. 청년 주거정책 목록 · API-033
+
+1. `GET /api/v1/policies`에 `region_code=11110`, `age_band=19-24`, `q=월세`, `limit=1`을 입력합니다. `200`과 `data.data_version`, `data.policies`를 확인합니다. 항목의 `source_url`, `region_scope`, `status`, `age_match`를 확인합니다. `age_match`는 선택한 연령대 조건에 대한 값입니다. 40세 이상은 `40+`로 입력합니다.
+2. `next_cursor`가 있으면 검색 조건과 `limit`을 유지한 채 `cursor`에 넣습니다. 다음 항목이 나오고, 마지막 페이지는 `next_cursor=null`입니다. 검색 조건, 데이터 판본 또는 후보 목록이 바뀌면 `422 INVALID_CURSOR`이므로 첫 페이지부터 조회합니다. 페이지는 M-012의 검색 후보 최대 100건을 기준으로 나눕니다.
+3. `status=OPEN` 또는 `status=ALWAYS_OPEN`으로 다시 조회합니다. 마지막 모집일 당일까지는 `OPEN`입니다. 목업과 같이 모집 종료일 없이 상시 모집하는 정책은 `ALWAYS_OPEN`입니다. 검색 결과가 비어 있으면 `200`과 빈 `policies`입니다.
+4. 추천 결과의 `item_id`를 토큰 없이 보내면 `401`입니다. 추천 결과 소유자의 토큰을 넣으면 해당 결과의 구 코드로 조회합니다. 다른 회원의 추천 결과는 `404`, `item_id`와 `region_code`를 함께 보내면 `422`입니다.
+
+### 22-2. 기본 방문 점검표 · API-076
+
+1. `GET /api/v1/visits/templates`에 `template_version=1`을 입력합니다. `200`에서 `BEFORE` 3개, `DURING` 4개, `AFTER` 3개가 나오는지 확인합니다. 최초 상태는 모두 `UNCONFIRMED`입니다.
+2. 같은 버전으로 다시 조회하고 `check_id`가 같은지 확인합니다. `template_version=2`는 `404 VISIT_TEMPLATE_NOT_FOUND`, `0`은 `422`입니다.
+
+### 22-3. 비회원 법률 질의 · API-103
+
+1. `POST /api/v1/guest/legal/ask`에 아래 본문을 보냅니다.
+
+   ```json
+   {"question": "임대차계약을 맺은 뒤 확정일자는 어떤 경우에 필요한가요?"}
+   ```
+
+2. M-015의 검증용 데이터에서 근거가 확보된 질문이라면 `200 ANSWERED`와 등록된 `citations`가 나옵니다. 상황 확인이 필요하면 `CLARIFICATION_REQUIRED`와 별도 `followup_question`, 자료가 부족하면 `NO_EVIDENCE`와 빈 `citations`가 나옵니다.
+3. API-033과 API-103 공통으로 모델 또는 필수 설정을 사용할 수 없으면 `503`, 모델이 반환한 근거가 유효하지 않으면 `502`, 모델 시간 초과는 `504`입니다. 세 경로 모두 요청 한도를 넘으면 `429`입니다.
+
+자동 테스트는 `backend/tests/integration/test_guest_assistance.py`에서 Swagger 경로 등록과 백엔드 API 요청을 검증합니다. M-012와 M-015는 모의 HTTP 응답을 사용합니다.
+
+## 23. 애플리케이션 생존·준비 상태 · API-091·092
+
+Swagger의 **health**에서 두 경로를 엽니다. 토큰과 입력값 없이 실행합니다.
+
+| 환경 | API-091 `GET /api/v1/health/live` | API-092 `GET /api/v1/health/ready` |
+|---|---|---|
+| DB와 필수 배포 자료 사용 가능 | `200`, `data.status: UP` | `200`, `data.status: READY` |
+| 로컬 격리 환경에서 DB 연결이 끊기거나 필수 큐 테이블을 읽을 수 없음 | `200`, `data.status: UP` | `503 NOT_READY` |
+| DB 복구 후 같은 경로 다시 호출 | `200`, `data.status: UP` | `200`, `data.status: READY` |
+
+준비 확인은 최대 2초 동안 DB와 DB 기반 작업 큐, `DEVELOPMENT` 모드에서 선택한 필수 Parquet 파일의 존재 여부를 점검합니다. 장애 응답에는 내부 접속 주소, 테이블명, 파일 경로가 나오지 않습니다. `backend/tests/integration/test_health.py`에서 DB 연결 실패, 복구, 큐 테이블 및 자료 누락, 시간 초과를 재현합니다.
