@@ -4,11 +4,12 @@ from pathlib import Path
 from stat import S_ISREG
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session, object_session
 
 from ...api.errors import ApiError
 from .models import ContractDocument
+from .management_models import ClauseAnalysisJob
 
 
 FILE_TTL = timedelta(hours=24)
@@ -45,6 +46,9 @@ def purge_file(doc: ContractDocument, root: str, target: str, now: datetime) -> 
     doc.work_id = None
     doc.work_until = None
     if target != "FIELDS_READY":
+        db = object_session(doc)
+        if db is not None:
+            db.execute(delete(ClauseAnalysisJob).where(ClauseAnalysisJob.document_id == doc.document_id))
         doc.findings = []
         doc.fields = None
         doc.evidence = []
