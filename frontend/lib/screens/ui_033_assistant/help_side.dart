@@ -107,9 +107,10 @@ class HelpSide extends StatelessWidget {
     return [
       const CardTitle('계약서 확인 순서'),
       const SizedBox(height: 8),
-      for (final step in ContractStep.values)
+      const Divider(height: 1, color: AppColors.line),
+      for (final step in ContractStep.values) ...[
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: KoText(
             '${step.index + 1}. ${step.label}${step == flow.step ? ' · 지금 단계' : ''}',
             style: step == flow.step
@@ -117,6 +118,8 @@ class HelpSide extends StatelessWidget {
                 : helpText,
           ),
         ),
+        const Divider(height: 1, color: AppColors.line),
+      ],
       const SizedBox(height: 10),
       KoText('가림 확인: ${_maskState(flow)}', style: helpStrong),
       if (clause != null) ...[

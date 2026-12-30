@@ -20,6 +20,7 @@ Future<void> showA4Dialog(
   List<Widget> Function(BuildContext context)? actions,
 }) => showDialog<void>(
   context: context,
+  barrierColor: AppColors.dialogBarrier,
   builder: (context) => Dialog(
     insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
     clipBehavior: Clip.antiAlias,
@@ -109,11 +110,7 @@ class _A4ViewState extends State<_A4View> {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
-              tooltip: '창 닫기',
-            ),
+            const DialogCloseButton(),
           ],
         ),
       ),

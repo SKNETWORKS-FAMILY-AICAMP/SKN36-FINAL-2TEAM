@@ -44,6 +44,7 @@ class PickTile extends StatelessWidget {
     required this.onTap,
     this.note,
     this.selected,
+    this.compact = false,
   });
   final String title;
   final String? note;
@@ -51,6 +52,7 @@ class PickTile extends StatelessWidget {
 
   /// 고르는 목록이 아니면 null이다.
   final bool? selected;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -59,7 +61,7 @@ class PickTile extends StatelessWidget {
     child: Material(
       color: selected ?? false ? AppColors.soft : AppColors.paper,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(4),
         side: BorderSide(
           color: selected ?? false ? AppColors.green : AppColors.rule,
         ),
@@ -68,13 +70,86 @@ class PickTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 11 : 14,
+            vertical: compact ? 9 : 12,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               KoText(title, style: helpStrong),
               if (note case final note?) KoText(note, style: smallMuted),
             ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 가로선과 오른쪽 화살표로 나눈 한 줄짜리 선택 목록.
+class LinePickList extends StatelessWidget {
+  const LinePickList({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: AppColors.line)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+}
+
+class LinePickTile extends StatelessWidget {
+  const LinePickTile({
+    super.key,
+    required this.title,
+    required this.onTap,
+    this.note,
+  });
+  final String title;
+  final String? note;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: Colors.transparent,
+      shape: const Border(bottom: BorderSide(color: AppColors.line)),
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 54),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      KoText(title, style: helpStrong),
+                      if (note case final note?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: KoText(note, style: smallMuted),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 22,
+                  color: AppColors.deepGreen,
+                ),
+              ],
+            ),
           ),
         ),
       ),

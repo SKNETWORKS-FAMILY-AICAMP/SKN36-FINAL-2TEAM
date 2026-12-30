@@ -105,15 +105,14 @@ class _AlertsPageState extends State<AlertsPage> {
                     ? '지금 보여 드릴 알림이 없어요. 아래 알림 설정에서 날짜를 정해 주세요.'
                     : '고른 조건의 알림이 없어요. 다른 종류를 고르거나 ‘읽지 않은 것만’을 꺼 보세요.',
                 style: helpText,
-              ),
+              )
+            else
+              const Divider(height: 1, color: AppColors.line),
             for (final notice in shown)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: NoticeTile(
-                  notice: notice,
-                  selected: notice.id == notices.selectedId,
-                  onTap: () => notices.open(notice),
-                ),
+              NoticeTile(
+                notice: notice,
+                selected: notice.id == notices.selectedId,
+                onTap: () => notices.open(notice),
               ),
           ],
         );
@@ -164,17 +163,15 @@ class _AlertsPageState extends State<AlertsPage> {
               ),
               const SizedBox(height: 16),
             ],
-            Text(
-              '읽지 않은 알림 ${notices.unread} · 표시 중 ${all.length} · 확인 완료 ${all.where((notice) => notice.isDone).length}',
-              style: smallMuted,
+            _NoticeCounts(
+              unread: notices.unread,
+              total: all.length,
+              done: all.where((notice) => notice.isDone).length,
             ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, box) {
+                final kindSelect = SizedBox(
                   width: 176,
                   child: Semantics(
                     label: '알림 종류',
@@ -187,19 +184,36 @@ class _AlertsPageState extends State<AlertsPage> {
                       onChanged: (kind) => setState(() => _kind = kind),
                     ),
                   ),
-                ),
-                FilterChip(
+                );
+                final unreadChip = FilterChip(
                   label: const Text('읽지 않은 것만'),
                   selected: _onlyNew,
                   onSelected: (value) => setState(() => _onlyNew = value),
-                ),
-                TextButton(
+                );
+                final markAllButton = OutlinedButton(
                   onPressed: notices.unread == 0
                       ? null
                       : () => notices.markAllRead(all),
                   child: const Text('모두 읽음으로 표시'),
-                ),
-              ],
+                );
+                if (box.maxWidth >= 560) {
+                  return Row(
+                    children: [
+                      kindSelect,
+                      const SizedBox(width: 10),
+                      unreadChip,
+                      const Spacer(),
+                      markAllButton,
+                    ],
+                  );
+                }
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [kindSelect, unreadChip, markAllButton],
+                );
+              },
             ),
             const SizedBox(height: 14),
             if (_isWide)
@@ -476,23 +490,114 @@ class _Push extends StatelessWidget {
         '다시 켜기',
       ),
     };
+    final action = OutlinedButton(
+      onPressed: () {
+        if (notices.push != PushState.on) {
+          _ask(context);
+          return;
+        }
+        notices.setPush(PushState.off);
+        showNotice(context, '앱 알림을 껐어요.');
+      },
+      style: OutlinedButton.styleFrom(backgroundColor: AppColors.paper),
+      child: Text(button),
+    );
     return HelpBox(
       children: [
-        KoText(title, style: helpStrong),
-        KoText(note, style: helpText),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          onPressed: () {
-            if (notices.push != PushState.on) {
-              _ask(context);
-              return;
+        LayoutBuilder(
+          builder: (context, box) {
+            final copy = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                KoText(title, style: helpStrong),
+                KoText(note, style: helpText),
+              ],
+            );
+            if (box.maxWidth >= 520) {
+              return Row(
+                children: [
+                  Expanded(child: copy),
+                  const SizedBox(width: 14),
+                  action,
+                ],
+              );
             }
-            notices.setPush(PushState.off);
-            showNotice(context, '앱 알림을 껐어요.');
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                copy,
+                const SizedBox(height: 10),
+                Align(alignment: Alignment.centerRight, child: action),
+              ],
+            );
           },
-          child: Text(button),
         ),
       ],
+    );
+  }
+}
+
+class _NoticeCounts extends StatelessWidget {
+  const _NoticeCounts({
+    required this.unread,
+    required this.total,
+    required this.done,
+  });
+  final int unread;
+  final int total;
+  final int done;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      ('읽지 않은 알림', unread, true),
+      ('표시 중', total, false),
+      ('확인 완료', done, false),
+    ];
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border.symmetric(horizontal: BorderSide(color: AppColors.line)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            for (final (index, (label, count, strong)) in items.indexed) ...[
+              if (index > 0)
+                const VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: AppColors.line,
+                ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: smallMuted),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$count',
+                          style: TextStyle(
+                            fontSize: 26,
+                            height: 1.15,
+                            fontWeight: FontWeight.w800,
+                            color: strong ? AppColors.deepGreen : AppColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

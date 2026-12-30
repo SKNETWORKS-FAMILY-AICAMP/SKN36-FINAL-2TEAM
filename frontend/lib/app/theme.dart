@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-/// 목업의 색.
+/// 목업 v8.40의 색.
 abstract final class AppColors {
   static const green = Color(0xFF047857);
   static const deepGreen = Color(0xFF08683D);
   static const ink = Color(0xFF102D20);
+  static const closeInk = Color(0xFF2B4033);
   static const text = Color(0xFF33463B);
   static const muted = Color(0xFF5B6B62);
   static const paper = Color(0xFFFFFEFA);
@@ -12,10 +13,14 @@ abstract final class AppColors {
   static const side = Color(0xFFF8FAF5);
   static const soft = Color(0xFFE2EFDA);
   static const rule = Color(0xFFBACDB8);
+  static const buttonBorder = Color(0xFF8AAE97);
   static const line = Color(0xFFD6E2D1);
   static const track = Color(0xFFE6EDE6);
   static const softBar = Color(0xFFA9C8AC);
   static const disabled = Color(0xFF9AA79E);
+
+  /// 창 뒤 배경 막(#183B28 31%). 4K 성능을 위해 흐림 효과는 쓰지 않는다.
+  static const dialogBarrier = Color(0x4F183B28);
 
   // 말풍선, 카드처럼 넓은 면에 까는 옅은 색.
   static const example = Color(0xFFF2F3E7);
@@ -39,6 +44,7 @@ abstract final class AppColors {
   static const kakao = Color(0xFFFEE500);
   static const kakaoText = Color(0xFF191919);
 
+  static const warmRay = Color(0xFFF3B43F);
   static const accent = Color(0xFFF59E20);
   static const warning = Color(0xFFB45309);
   static const error = Color(0xFFB42318);
@@ -67,7 +73,7 @@ ThemeData buildAppTheme() {
     error: AppColors.error,
   );
   final buttonShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(10),
+    borderRadius: BorderRadius.circular(4),
   );
   const buttonText = TextStyle(
     fontFamily: fontFamily,
@@ -76,7 +82,7 @@ ThemeData buildAppTheme() {
   );
   OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(4),
         borderSide: BorderSide(color: color, width: width),
       );
 
@@ -91,7 +97,7 @@ ThemeData buildAppTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 48),
+        minimumSize: const Size(48, 46),
         shape: buttonShape,
         textStyle: buttonText,
       ),
@@ -100,7 +106,7 @@ ThemeData buildAppTheme() {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(48, 44),
         foregroundColor: AppColors.ink,
-        side: const BorderSide(color: AppColors.rule),
+        side: const BorderSide(color: AppColors.buttonBorder),
         shape: buttonShape,
         textStyle: buttonText,
       ),
@@ -110,6 +116,16 @@ ThemeData buildAppTheme() {
         minimumSize: const Size(44, 40),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         foregroundColor: AppColors.deepGreen,
+        shape: buttonShape,
+        textStyle: buttonText.copyWith(fontSize: 14),
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        shape: buttonShape,
+        side: const BorderSide(color: AppColors.buttonBorder),
+        selectedBackgroundColor: AppColors.soft,
+        selectedForegroundColor: AppColors.deepGreen,
         textStyle: buttonText.copyWith(fontSize: 14),
       ),
     ),
@@ -130,19 +146,22 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.paper,
       selectedColor: AppColors.soft,
       disabledColor: AppColors.side,
+      showCheckmark: false,
       checkmarkColor: AppColors.green,
-      side: const BorderSide(color: AppColors.rule),
-      shape: const StadiumBorder(),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      side: const BorderSide(color: AppColors.buttonBorder),
+      shape: buttonShape,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       labelStyle: const TextStyle(
         fontFamily: fontFamily,
         fontSize: 14,
+        fontWeight: FontWeight.w600,
         color: AppColors.text,
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.paper,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      barrierColor: AppColors.dialogBarrier,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

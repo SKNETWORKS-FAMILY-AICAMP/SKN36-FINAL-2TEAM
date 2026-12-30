@@ -6,6 +6,7 @@ import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../widgets/app_dialog.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/card_frame.dart';
 import '../../widgets/ko_text.dart';
 import '../../widgets/message_input.dart';
@@ -125,7 +126,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (isWide) ...[
-              SizedBox(width: 300, child: _Rail(assistant: assistant)),
+              SizedBox(width: 252, child: _Rail(assistant: assistant)),
               const VerticalDivider(width: 1),
             ],
             Expanded(child: conversation),
@@ -159,46 +160,53 @@ class _Rail extends StatelessWidget {
       ),
     ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(32, 34, 26, 16),
+      padding: const EdgeInsets.fromLTRB(24, 32, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: const Text(
-                      '도우미 챗봇',
-                      style: TextStyle(
-                        fontSize: 38,
-                        height: 1.25,
-                        letterSpacing: -1.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Align(
+                            alignment: Alignment.centerLeft,
+                            child: RailTitleWithRays('도우미 챗봇'),
+                          ),
+                          const SizedBox(height: 8),
+                          const KoText(
+                            '한지와 차근차근 준비해요',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          for (final task in HelpTask.values) ...[
+                            const Divider(),
+                            _MenuButton(assistant: assistant, task: task),
+                          ],
+                          const Divider(),
+                          const SizedBox(height: 16),
+                        ],
                       ),
-                    ),
+                      Center(
+                        child: Image.asset(
+                          'assets/images/hanji_checklist.webp',
+                          height: 220,
+                          semanticLabel: '체크리스트를 들고 준비를 도와주는 한지',
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  const KoText(
-                    '한지와 차근차근 준비해요',
-                    style: TextStyle(fontSize: 17, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 22),
-                  for (final task in HelpTask.values) ...[
-                    const Divider(),
-                    _MenuButton(assistant: assistant, task: task),
-                  ],
-                  const Divider(),
-                  const SizedBox(height: 26),
-                  Image.asset(
-                    'assets/images/hanji.webp',
-                    height: 205,
-                    semanticLabel: '체크리스트를 들고 준비를 도와주는 한지',
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -334,6 +342,21 @@ class _TopBar extends StatelessWidget {
                       ),
                     ),
                     child: const Text('근거·준비 보기'),
+                  )
+                else
+                  OutlinedButton.icon(
+                    onPressed: () => context.go(AppRoutes.recommend),
+                    icon: const Icon(Icons.chevron_right, size: 18),
+                    iconAlignment: IconAlignment.end,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Pretendard',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    label: const Text('추천 챗봇'),
                   ),
               ],
             ),
@@ -525,10 +548,10 @@ class _Welcome extends StatelessWidget {
     children: [
       const KoText('각 버튼에서 예시 자료로 처음부터 끝까지 체험할 수 있어요.', style: helpText),
       const SizedBox(height: 14),
-      TwoColumns(
+      LinePickList(
         children: [
           for (final task in HelpTask.values)
-            PickTile(
+            LinePickTile(
               title: task.title,
               note: task.description,
               onTap: () => assistant.open(task),

@@ -137,7 +137,9 @@ class AssistantController extends ChangeNotifier {
 
   // ------------------------------------------------------- 추천 동네 --
 
-  List<RecommendedRegion> get regions => _recommend.visibleRegions;
+  List<RecommendedRegion> get regions => _recommend.visibleRegions.isNotEmpty
+      ? _recommend.visibleRegions
+      : (_recommend.recentsInOrder.firstOrNull?.shown ?? const []);
 
   RecommendedRegion? get region =>
       regions.where((region) => region.itemId == _regionItemId).firstOrNull ??

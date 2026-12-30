@@ -73,6 +73,7 @@ flutter:
     - assets/images/find_top_day.webp
     - assets/images/find_top_night.webp
     - assets/images/hanji.webp
+    - assets/images/hanji_checklist.webp
     - assets/images/help_day.webp
     - assets/images/help_edge_day.webp
     - assets/images/help_edge_night.webp
@@ -86,6 +87,7 @@ flutter:
     - assets/images/life_food.webp
     - assets/images/life_growth.webp
     - assets/images/life_health.webp
+    - assets/images/life_hill.webp
     - assets/images/life_home.webp
     - assets/images/life_leisure.webp
     - assets/images/life_pet.webp
