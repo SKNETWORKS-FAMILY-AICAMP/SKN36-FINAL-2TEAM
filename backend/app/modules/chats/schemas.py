@@ -9,7 +9,7 @@ from ..designs.lifestyle_schemas import Weights
 from ..designs.schemas import DesignInput, Expense, FiniteNumber, HousingType, IncomeType, Location, VersionedInput, Won
 
 
-ChatType = Literal["RECOMMENDATION", "CONTRACT"]
+ChatType = Literal["RECOMMENDATION", "CONTRACT", "ASSISTANT",]
 ItemStatus = Literal["SUGGESTED", "CONFIRMED", "DELETED"]
 
 

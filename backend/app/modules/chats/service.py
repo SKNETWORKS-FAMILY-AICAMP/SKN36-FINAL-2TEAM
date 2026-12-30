@@ -15,58 +15,84 @@ from .models import ChatSession, ChatTurn
 from .privacy import mask_personal_text
 from .schemas import Chat, ChatContext, ChatCreate, ChatType, ContextPatch, Message, MessageRequest, MessageResponse, Page
 from pydantic import ValidationError
-
 from ...integrations.recommendation_model import (
     RecommendationModelProvider,
 )
-
 from .budget_evidence import load_verified_budget
-
 from .dialogue_state import (
     is_confirmed,
     plan_next_step,
 )
-
 from .model_contract import SupervisorResponse
-
 from .model_request import build_supervisor_request
-
 from .context import (
     ITEM_KEYS,
     merge_model_suggestions,
 )
-
 from datetime import timedelta
-
 from ..market_comparison.commute_provider import (
     CommuteProvider,
 )
 
 from .dialogue_state import DialoguePlan
-
 from .market_evidence import (
     build_model_market_context,
     confirmed_market_scope,
     load_verified_market,
     verify_market_is_current,
 )
-
 from .model_contract import ModelMarketContext
+from .session_policy import (
+    CHAT_TITLES,
+    validate_chat_creation,
+    validate_recommendation_context,
+)
 
-def create_chat(db: Session, user_id: UUID, body: ChatCreate) -> Chat:
+def create_chat(
+    db: Session,
+    user_id: UUID,
+    body: ChatCreate,
+) -> Chat:
+    """회원 소유의 챗봇 대화 세션을 생성한다."""
+
     _lock_active_owner(db, user_id)
-    if body.chat_type != "RECOMMENDATION" or body.contract_id is not None:
-        raise ApiError(422, "INVALID_CHAT_CONTEXT", "현재는 추천 대화만 생성할 수 있습니다.")
-    if body.design_id is not None and find_owned_design(db, user_id, body.design_id) is None:
-        raise ApiError(404, "RESOURCE_NOT_FOUND", "연결할 설계를 찾을 수 없습니다.")
-    chat = ChatSession(user_id=user_id, design_id=body.design_id, chat_type=body.chat_type,
-                       title="독립생활 추천", updated_at=datetime.now(UTC))
+
+    validate_chat_creation(
+        chat_type=body.chat_type,
+        design_id=body.design_id,
+        contract_id=body.contract_id,
+    )
+
+    if body.design_id is not None:
+        design = find_owned_design(
+            db,
+            user_id,
+            body.design_id,
+        )
+
+        if design is None:
+            raise ApiError(
+                404,
+                "RESOURCE_NOT_FOUND",
+                "연결할 설계를 찾을 수 없습니다.",
+            )
+
+    chat = ChatSession(
+        user_id=user_id,
+        design_id=body.design_id,
+        chat_type=body.chat_type,
+        title=CHAT_TITLES[body.chat_type],
+        updated_at=datetime.now(UTC),
+    )
+
     db.add(chat)
     db.flush()
-    result = _chat_data(chat)
-    db.commit()
-    return result
 
+    result = _chat_data(chat)
+
+    db.commit()
+
+    return result
 
 def list_chats(db: Session, user_id: UUID, chat_type: ChatType | None, limit: int, cursor: str | None,
                secret: str) -> Page[Chat]:
@@ -76,17 +102,51 @@ def list_chats(db: Session, user_id: UUID, chat_type: ChatType | None, limit: in
     return Page(items=[_chat_data(row) for row in rows[:limit]], next_cursor=next_cursor)
 
 
-def get_context(db: Session, user_id: UUID, chat_id: UUID) -> ChatContext:
+def get_context(
+    db: Session,
+    user_id: UUID,
+    chat_id: UUID,
+) -> ChatContext:
+    """회원의 추천 대화 컨텍스트를 조회한다."""
+
     chat = _require_chat(db, user_id, chat_id)
-    return context_data(chat.context_entries, chat.context_version)
+
+    validate_recommendation_context(chat.chat_type)
+
+    return context_data(
+        chat.context_entries,
+        chat.context_version,
+    )
 
 
-def update_context(db: Session, user_id: UUID, chat_id: UUID, body: ContextPatch) -> ChatContext:
+def update_context(
+    db: Session,
+    user_id: UUID,
+    chat_id: UUID,
+    body: ContextPatch,
+) -> ChatContext:
+    """추천 대화의 컨텍스트를 검증하고 수정한다."""
+
     chat = _lock_chat(db, user_id, chat_id)
+
+    validate_recommendation_context(chat.chat_type)
+
     _check_version(chat, body.version)
-    _set_context(chat, patch_entries(chat.context_entries, body))
-    result = context_data(chat.context_entries, chat.context_version)
+
+    entries = patch_entries(
+        chat.context_entries,
+        body,
+    )
+
+    _set_context(chat, entries)
+
+    result = context_data(
+        chat.context_entries,
+        chat.context_version,
+    )
+
     db.commit()
+
     return result
 
 
@@ -109,6 +169,14 @@ def send_message(
         user_id,
         chat_id,
     )
+
+        # 도우미 질문이 추천 조건 추출 로직으로 전달되지 않도록 차단한다.
+    if chat.chat_type == "ASSISTANT":
+        raise ApiError(
+            503,
+            "MODEL_PROVIDER_UNAVAILABLE",
+            "도우미 모델 서버가 준비되지 않았습니다.",
+        )
 
     fingerprint = digest(
         secret.encode(),
