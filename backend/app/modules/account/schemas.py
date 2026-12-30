@@ -22,6 +22,18 @@ class Consent(AuthInput):
     version: Annotated[str, Field(min_length=1, max_length=100)]
 
 
+ConsentType = Literal["TERMS", "PRIVACY"]
+
+
+class ConsentVersion(AuthInput):
+    consent_type: ConsentType
+    version: Annotated[str, Field(min_length=1, max_length=100)]
+
+
+class SignupConsent(ConsentVersion):
+    accepted: Annotated[bool, Field(strict=True)]
+
+
 class KakaoStart(AuthInput):
     redirect_uri: Annotated[str, Field(min_length=1, max_length=2048)]
 
@@ -44,15 +56,24 @@ class KakaoLogin(KakaoCode):
     consent: Consent | None = None
 
 
-class KakaoSignupRequest(AuthInput):
+class KakaoSignupProof(AuthInput):
     signup_token: FlowToken
     flow_token: FlowToken
+
+
+class KakaoSignupRequest(KakaoSignupProof):
+    consents: Annotated[list[SignupConsent], Field(min_length=2, max_length=2)]
+    transfer_guest_conditions: Annotated[bool, Field(strict=True)] = False
+
+
+class LegacyKakaoSignupRequest(KakaoSignupProof):
     consent: Consent
 
 
 class KakaoConsentData(BaseModel):
     signup_token: str = Field(repr=False)
     consent_version: str
+    required_consents: list[ConsentVersion]
 
 
 class RefreshRequest(AuthInput):

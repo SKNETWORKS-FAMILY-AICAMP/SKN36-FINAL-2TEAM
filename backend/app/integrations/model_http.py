@@ -93,6 +93,7 @@ class ModelHttpClient:
         response_model: type[T],
         *,
         exclude_unset: bool = False,
+        contract_headers: dict[str, str] | None = None,
     ) -> T:
         """모델 서버를 호출하고 응답 스키마를 검증한다."""
 
@@ -106,6 +107,7 @@ class ModelHttpClient:
                         f"Bearer {self._service_token}"
                     ),
                     "Accept": "application/json",
+                    **(contract_headers or {}),
                 },
                 json=payload.model_dump(
                     mode="json",

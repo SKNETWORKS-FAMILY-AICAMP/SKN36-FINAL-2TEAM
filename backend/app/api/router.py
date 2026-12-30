@@ -5,14 +5,18 @@ from ..modules.account.profile_router import router as profile_router
 from ..modules.account.router import router as account_router
 from ..modules.chats.router import router as chats_router
 from ..modules.comparisons.router import router as comparisons_router
+from ..modules.contracts.router import router as contracts_router
 from ..modules.designs.router import router as designs_router
 from ..modules.guest.router import router as guest_router
 from ..modules.market_comparison.router import (
     router as market_comparison_router,
 )
+from ..modules.policies.router import router as policies_router
 from ..modules.recommendations.router import router as recommendations_router
 from ..modules.regions.router import router as regions_router
 from ..modules.reports.router import router as reports_router
+from ..modules.visits.router import router as visits_router
+from .health import router as health_router
 
 
 router = APIRouter(prefix="/api/v1")
@@ -21,9 +25,13 @@ router.include_router(account_router)
 router.include_router(profile_router)
 router.include_router(chats_router)
 router.include_router(comparisons_router)
+router.include_router(contracts_router)
 router.include_router(designs_router)
 router.include_router(market_comparison_router)
 router.include_router(guest_router)
+router.include_router(policies_router)
 router.include_router(recommendations_router)
 router.include_router(regions_router)
 router.include_router(reports_router)
+router.include_router(visits_router)
+router.include_router(health_router)

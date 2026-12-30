@@ -32,7 +32,9 @@ class KakaoClient:
         self.client = client
 
     def authorization_url(self, redirect_uri: str, state: str, nonce: str, *, reauthenticate: bool) -> str:
-        if not (self.settings.kakao_rest_api_key and self.settings.kakao_client_secret and self.settings.kakao_admin_key):
+        if not (self.settings.kakao_rest_api_key.strip() and self.settings.kakao_client_secret.strip()):
+            raise KakaoUnavailable
+        if reauthenticate and not self.settings.kakao_admin_key.strip():
             raise KakaoUnavailable
         params = {
             "client_id": self.settings.kakao_rest_api_key,

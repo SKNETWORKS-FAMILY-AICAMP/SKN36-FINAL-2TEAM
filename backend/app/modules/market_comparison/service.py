@@ -17,6 +17,7 @@ from .repository import load_comparison_context
 from .schemas import (
     MarketCompareRequest,
     MarketCompareResponse,
+    MarketScope,
     MarketWarning,
 )
 
@@ -169,6 +170,25 @@ def build_market_warnings(
     return warnings
 
 
+def collect_market_comparison(
+    db: Session, scope: MarketScope, as_of_date: date, *,
+    provider: CommuteProvider | None, rent_limit_won: int | None, min_sample_count: int,
+) -> tuple[TradeBatch, CommuteSelection, MarketStatistics]:
+    batch = load_trade_groups(db, scope, as_of_date)
+    selection = select_commute_regions(provider, scope, batch)
+    histogram = load_rent_histogram(
+        db, scope, batch, selection.within_dongs, include_estimated=False, include_unknown_cancellation=False,
+    )
+    statistics = compare_budget_to_market(histogram, rent_limit_won, min_sample_count=min_sample_count)
+    return batch, selection, statistics
+
+
+def verify_market_release(db: Session, batch: TradeBatch) -> None:
+    latest_release_id = load_active_release_id(db, required_period=(batch.period_start, batch.period_end))
+    if latest_release_id != batch.release_id:
+        raise ApiError(409, "MARKET_RELEASE_CHANGED", "시장 데이터가 갱신되었습니다. 다시 조회해 주세요.")
+
+
 def compare_member_budget(
     db: Session,
     owner_id: UUID,
@@ -193,38 +213,12 @@ def compare_member_budget(
         min_sample_count
     )
 
-    # 2. 승인된 활성 릴리스의 거래 후보 조회
-    batch = load_trade_groups(
-        db,
-        context.market_scope,
-        as_of_date,
+    batch, selection, statistics = collect_market_comparison(
+        db, context.market_scope, as_of_date, provider=provider,
+        rent_limit_won=context.calculated_rent_limit_won, min_sample_count=sample_limit,
     )
 
-    # 3. 통근 조건을 충족하는 행정동 확인
-    selection = select_commute_regions(
-        provider,
-        context.market_scope,
-        batch,
-    )
-
-    # 4. 통근 조건 및 데이터 품질을 충족한 거래 집계
-    histogram = load_rent_histogram(
-        db,
-        context.market_scope,
-        batch,
-        selection.within_dongs,
-        include_estimated=False,
-        include_unknown_cancellation=False,
-    )
-
-    # 5. 유효 거래 표본을 이용한 Q2 및 비교 판정
-    statistics = compare_budget_to_market(
-        histogram,
-        context.calculated_rent_limit_won,
-        min_sample_count=sample_limit,
-    )
-
-    # 6. 비교 중 설계 변경 여부 재확인
+    # 비교 중 설계 변경 여부 재확인
     db.expire_all()
 
     latest_context = load_comparison_context(
@@ -241,23 +235,9 @@ def compare_member_budget(
             "시장 비교 중 설계 조건이 변경되었습니다.",
         )
 
-    # 데이터 릴리스의 활성화, 승인 및 수집 기간 재검증
-    latest_release_id = load_active_release_id(
-        db,
-        required_period=(
-            batch.period_start,
-            batch.period_end,
-        ),
-    )
+    verify_market_release(db, batch)
 
-    if latest_release_id != batch.release_id:
-        raise ApiError(
-            409,
-            "MARKET_RELEASE_CHANGED",
-            "시장 데이터가 갱신되었습니다. 다시 조회해 주세요.",
-        )
-
-    # 7. 사용자에게 데이터 제약 및 비교 결과 전달
+    # 사용자에게 데이터 제약 및 비교 결과 전달
     warnings = build_market_warnings(
         batch,
         selection,
