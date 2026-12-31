@@ -105,18 +105,7 @@ def ask_guest_legal(
 def _verified_citations(
     data: LegalToolOutput, status: ToolStatus, registry: dict[str, LegalCitation], as_of: date,
 ) -> list[LegalCitation]:
-    ids = set(data.citations)
-    retrieved = {}
-    for evidence in data.evidence:
-        if evidence.evidence_id in retrieved and retrieved[evidence.evidence_id] != evidence.effective_date:
-            raise _invalid_evidence()
-        retrieved[evidence.evidence_id] = evidence.effective_date
-    if (
-        status not in {"OK", "PARTIAL"} or not ids or not data.claim_evidence or data.index_version is None
-        or not ids <= retrieved.keys()
-        or any(not set(claim.evidence_ids) <= ids for claim in data.claim_evidence)
-    ):
-        raise _invalid_evidence()
+    retrieved = _validate_model_citations(data, status)
     sources = []
     for key in dict.fromkeys(data.citations):
         citation = registry.get(key)
@@ -127,6 +116,22 @@ def _verified_citations(
             raise _invalid_evidence()
         sources.append(citation)
     return sources
+
+
+def _validate_model_citations(data: LegalToolOutput, status: ToolStatus) -> dict[str, date | None]:
+    ids = set(data.citations)
+    retrieved: dict[str, date | None] = {}
+    for evidence in data.evidence:
+        if evidence.evidence_id in retrieved and retrieved[evidence.evidence_id] != evidence.effective_date:
+            raise _invalid_evidence()
+        retrieved[evidence.evidence_id] = evidence.effective_date
+    if (
+        status not in {"OK", "PARTIAL"} or not ids or not data.claim_evidence or data.index_version is None
+        or not ids <= retrieved.keys()
+        or any(not set(claim.evidence_ids) <= ids for claim in data.claim_evidence)
+    ):
+        raise _invalid_evidence()
+    return retrieved
 
 
 def _invalid_evidence() -> ApiError:

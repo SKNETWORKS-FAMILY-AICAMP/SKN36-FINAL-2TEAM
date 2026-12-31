@@ -13,7 +13,7 @@ from ..chats.privacy import mask_personal_text
 from .analysis import target_version
 from .management_models import ClauseAnalysisJob, LeaseContract
 from .management_schemas import (
-    AnalysisWarning, ClauseExplanation, ContractFields, ReviewInput, ReviewOutput,
+    AnalysisWarning, ClauseExplanation, ContractFields, ModelFinding, ReviewInput, ReviewOutput,
 )
 from .models import ContractDocument
 from .processor import FIELD_SCHEMA_VERSION
@@ -37,30 +37,36 @@ class ContractReviewer:
         result = call_assistant(self.client, payload, ReviewOutput, str(uuid4()), actor_type="MEMBER")
         if result.status not in {"OK", "PARTIAL", "NO_DATA"} or result.data is None:
             raise ApiError(502, "INVALID_CONTRACT_MODEL_RESPONSE", "계약 분석 응답을 확인할 수 없습니다.")
-        findings = []
+        return self._public_review(fields, result.data, has_review=result.status != "NO_DATA")
+
+    def _public_review(self, fields: ContractFields, data: ReviewOutput, *, has_review: bool) -> dict:
+        can_verify = has_review and data.review_status != "UNKNOWN"
+        findings = [self._public_finding(finding, can_verify=can_verify) for finding in data.findings]
         warnings = [AnalysisWarning(code="DISCLAIMER", message="분석은 참고용입니다. 필요한 경우 전문가와 상담해 주세요.")]
         if any(isinstance(clause, str) for clause in fields.clauses):
             warnings.append(AnalysisWarning(code="FREE_TEXT_OMITTED", message="직접 입력한 자유문 특약은 분석에 포함되지 않았습니다."))
-        has_review = result.status != "NO_DATA" and result.data.review_status != "UNKNOWN"
-        for finding in result.data.findings:
-            ids = list(dict.fromkeys(finding.evidence_ids))
-            verified = has_review and bool(ids) and all(key in self.evidence for key in ids)
-            findings.append(ClauseExplanation(
-                title=mask_personal_text(finding.title) if verified else "추가 확인이 필요한 특약",
-                explanation=(mask_personal_text(finding.explanation) if verified else
-                             "검증된 출처가 부족합니다. 계약 조건을 별도로 확인해 주세요."),
-                check_points=[mask_personal_text(point) for point in finding.check_points] if verified else [],
-                standard_difference=(mask_personal_text(finding.standard_difference)
-                                     if verified and finding.standard_difference else None),
-                citations=[self.evidence[key] for key in ids] if verified else [],
-                data_status="AVAILABLE" if verified else "NOT_VERIFIED",
-            ))
         if any(clause.data_status == "NOT_VERIFIED" for clause in findings) or not findings:
             warnings.append(AnalysisWarning(code="NOT_VERIFIED", message="일부 계약 항목의 근거를 확인할 수 없습니다."))
-        if result.data.review_status != "COMPLETE" or result.data.missing_fields:
+        if data.review_status != "COMPLETE" or data.missing_fields:
             warnings.append(AnalysisWarning(code="PARTIAL_REVIEW", message="확정 필드 중 추가 확인이 필요한 항목이 있습니다."))
         return {"clauses": [row.model_dump(mode="json") for row in findings],
                 "warnings": [warning.model_dump(mode="json") for warning in warnings]}
+
+    def _public_finding(self, finding: ModelFinding, *, can_verify: bool) -> ClauseExplanation:
+        ids = list(dict.fromkeys(finding.evidence_ids))
+        if not can_verify or not ids or any(key not in self.evidence for key in ids):
+            return ClauseExplanation(
+                title="추가 확인이 필요한 특약",
+                explanation="검증된 출처가 부족합니다. 계약 조건을 별도로 확인해 주세요.",
+                check_points=[], standard_difference=None, citations=[], data_status="NOT_VERIFIED",
+            )
+        return ClauseExplanation(
+            title=mask_personal_text(finding.title),
+            explanation=mask_personal_text(finding.explanation),
+            check_points=[mask_personal_text(point) for point in finding.check_points],
+            standard_difference=mask_personal_text(finding.standard_difference) if finding.standard_difference else None,
+            citations=[self.evidence[key] for key in ids], data_status="AVAILABLE",
+        )
 
 
 def _review_fields(db: Session, job: ClauseAnalysisJob) -> ContractFields | None:
