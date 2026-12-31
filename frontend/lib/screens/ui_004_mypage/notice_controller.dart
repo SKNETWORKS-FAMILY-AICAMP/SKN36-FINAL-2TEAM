@@ -69,18 +69,21 @@ class NoticeController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 다음에 낼 날. 이번 달 것을 확인했으면 다음 달로 넘어간다.
+  /// 아직 확인하지 않은 납입일 중 가장 가까운 날. 월말에는 다음 달 것을 미리
+  /// 확인할 수 있어서, 이번 달과 다음 달을 모두 본다.
   DateTime? nextRentDay(DateTime today) {
     final day = settings.rentDay;
     if (day == null) return null;
-    final due = monthlyDue(today, 0, day);
-    final isDone = notices.any(
-      (notice) =>
-          notice.kind == NoticeKind.rent && notice.due == due && notice.isDone,
-    );
-    return isDone || due.isBefore(DateTime(today.year, today.month, today.day))
-        ? monthlyDue(today, 1, day)
-        : due;
+    final confirmed = {
+      for (final notice in notices)
+        if (notice.kind == NoticeKind.rent && notice.isDone) notice.due,
+    };
+    final startOfToday = DateTime(today.year, today.month, today.day);
+    for (final offset in [0, 1]) {
+      final due = monthlyDue(today, offset, day);
+      if (!due.isBefore(startOfToday) && !confirmed.contains(due)) return due;
+    }
+    return monthlyDue(today, 2, day);
   }
 
   /// 열면 읽은 것으로 표시한다.
