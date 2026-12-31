@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, text
+from ...db.v08 import uses_v08
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
@@ -255,6 +256,23 @@ def load_verified_budget(
 
     if chat.design_id is None:
         return None
+
+    if uses_v08(db):
+        from ..designs.v08 import _load
+        from ..designs.v08_revisions import _draft
+
+        draft = _draft(_load(db, owner_id, chat.design_id))
+        row = db.execute(text("""
+            SELECT calculation_id,draft_version,formula_version,api_snapshot
+              FROM design.design_results WHERE design_id=:id AND draft_version<=:version
+             ORDER BY draft_version DESC,created_at DESC,calculation_id DESC LIMIT 1
+        """), {"id": draft.design_id, "version": draft.version}).one_or_none()
+        if row is None or row.api_snapshot is None:
+            return None
+        snapshot = DesignCalculation(design_id=draft.design_id, calculation_id=row.calculation_id,
+                                     draft_version=row.draft_version, formula_version=row.formula_version,
+                                     input=row.api_snapshot["input"], calculation=row.api_snapshot["calculation"])
+        return verify_budget_snapshot(draft, snapshot, chat.context_entries)
 
     draft = find_owned_design(
         db,

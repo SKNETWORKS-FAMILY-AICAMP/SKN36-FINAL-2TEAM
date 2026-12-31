@@ -8,6 +8,8 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from ...api.dependencies import CurrentUser, DatabaseSession
 from ...api.errors import ApiError, ErrorResponse, SuccessResponse, response_meta
+from ...db.v08 import uses_v08
+from . import v08_documents
 from . import service
 from .schemas import (
     ApproveMask, DocumentConsent, DocumentFields, DocumentQueued, DocumentStatus, ExtractionQueued, MaskApproved,
@@ -104,8 +106,9 @@ async def upload_document(
     request: Request, response: Response, db: DatabaseSession, user: CurrentUser,
 ) -> SuccessResponse[DocumentQueued]:
     content, consent, item_id, replacement = await _read_upload(request)
+    adapter = v08_documents if uses_v08(db) else service
     result = await run_in_threadpool(
-        service.accept_upload, db, user.user_id, request.app.state.settings, content, consent, item_id, replacement,
+        adapter.accept_upload, db, user.user_id, request.app.state.settings, content, consent, item_id, replacement,
     )
     return _reply(request, response, result)
 
@@ -113,20 +116,27 @@ async def upload_document(
 @router.get("/{document_id}/status", operation_id="getContractDocumentStatus")
 def get_document_status(document_id: UUID, request: Request, response: Response, db: DatabaseSession,
                         user: CurrentUser) -> SuccessResponse[DocumentStatus]:
+    if uses_v08(db):
+        return _reply(request, response, v08_documents.status(db, user.user_id, document_id))
     doc = owned_document(db, user.user_id, document_id)
     return _reply(request, response, service.get_status(doc))
 
 
 @router.delete("/{document_id}", status_code=204, operation_id="deleteContractDocument")
 def delete_document(document_id: UUID, request: Request, db: DatabaseSession, user: CurrentUser) -> Response:
-    doc = owned_document(db, user.user_id, document_id, lock=True)
-    service.delete_document(db, doc, request.app.state.settings.contract_quarantine_dir)
+    if uses_v08(db):
+        v08_documents.delete_document(db, user.user_id, document_id, request.app.state.settings)
+    else:
+        doc = owned_document(db, user.user_id, document_id, lock=True)
+        service.delete_document(db, doc, request.app.state.settings.contract_quarantine_dir)
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/{document_id}/mask", status_code=202, operation_id="requestContractMaskCheck")
 def request_mask(document_id: UUID, request: Request, response: Response, db: DatabaseSession,
                  user: CurrentUser) -> SuccessResponse[DocumentQueued]:
+    if uses_v08(db):
+        return _reply(request, response, v08_documents.request_mask(db, user.user_id, document_id))
     doc = owned_document(db, user.user_id, document_id)
     return _reply(request, response, service.request_check(doc))
 
@@ -134,6 +144,8 @@ def request_mask(document_id: UUID, request: Request, response: Response, db: Da
 @router.get("/{document_id}/mask", operation_id="getContractMaskCheck")
 def get_mask(document_id: UUID, request: Request, response: Response, db: DatabaseSession,
              user: CurrentUser) -> SuccessResponse[MaskStatus]:
+    if uses_v08(db):
+        return _reply(request, response, v08_documents.mask(db, user.user_id, document_id))
     doc = owned_document(db, user.user_id, document_id)
     return _reply(request, response, service.get_mask(doc))
 
@@ -141,6 +153,8 @@ def get_mask(document_id: UUID, request: Request, response: Response, db: Databa
 @router.post("/{document_id}/mask/approve", operation_id="approveContractMask")
 def approve_mask(document_id: UUID, body: ApproveMask, request: Request, response: Response, db: DatabaseSession,
                  user: CurrentUser) -> SuccessResponse[MaskApproved]:
+    if uses_v08(db):
+        return _reply(request, response, v08_documents.approve(db, user.user_id, document_id, body))
     doc = owned_document(db, user.user_id, document_id, lock=True)
     return _reply(request, response, service.approve_mask(db, doc, body))
 
@@ -148,6 +162,8 @@ def approve_mask(document_id: UUID, body: ApproveMask, request: Request, respons
 @router.post("/{document_id}/extract", status_code=202, operation_id="extractContractFields")
 def extract_fields(document_id: UUID, body: StartExtraction, request: Request, response: Response,
                    db: DatabaseSession, user: CurrentUser) -> SuccessResponse[ExtractionQueued]:
+    if uses_v08(db):
+        return _reply(request, response, v08_documents.queue_extraction(db, user.user_id, document_id, body))
     doc = owned_document(db, user.user_id, document_id, lock=True)
     return _reply(request, response, service.queue_extraction(db, doc, body))
 
@@ -155,6 +171,8 @@ def extract_fields(document_id: UUID, body: StartExtraction, request: Request, r
 @router.get("/{document_id}/fields", operation_id="getContractFields")
 def get_fields(document_id: UUID, request: Request, response: Response, db: DatabaseSession,
                user: CurrentUser) -> SuccessResponse[DocumentFields]:
+    if uses_v08(db):
+        return _reply(request, response, v08_documents.fields(db, user.user_id, document_id))
     doc = owned_document(db, user.user_id, document_id)
     return _reply(request, response, service.get_fields(doc))
 
@@ -162,5 +180,7 @@ def get_fields(document_id: UUID, request: Request, response: Response, db: Data
 @router.put("/{document_id}/fields", operation_id="updateContractFields")
 def put_fields(document_id: UUID, body: UpdateFields, request: Request, response: Response, db: DatabaseSession,
                user: CurrentUser) -> SuccessResponse[DocumentFields]:
+    if uses_v08(db):
+        return _reply(request, response, v08_documents.update_fields(db, user.user_id, document_id, body))
     doc = owned_document(db, user.user_id, document_id, lock=True)
     return _reply(request, response, service.update_fields(db, doc, body))

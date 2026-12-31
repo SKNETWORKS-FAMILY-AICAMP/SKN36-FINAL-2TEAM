@@ -1,8 +1,11 @@
 from argparse import ArgumentParser
+from contextlib import ExitStack
 from logging import basicConfig, getLogger
 from time import sleep
+from uuid import uuid4
 
 import httpx
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
@@ -10,24 +13,96 @@ from .config import Settings
 from .db.session import build_engine
 from .integrations.kakao import KakaoClient
 from .modules.account.deletion import process_next_deletion
+from .modules.account.v08_purge_worker import erase_next, unlink_pending
 from .modules.contracts.processor import LocalContractProcessor, local_processor_base
 from .modules.contracts.review_worker import ContractReviewer, process_next_analysis
 from .modules.notifications.sources import load_sources
 from .modules.notifications.worker import PushGateway, process_delivery, process_schedule
 from .modules.contracts.worker import process_next_document
+from .modules.contracts.v08_document_worker import process_next as process_v08_document
+from .modules.contracts.v08_analysis import process_next as process_v08_analysis
 from .modules.recommendations.lease import recover_expired_development_jobs
 from .modules.recommendations.runtime import (
     build_development_executor, load_development_profile,
 )
 from .modules.recommendations.service import process_next_recommendation
+from .modules.recommendations.v08_worker import process_next as process_v08_recommendation
 from .modules.reports.worker import process_next_report
+from .modules.reports.v08 import process_next as process_v08_report
 
 logger = getLogger(__name__)
+
+
+def _run_v08_queue(name, sessions, process, *args) -> bool:
+    if sessions is None:
+        return False
+    try:
+        with sessions() as db:
+            processed = process(db, *args)
+            if name != "recommendation":
+                with db.begin():
+                    db.execute(text("SELECT ops.api_worker_pulse(:service)"), {"service": name})
+            return processed
+    except (SQLAlchemyError, OSError):
+        logger.warning("V08 %s worker could not process its queue. Retrying.", name)
+        return False
+
+
+def _worker_sessions(stack: ExitStack, url: str):
+    if not url:
+        return None
+    engine = build_engine(url)
+    stack.callback(engine.dispose)
+    return sessionmaker(engine)
+
+
+def run_v08_workers(settings: Settings) -> None:
+    if settings.database_document_url and not settings.contract_quarantine_dir:
+        raise RuntimeError("V08 document worker requires a quarantine directory.")
+    if settings.database_eraser_url and not settings.database_identity_url:
+        raise RuntimeError("V08 eraser requires the identity service DB URL for provider unlink.")
+    if settings.database_recommendation_url and (
+        not settings.v08_recommendation_endpoint.startswith("https://") or not settings.model_service_token
+    ):
+        raise RuntimeError("V08 recommendation worker requires an HTTPS evaluator and service token.")
+    if not (settings.database_document_url or settings.database_eraser_url or settings.database_report_url
+            or settings.database_recommendation_url):
+        raise RuntimeError("Configure a V08 worker database URL.")
+    try:
+        with ExitStack() as stack:
+            documents = _worker_sessions(stack, settings.database_document_url)
+            identity = _worker_sessions(stack, settings.database_identity_url) if settings.database_eraser_url else None
+            eraser = _worker_sessions(stack, settings.database_eraser_url)
+            reports = _worker_sessions(stack, settings.database_report_url)
+            recommendations = _worker_sessions(stack, settings.database_recommendation_url)
+            http = stack.enter_context(httpx.Client(timeout=settings.model_timeout_seconds, trust_env=False))
+            evaluator = stack.enter_context(httpx.Client(timeout=min(settings.model_timeout_seconds, 40), trust_env=False))
+            worker_id = str(uuid4())
+            base = local_processor_base(settings)
+            processor = LocalContractProcessor(http, settings, base) if base else None
+            reviewer = ContractReviewer(http, settings, base) if base else None
+            kakao = KakaoClient(settings, http)
+            while True:
+                processed = _run_v08_queue("document", documents, process_v08_document,
+                                           settings.contract_quarantine_dir, processor)
+                analyzed = reviewer and _run_v08_queue("analysis", documents, process_v08_analysis, reviewer)
+                unlinked = _run_v08_queue("identity_unlink", identity, unlink_pending, kakao)
+                erased = _run_v08_queue("eraser", eraser, erase_next)
+                reported = _run_v08_queue("report", reports, process_v08_report)
+                recommended = _run_v08_queue("recommendation", recommendations, process_v08_recommendation,
+                                             evaluator, settings.v08_recommendation_endpoint,
+                                             settings.model_service_token, worker_id)
+                if not (processed or analyzed or unlinked or erased or reported or recommended):
+                    sleep(2)
+    except KeyboardInterrupt:
+        return
 
 
 def main(*, fail_next_recommendation: bool = False) -> None:
     basicConfig(level="INFO")
     settings = Settings.from_env()
+    if settings.database_schema_version == "v08":
+        return run_v08_workers(settings)
     profile = load_development_profile(settings)
     engine = build_engine(settings.database_url)
     sessions = sessionmaker(engine)

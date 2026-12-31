@@ -5,7 +5,8 @@ from fastapi import APIRouter, Query, Request, Response
 
 from ...api.dependencies import CurrentUser, DatabaseSession
 from ...api.errors import ErrorResponse, SuccessResponse, response_meta
-from . import lifestyle, service
+from ...db.v08 import uses_v08
+from . import lifestyle, service, v08, v08_revisions
 from .lifestyle_schemas import (
     AnalyzeConditions, AnalyzeRequest, AnalyzeResponse, ConditionsResponse, QuestionsRequest, QuestionsResponse,
     UpdateWeights, WeightsResponse,
@@ -43,7 +44,8 @@ write_errors = {code: {"model": ErrorResponse} for code in (404, 409)}
 @router.post("", status_code=201, operation_id="createDesign")
 def create_design(body: DesignCreate, request: Request, response: Response,
                   db: DatabaseSession, user: CurrentUser) -> SuccessResponse[DesignResponse]:
-    draft = service.create_design(db, user.user_id, body)
+    adapter = v08 if uses_v08(db) else service
+    draft = adapter.create_design(db, user.user_id, body)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=DesignResponse(design=draft), meta=response_meta(request))
 
@@ -52,7 +54,8 @@ def create_design(body: DesignCreate, request: Request, response: Response,
 def list_designs(request: Request, response: Response, db: DatabaseSession, user: CurrentUser,
                  limit: Annotated[int, Query(ge=1, le=100)] = 20,
                  cursor: Annotated[str | None, Query(max_length=512)] = None) -> SuccessResponse[DesignList]:
-    data = service.list_designs(db, user.user_id, limit, cursor, request.app.state.settings.jwt_secret)
+    adapter = v08 if uses_v08(db) else service
+    data = adapter.list_designs(db, user.user_id, limit, cursor, request.app.state.settings.jwt_secret)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 
@@ -61,7 +64,8 @@ def list_designs(request: Request, response: Response, db: DatabaseSession, user
             response_model_exclude_unset=True)
 def get_design(design_id: UUID, request: Request, response: Response,
                db: DatabaseSession, user: CurrentUser) -> SuccessResponse[DesignDetail]:
-    data = service.get_design(db, user.user_id, design_id)
+    adapter = v08 if uses_v08(db) else service
+    data = adapter.get_design(db, user.user_id, design_id)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 
@@ -69,7 +73,8 @@ def get_design(design_id: UUID, request: Request, response: Response,
 @router.patch("/{design_id}", operation_id="updateDesign", responses=write_errors)
 def update_design(design_id: UUID, body: DesignPatch, request: Request, response: Response,
                   db: DatabaseSession, user: CurrentUser) -> SuccessResponse[DesignResponse]:
-    draft = service.update_design(db, user.user_id, design_id, body)
+    adapter = v08 if uses_v08(db) else service
+    draft = adapter.update_design(db, user.user_id, design_id, body)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=DesignResponse(design=draft), meta=response_meta(request))
 
@@ -82,7 +87,8 @@ def update_design(design_id: UUID, body: DesignPatch, request: Request, response
 )
 def replace_expenses(design_id: UUID, body: ExpensesUpdate, request: Request, response: Response,
                      db: DatabaseSession, user: CurrentUser) -> SuccessResponse[ExpensesResponse]:
-    data = service.replace_expenses(db, user.user_id, design_id, body)
+    adapter = v08 if uses_v08(db) else service
+    data = adapter.replace_expenses(db, user.user_id, design_id, body)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 
@@ -91,7 +97,8 @@ def replace_expenses(design_id: UUID, body: ExpensesUpdate, request: Request, re
             response_model_exclude_none=True)
 def set_location(design_id: UUID, body: LocationUpdate, request: Request, response: Response,
                  db: DatabaseSession, user: CurrentUser) -> SuccessResponse[LocationResponse]:
-    data = service.set_location(db, user.user_id, design_id, body)
+    adapter = v08 if uses_v08(db) else service
+    data = adapter.set_location(db, user.user_id, design_id, body)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 
@@ -100,7 +107,8 @@ def set_location(design_id: UUID, body: LocationUpdate, request: Request, respon
             response_model_exclude_none=True)
 def set_housing(design_id: UUID, body: HousingUpdate, request: Request, response: Response,
                 db: DatabaseSession, user: CurrentUser) -> SuccessResponse[HousingResponse]:
-    data = service.set_housing(db, user.user_id, design_id, body)
+    adapter = v08 if uses_v08(db) else service
+    data = adapter.set_housing(db, user.user_id, design_id, body)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 
@@ -109,7 +117,8 @@ def set_housing(design_id: UUID, body: HousingUpdate, request: Request, response
              responses={404: {"model": ErrorResponse}})
 def check_missing_expenses(design_id: UUID, request: Request, response: Response,
                            db: DatabaseSession, user: CurrentUser) -> SuccessResponse[MissingExpensesResponse]:
-    data = service.check_missing_expenses(db, user.user_id, design_id)
+    adapter = v08 if uses_v08(db) else service
+    data = adapter.check_missing_expenses(db, user.user_id, design_id)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 
@@ -140,7 +149,8 @@ def calculate_design(
         None,
     )
 
-    data = service.calculate_design(
+    adapter = v08_revisions if uses_v08(db) else service
+    data = adapter.calculate_design(
         db,
         user.user_id,
         design_id,
@@ -162,7 +172,8 @@ def confirm_design_revision(
     design_id: UUID, body: ConfirmDesignRevision, request: Request, response: Response,
     db: DatabaseSession, user: CurrentUser,
 ) -> SuccessResponse[DesignRevisionResponse]:
-    revision = service.confirm_design_revision(db, user.user_id, design_id, body)
+    adapter = v08_revisions if uses_v08(db) else service
+    revision = adapter.confirm_design_revision(db, user.user_id, design_id, body)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=DesignRevisionResponse(revision=revision), meta=response_meta(request))
 
@@ -174,7 +185,8 @@ def list_design_revisions(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     cursor: Annotated[str | None, Query(max_length=512)] = None,
 ) -> SuccessResponse[DesignRevisionList]:
-    data = service.list_revisions(db, user.user_id, design_id, limit, cursor, request.app.state.settings.jwt_secret)
+    adapter = v08_revisions if uses_v08(db) else service
+    data = adapter.list_revisions(db, user.user_id, design_id, limit, cursor, request.app.state.settings.jwt_secret)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 

@@ -2,11 +2,14 @@
 from uuid import UUID
 
 from pydantic import ValidationError
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
+from ...db.v08 import uses_v08
 
 from ..chats.privacy import mask_personal_text
+from ..chats.v08 import session_for_send
 
 from ..chats.repository import (
     owned_chat,
@@ -31,14 +34,18 @@ def load_lifestyle_messages(
     owner_id: UUID,
     design_id: UUID,
     chat_id: UUID,
+    *,
+    lock: bool = False,
 ) -> list[LifestyleMessage]:
     """현재 회원 및 설계에 연결된 실제 사용자 발화만 조회한다."""
 
-    chat = owned_chat(
-        db,
-        owner_id,
-        chat_id,
-    )
+    is_v08 = uses_v08(db)
+    if is_v08:
+        chat = session_for_send(db, owner_id, chat_id, lock=lock)
+    elif lock:
+        chat = owned_chat(db, owner_id, chat_id, for_update=True)
+    else:
+        chat = owned_chat(db, owner_id, chat_id)
 
     if (
         chat is None
@@ -51,29 +58,36 @@ def load_lifestyle_messages(
             "현재 설계의 추천 대화를 찾을 수 없습니다.",
         )
 
-    turns = recent_message_turns(
-        db,
-        chat_id,
-        last_turn=chat.last_turn,
-        limit=MAX_LIFESTYLE_TURNS,
-    )
+    if is_v08:
+        turns = db.execute(text("""
+            SELECT message_id AS user_message_id,safe_text AS user_content
+            FROM chat.messages WHERE session_id=:chat AND user_id=:owner AND speaker='USER'
+            ORDER BY seq DESC LIMIT :limit
+        """), {"chat": chat_id, "owner": owner_id, "limit": MAX_LIFESTYLE_TURNS}).all()[::-1]
+    else:
+        turns = recent_message_turns(
+            db,
+            chat_id,
+            last_turn=chat.last_turn,
+            limit=MAX_LIFESTYLE_TURNS,
+        )
 
     messages = []
 
     for turn in turns:
 
-        text = mask_personal_text(
+        content = mask_personal_text(
             turn.user_content
         ).strip()
 
-        if not text:
+        if not content:
             continue
 
         messages.append(
             LifestyleMessage(
                 id=str(turn.user_message_id),
                 role="user",
-                text=text[:MAX_MESSAGE_LENGTH],
+                text=content[:MAX_MESSAGE_LENGTH],
             )
         )
 

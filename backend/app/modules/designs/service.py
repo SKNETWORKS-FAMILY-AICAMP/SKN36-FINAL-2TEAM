@@ -232,6 +232,21 @@ def calculate_design_limits(
 ) -> BudgetLimitCalculationResponse:
     """희망 월세 확정 전 가용 예산을 계산한다."""
 
+    payload, result = calculate_limits_preview(draft, body, provider)
+    data_version = "NO_EXTERNAL_DATA"
+    snapshot_input = {"mode": "LIMITS", "budget_input": payload.model_dump(mode="json")}
+    calculation_id = _store_calculation(
+        db=db, draft=draft, snapshot_input=snapshot_input,
+        calculation=result.model_dump(mode="json"), data_version=data_version, formula_version=result.formula_version,
+    )
+    draft.calculation_stale = True
+    db.commit()
+    return BudgetLimitCalculationResponse(calculation_id=calculation_id, calculation=result,
+                                          data_version=data_version, formula_version=result.formula_version)
+
+
+def calculate_limits_preview(draft: Design, body: CalculateDesign, provider: BudgetLimitProvider | None):
+
     # 최종 매물 검토용 옵션은 상한 계산에서 사용하지 않는다.
     if any(
         value is not None
@@ -264,38 +279,7 @@ def calculate_design_limits(
             "예산 계산 서비스가 준비되지 않았습니다.",
         )
 
-    result = request_budget_limits(
-        provider, payload
-    )
-
-    # 외부 통계 데이터 조회 없이 수행하는 결정론 계산
-    data_version = "NO_EXTERNAL_DATA"
-
-    snapshot_input = {
-        "mode": "LIMITS",
-        "budget_input": payload.model_dump(mode="json"),
-    }
-
-    calculation_id = _store_calculation(
-        db=db,
-        draft=draft,
-        snapshot_input=snapshot_input,
-        calculation=result.model_dump(mode="json"),
-        data_version=data_version,
-        formula_version=result.formula_version,
-    )
-
-    # 상한 계산만으로는 설계를 최종 확정할 수 없다.
-    draft.calculation_stale = True
-
-    db.commit()
-
-    return BudgetLimitCalculationResponse(
-        calculation_id=calculation_id,
-        calculation=result,
-        data_version=data_version,
-        formula_version=result.formula_version,
-    )
+    return payload, request_budget_limits(provider, payload)
 
 
 

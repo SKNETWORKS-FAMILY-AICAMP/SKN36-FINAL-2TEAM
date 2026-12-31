@@ -955,3 +955,38 @@ Swagger 스키마에서 9개 경로·메서드의 회원 인증을 검증했습�
 1. 알림 동의가 기록된 테스트 회원으로 **API-116** `POST /users/me/devices`에 `platform`과 `push_token`을 보냅니다. 동일 토큰을 반복 등록해도 기기 ID는 같고 토큰은 응답에 표시되지 않습니다. 동의가 없으면 `403`입니다.
 2. **API-117** `DELETE /users/me/devices/{device_id}`로 수신을 해제합니다. 본인 기기의 반복 해제는 `204`, 타인 기기는 `404`입니다. 계정 전환 후 재등록하면 이전 사용자의 대기 발송을 차단합니다.
 3. 실제 발송은 `NOTIFICATION_PUSH_GATEWAY_URL`과 `NOTIFICATION_PUSH_GATEWAY_TOKEN` 설정이 필요합니다. 게이트웨이는 HTTPS 요청의 `Idempotency-Key`로 중복을 방지하고, 본문의 `push_token`, `platform`, `notification_id`, `title`, `message`를 받아 전달합니다. 공급자와 테스트 기기를 사용한 실제 수신은 별도 확인이 필요합니다.
+
+## 27. #200 V08 DB 전환 검증
+
+V08 통합에서는 `DATABASE_SCHEMA_VERSION=v08`을 사용합니다. `DATABASE_URL`은 회원 API 역할(`eh_r3_api`), `DATABASE_IDENTITY_URL`은 인증 역할(`eh_v08_identity`)의 별도 서비스 로그인으로 설정합니다. `DATABASE_AUTH_STATE_KEY`는 인증 중간 상태를 암호화하는 Fernet 키입니다. 기기를 등록할 때는 별도의 `DATABASE_PUSH_TOKEN_KEY`를 설정합니다. 공용 DB의 관리자 계정이나 개발 확인용 계정을 애플리케이션에 넣지 않습니다.
+
+1. 사용자 A로 카카오 로그인 후 `GET /api/v1/users/me`, `PATCH /api/v1/users/me`에서 본인 정보와 변경값을 확인합니다. 한 번 소비한 카카오 인증 흐름 및 이미 회전된 갱신 토큰의 재사용은 `401`입니다.
+2. A로 `POST /api/v1/designs`에 제목, 자산, 월 소득을 보내고 `201` 응답의 ID로 `GET /api/v1/designs/{design_id}`를 호출합니다. 다른 사용자 B는 같은 ID에서 `404`, 자신의 목록에서는 A의 설계가 보이지 않아야 합니다. `PATCH`와 지출 저장 뒤에는 설계 버전이 증가하며, 이전 버전은 `409`입니다.
+3. `GET /api/v1/policies`는 V08의 `policy.published`를 읽습니다. 게시된 정책이 없는 격리 DB의 정상 응답은 `200`과 빈 목록입니다.
+4. 해당 회원의 합성 월세 알림으로 목록·읽음·납부 상태를 확인합니다. 선택 읽음에 없는 ID를 섞으면 `404`이며 일부만 읽음으로 바뀌면 안 됩니다. 납부 확인만 수행하면 미읽음 수가 유지됩니다.
+5. 알림 동의가 없는 회원의 기기 등록은 `403`입니다. 동의를 기록한 테스트 회원으로 기기를 등록·재등록하고 토큰이 응답에 표시되지 않는지 확인합니다. 다른 계정의 기기 해제는 `404`, 본인 해제는 `204`입니다. 이 검증에는 실제 푸시 발송이 포함되지 않습니다.
+
+격리 PostgreSQL 16에 V08 스키마와 정책 SQL을 적용한 뒤, 설치·적재를 대체하는 테스트 전용 합성 기준 데이터 `backend/tests/integration/v08_reference_fixture.sql`을 적용합니다. 테스트 접속 문자열을 `V08_TEST_API_URL`, `V08_TEST_IDENTITY_URL`에 설정하고 `python -m pytest backend/tests/integration/test_v08_cutover.py -q`를 실행합니다. 이 테스트는 분리된 역할과 트랜잭션 단위 회원 격리를 사용합니다. 카카오 서버는 Mock을 사용합니다. 검증 환경에는 PostGIS·pgvector가 없어 확장 SQL과 공간·벡터 조회는 검증하지 못했습니다. 전체 API의 전환 상태와 남은 워커는 [V08 DB 전환 점검표](V08_DB_전환_점검표.md)를 참조합니다.
+
+### 27-1. 설계 확정·채팅·계약·알림 규칙 후속 검증
+
+격리 DB에서 `database/migrations/0001_design_api_snapshot.sql`부터 `0003_notification_schedule_anchor.sql`까지 순서대로 적용합니다. 직접 입력한 계약 특약을 테스트할 때는 별도의 Fernet 키를 `DATABASE_CONTRACT_FIELDS_KEY`에 설정합니다.
+
+1. 설계에 생활비·주거조건·목적지를 입력한 뒤 `POST /designs/{design_id}/calculate`를 같은 버전으로 반복해 같은 계산 ID를 확인합니다. `POST /designs/{design_id}/revisions`로 확정하고 상세·이력에서 저장한 응답을 확인합니다. 다른 회원의 이력 조회는 `404`입니다.
+2. `POST /chats`에서 본인 설계를 연결해 추천 대화 세션을 만듭니다. 컨텍스트를 수정하고 다른 회원의 접근이 차단되는지 확인합니다. 메시지 조회에는 V08 안전 본문이 사용됩니다. 메시지 전송과 이전 도우미 인용 메타데이터의 호환은 별도 범위입니다.
+3. `POST /contracts`를 직접 입력으로 호출하고 자유문 특약은 본인 등록 응답에 표시되며 목록에서는 제외되는지 확인합니다. 종료일 알림에 동의한 계약이 생성한 규칙은 계약 삭제와 함께 제거됩니다.
+4. `POST /notification-rules`로 이사 규칙을 생성해 7일·1일 전 규칙을 확인합니다. 갱신 시 이전 버전은 `409`이며 삭제하면 같은 이벤트의 규칙이 함께 제거됩니다. 합성 공개 정책은 마감 규칙을 만들 수 있고 미공개 정책은 `404`입니다.
+5. 갱신한 토큰으로 `POST /auth/logout`에 본인 `device_id`를 함께 보내 세션과 기기 연결을 해제합니다. 기존 JWT로 설계에 접근하면 `401`입니다.
+
+공용 DB에서는 읽기 전용으로 카탈로그만 확인했습니다. 이 변경 SQL과 테스트 데이터는 격리 환경에서만 적용했습니다. V08 발송·문서·추천 워커는 이 검증 범위에 들어 있지 않습니다.
+
+### 27-2. 메시지·문서 조회·탈퇴 접수와 시장 비교
+
+격리 V08 PostgreSQL에 `0004_chat_api_turn_metadata.sql`과 `0005_market_published_read.sql`을 순서대로 적용합니다.
+
+1. 추천 대화에 같은 `client_message_id`와 본문을 두 번 전송하고 같은 메시지 ID를 받는지 확인합니다. 같은 ID의 본문을 바꾸면 `409`, 다른 회원의 세션이면 `404`입니다. 도우미 모델의 근거 부족 응답은 Mock으로 만들고, 이력 재조회 시 같은 `answer_status`를 확인합니다.
+2. 본인 테스트 문서의 상태와 검사 결과를 조회합니다. 미추출 문서의 필드 조회는 `409`, 다른 회원의 문서 조회는 `404`입니다. 응답에는 파일 키나 OCR 원문이 나오지 않습니다.
+3. 카카오 Mock으로 탈퇴 본인 확인을 시작합니다. 완료한 인증 코드를 재사용하면 `401`입니다. 새 인증에서 받은 토큰으로 탈퇴를 요청하면 `202`, 기존 액세스 토큰으로 재접근하면 `401`입니다. 이 검증은 접수까지이며, 격리 환경에서도 실제 외부 연결 해제나 최종 파기 워커를 실행하지 않았습니다.
+4. 승인된 활성 거래가 없는 격리 DB에서는 시장 데이터 접근 시 `MARKET_DATA_UNAVAILABLE`을 확인합니다. 서비스 API 역할로 `core.active_trades`를 조회하고 빈 표본을 확인합니다. 실제 승인 판본·통근 제공자 조합은 별도 검증 대상입니다.
+
+`backend/tests/integration/test_v08_cutover.py`를 격리 PostgreSQL에서 실행한 결과 5개 통과했습니다. 전체 백엔드 회귀 테스트는 883개 통과, 9개 건너뜀입니다. 공용 DB에는 변경 SQL과 테스트 데이터를 적용하지 않았습니다.

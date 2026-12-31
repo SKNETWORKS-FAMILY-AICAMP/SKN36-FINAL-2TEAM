@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
+from ...db.v08 import uses_v08
 from .schemas import MarketScope
 
 
@@ -103,6 +104,10 @@ def load_active_release_id(
         LIMIT 2
     """)
 
+    if uses_v08(db):
+        query = text(query.text.replace(
+            "manifest -> 'service_eligible'", "(verified_at IS NOT NULL AND rent_approved_at IS NOT NULL)",
+        ))
     try:
         releases = db.execute(
             query
@@ -306,6 +311,30 @@ TRADE_GROUP_QUERY = text(
     bindparam("period_end", type_=Date()),
 )
 
+V08_CANDIDATES_SQL = """
+    WITH candidates AS (
+        SELECT dong, quality AS assignment_quality, rent_won AS monthly_rent_won, cancellation_status,
+               CASE WHEN :filter_area AND (area_m2 IS NULL OR area_m2<=0) THEN 1 ELSE 0 END AS area_unknown
+          FROM core.active_trades
+         WHERE release_id=:release_id AND lease_kind='NEW' AND rent_type='MONTHLY_RENT'
+           AND dong LIKE '11%' AND contract_date BETWEEN :period_start AND :period_end
+           AND housing_code IN :housing_types AND deposit_won BETWEEN 0 AND :max_deposit_won AND rent_won>0
+           AND (NOT :filter_area OR area_m2 IS NULL OR area_m2<=0 OR
+                ((CAST(:min_area AS numeric) IS NULL OR area_m2>=CAST(:min_area AS numeric)) AND
+                 (CAST(:max_area AS numeric) IS NULL OR area_m2<=CAST(:max_area AS numeric))))
+    )
+"""
+
+
+def _v08_trade_query(query, *extra_expanding):
+    return text(query.text.replace(TRADE_CANDIDATES_SQL, V08_CANDIDATES_SQL)).bindparams(
+        bindparam("housing_types", expanding=True), bindparam("period_start", type_=Date()),
+        bindparam("period_end", type_=Date()), *(bindparam(name, expanding=True) for name in extra_expanding),
+    )
+
+
+V08_TRADE_GROUP_QUERY = _v08_trade_query(TRADE_GROUP_QUERY)
+
 def trade_query_params(
     scope: MarketScope,
     release_id: int,
@@ -356,7 +385,7 @@ def load_trade_groups(
 
     try:
         rows = db.execute(
-            TRADE_GROUP_QUERY,
+            V08_TRADE_GROUP_QUERY if uses_v08(db) else TRADE_GROUP_QUERY,
             params,
         ).mappings().all()
 
@@ -421,6 +450,9 @@ RENT_HISTOGRAM_QUERY = text(
 )
 
 
+V08_RENT_HISTOGRAM_QUERY = _v08_trade_query(RENT_HISTOGRAM_QUERY, "within_dongs", "allowed_qualities")
+
+
 def load_rent_histogram(
     db: Session,
     scope: MarketScope,
@@ -470,7 +502,7 @@ def load_rent_histogram(
 
     try:
         rows = db.execute(
-            RENT_HISTOGRAM_QUERY,
+            V08_RENT_HISTOGRAM_QUERY if uses_v08(db) else RENT_HISTOGRAM_QUERY,
             params,
         ).mappings().all()
 
