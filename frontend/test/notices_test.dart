@@ -1,4 +1,6 @@
 import 'package:escapehome/app/app_scope.dart';
+import 'package:escapehome/data/fake/fake_auth_repository.dart';
+import 'package:escapehome/data/fake/fake_notice_repository.dart';
 import 'package:escapehome/data/models/notice.dart';
 import 'package:escapehome/screens/ui_004_mypage/notice_controller.dart';
 import 'package:escapehome/screens/ui_004_mypage/notice_preview.dart';
@@ -35,6 +37,37 @@ void main() {
     expect(monthlyDue(DateTime(2027, 1, 30), 1, 31), DateTime(2027, 2, 28));
     expect(monthlyDue(DateTime(2027, 12, 5), 1, 10), DateTime(2028, 1, 10));
   });
+
+  for (final (today, rentDay, due, next) in [
+    (DateTime(2027, 1, 10), 11, DateTime(2027, 1, 11), DateTime(2027, 2, 11)),
+    // 월말에는 다음 납입일이 다음 달에 있다.
+    (DateTime(2026, 12, 31), 1, DateTime(2027, 1, 1), DateTime(2027, 2, 1)),
+    (DateTime(2027, 1, 31), 1, DateTime(2027, 2, 1), DateTime(2027, 3, 1)),
+    // 31일이 없는 달에는 마지막 날에 낸다.
+    (DateTime(2027, 2, 27), 31, DateTime(2027, 2, 28), DateTime(2027, 3, 31)),
+  ]) {
+    test('${formatDate(today)}에 납입을 확인하면 다음 납입일이 한 달 뒤로 넘어간다', () async {
+      final notices = NoticeController(
+        FakeNoticeRepository(FakeAuthRepository(), now: () => today),
+      );
+      addTearDown(notices.dispose);
+      await notices.saveSettings(
+        NoticeSettings(
+          enabled: const {NoticeKind.rent},
+          rentDay: rentDay,
+          rentWon: 600000,
+        ),
+      );
+      expect(notices.nextRentDay(today), due);
+
+      final notice = notices.notices.singleWhere((item) => item.due == due);
+      await notices.setDone(notice, done: true);
+      expect(notices.nextRentDay(today), next);
+
+      await notices.setDone(notice, done: false);
+      expect(notices.nextRentDay(today), due);
+    });
+  }
 
   test('켠 종류의 날짜가 없으면 저장할 수 없다', () {
     expect(const NoticeSettings().problem, isNull);
