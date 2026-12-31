@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from ..modules.account.models import AccountDeletion, AuthSession
 from ..modules.recommendations.models import RecommendationJob
 from ..modules.reports.models import ReportJob
+from ..db.v08 import ensure_service_role, uses_v08
 from .errors import ApiError, ErrorResponse, SuccessResponse, response_meta
 
 
@@ -58,8 +59,43 @@ def _probe_dependencies(request: Request) -> bool:
                 db.execute(text("SET LOCAL statement_timeout = '1000ms'"))
             db.execute(select(1))
             # These queues live in PostgreSQL. An empty queue is ready.
-            for key in (AuthSession.session_id, AccountDeletion.user_id, RecommendationJob.job_id, ReportJob.job_id):
-                db.execute(select(key).limit(1))
+            if uses_v08(db):
+                ensure_service_role(db, "eh_r3_api")
+                for statement in (
+                    "SELECT user_id FROM auth.users LIMIT 1",
+                    "SELECT design_id FROM design.designs LIMIT 1",
+                    "SELECT job_id FROM ops.jobs LIMIT 1",
+                    "SELECT policy_id FROM policy.published LIMIT 1",
+                    "SELECT document_id FROM contract.api_document_state LIMIT 1",
+                    "SELECT job_id FROM contract.api_analysis_jobs LIMIT 1",
+                    "SELECT job_id FROM ops.api_report_jobs LIMIT 1",
+                    "SELECT retry_job_id FROM ops.api_recommendation_retries LIMIT 1",
+                    "SELECT weight_id FROM design.api_preference_weights LIMIT 1",
+                    "SELECT release_id FROM reco.preview_dongs LIMIT 1",
+                    "SELECT revision_id FROM design.api_revision_archive LIMIT 1",
+                    "SELECT item_id FROM reco.api_item_sample_archive LIMIT 1",
+                    "SELECT item_id FROM reco.api_point_sample_archive LIMIT 1",
+                ):
+                    db.execute(text(statement))
+                required = set(state.settings.v08_required_workers)
+                if state.settings.database_recommendation_url:
+                    required.add("recommendation")
+                if required and not db.scalar(text("""
+                    SELECT NOT EXISTS (
+                        SELECT FROM unnest(CAST(:services AS text[])) AS required(service)
+                        LEFT JOIN ops.api_worker_heartbeat h USING(service)
+                        WHERE h.seen_at IS NULL OR h.seen_at<=clock_timestamp()-interval '2 minutes'
+                    )
+                """), {"services": sorted(required)}):
+                    return False
+            else:
+                for key in (AuthSession.session_id, AccountDeletion.user_id, RecommendationJob.job_id, ReportJob.job_id):
+                    db.execute(select(key).limit(1))
+        if state.identity_sessions is not None:
+            with state.identity_sessions() as identity_db:
+                identity_db.execute(text("SET LOCAL statement_timeout = '1000ms'"))
+                ensure_service_role(identity_db, "eh_v08_identity")
+                identity_db.execute(text("SELECT session_id FROM auth.refresh_sessions LIMIT 1"))
 
         profile = state.recommendation_development_profile
         if profile is not None:
@@ -69,7 +105,7 @@ def _probe_dependencies(request: Request) -> bool:
                 logger.warning("Readiness recommendation data is unavailable")
                 return False
         return True
-    except (OSError, SQLAlchemyError) as exc:
+    except (ApiError, OSError, SQLAlchemyError) as exc:
         logger.warning("Readiness dependency check failed (%s)", type(exc).__name__)
         return False
     finally:

@@ -8,7 +8,8 @@ from ..account.rate_limit import LoginRateLimiter
 from ..designs.repository import find_owned_design
 from ..designs.schemas import as_utc
 from ..designs.service import _lock_active_owner
-from . import pagination, repository
+from . import pagination, repository, v08
+from ...db.v08 import bind_actor, uses_v08
 from .context import ContextEntry, context_data, patch_entries, suggest_entries
 from .models import ChatSession, ChatTurn
 from .privacy import mask_personal_text
@@ -441,6 +442,8 @@ def _send_model_message(
 
     if plan.action == "COMPARE_MARKET":
         try:
+            if uses_v08(db):
+                bind_actor(db, user_id)
             market = load_verified_market(
                 db,
                 user_id,
@@ -688,8 +691,11 @@ def _persist_message(
         created_at=chat.updated_at,
     )
 
-    db.add(turn)
-    db.flush()
+    if uses_v08(db):
+        v08.save_turn(db, chat, turn)
+    else:
+        db.add(turn)
+        db.flush()
 
     result = _message_response(
         turn,
@@ -755,6 +761,10 @@ def _require_chat(db: Session, user_id: UUID, chat_id: UUID, *, for_update: bool
 
 
 def _lock_chat(db: Session, user_id: UUID, chat_id: UUID) -> ChatSession:
+    if uses_v08(db):
+        # Model calls release the previous DB transaction. Rebind the authenticated actor for the new one.
+        bind_actor(db, user_id)
+        return v08.session_for_send(db, user_id, chat_id, lock=True)
     _lock_active_owner(db, user_id)
     return _require_chat(db, user_id, chat_id, for_update=True)
 

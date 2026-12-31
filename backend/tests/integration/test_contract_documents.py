@@ -33,7 +33,7 @@ def contract_client(client, tmp_path, monkeypatch):
     return client, auth, settings, tmp_path, upload
 
 
-def run_worker(client, settings, *, findings=(), rejection=False):
+def run_worker(client, settings, *, findings=(), rejection=False, sessions=None, process=process_next_document):
     calls = []
 
     def respond(request):
@@ -73,8 +73,8 @@ def run_worker(client, settings, *, findings=(), rejection=False):
 
     with httpx.Client(transport=httpx.MockTransport(respond)) as http:
         processor = LocalContractProcessor(http, settings, local_processor_base(settings))
-        with client.app.state.session_factory() as db:
-            processed = process_next_document(db, settings.contract_quarantine_dir, processor)
+        with (sessions or client.app.state.session_factory)() as db:
+            processed = process(db, settings.contract_quarantine_dir, processor)
     return processed, calls
 
 

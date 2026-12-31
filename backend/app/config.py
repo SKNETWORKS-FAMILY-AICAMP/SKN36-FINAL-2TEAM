@@ -89,11 +89,42 @@ class Settings:
     notification_sources_file: str = field(default="", repr=False)
     notification_push_gateway_url: str = field(default="", repr=False)
     notification_push_gateway_token: str = field(default="", repr=False)
+    database_schema_version: str = "legacy"
+    database_identity_url: str = field(default="", repr=False)
+    database_document_url: str = field(default="", repr=False)
+    database_eraser_url: str = field(default="", repr=False)
+    database_report_url: str = field(default="", repr=False)
+    database_recommendation_url: str = field(default="", repr=False)
+    v08_recommendation_endpoint: str = field(default="", repr=False)
+    v08_required_workers: tuple[str, ...] = ()
+    database_auth_state_key: str = field(default="", repr=False)
+    database_push_token_key: str = field(default="", repr=False)
+    database_contract_fields_key: str = field(default="", repr=False)
     @property
     def consent_version(self) -> str:
         return f"{self.terms_version}+{self.privacy_version}"
 
     def __post_init__(self) -> None:
+        if set(self.v08_required_workers) - {
+            "recommendation", "document", "analysis", "identity_unlink", "eraser", "report", "notifier"
+        }:
+            raise ValueError("V08_REQUIRED_WORKERS contains an unknown worker")
+        if self.database_schema_version not in {"legacy", "v08"}:
+            raise ValueError("DATABASE_SCHEMA_VERSION must be legacy or v08")
+        if self.database_schema_version == "v08":
+            from cryptography.fernet import Fernet
+
+            if not self.database_identity_url:
+                raise ValueError("DATABASE_IDENTITY_URL is required for V08")
+            Fernet(self.database_auth_state_key.encode())
+            if self.database_push_token_key:
+                Fernet(self.database_push_token_key.encode())
+                if self.database_push_token_key == self.database_auth_state_key:
+                    raise ValueError("Use separate keys for V08 auth state and push tokens")
+            if self.database_contract_fields_key:
+                Fernet(self.database_contract_fields_key.encode())
+                if self.database_contract_fields_key in {self.database_auth_state_key, self.database_push_token_key}:
+                    raise ValueError("Use a dedicated V08 contract fields key")
         if not self.database_url or len(self.jwt_secret.encode()) < 32:
             raise ValueError("DATABASE_URL and an AUTH_JWT_SECRET of at least 32 bytes are required")
         for version in (self.terms_version, self.privacy_version):
@@ -146,6 +177,19 @@ class Settings:
             contract_quarantine_dir=environ.get("CONTRACT_QUARANTINE_DIR", "").strip(),
             contract_processor_url=environ.get("CONTRACT_PROCESSOR_URL", "").strip(),
             contract_standard_catalog=environ.get("CONTRACT_STANDARD_CATALOG", "").strip(),
+            database_schema_version=environ.get("DATABASE_SCHEMA_VERSION", "legacy").strip(),
+            database_identity_url=environ.get("DATABASE_IDENTITY_URL", "").strip(),
+            database_document_url=environ.get("DATABASE_DOCUMENT_URL", "").strip(),
+            database_eraser_url=environ.get("DATABASE_ERASER_URL", "").strip(),
+            database_report_url=environ.get("DATABASE_REPORT_URL", "").strip(),
+            database_recommendation_url=environ.get("DATABASE_RECOMMENDATION_URL", "").strip(),
+            v08_recommendation_endpoint=environ.get("V08_RECOMMENDATION_ENDPOINT", "").strip(),
+            v08_required_workers=tuple(
+                name.strip() for name in environ.get("V08_REQUIRED_WORKERS", "").split(",") if name.strip()
+            ),
+            database_auth_state_key=environ.get("DATABASE_AUTH_STATE_KEY", "").strip(),
+            database_push_token_key=environ.get("DATABASE_PUSH_TOKEN_KEY", "").strip(),
+            database_contract_fields_key=environ.get("DATABASE_CONTRACT_FIELDS_KEY", "").strip(),
             notification_sources_file=environ.get("NOTIFICATION_SOURCES_FILE", "").strip(),
             notification_push_gateway_url=environ.get("NOTIFICATION_PUSH_GATEWAY_URL", "").strip(),
             notification_push_gateway_token=environ.get("NOTIFICATION_PUSH_GATEWAY_TOKEN", "").strip(),

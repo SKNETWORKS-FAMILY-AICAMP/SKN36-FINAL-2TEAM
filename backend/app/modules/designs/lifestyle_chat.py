@@ -5,6 +5,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
+from ...db.v08 import bind_actor, uses_v08
 
 from ...integrations.lifestyle_model import (
     ClassificationToolResponse,
@@ -14,7 +15,7 @@ from ...integrations.lifestyle_model import (
     validate_weight_suggestion,
 )
 
-from ..chats.repository import owned_chat
+from .lifestyle import _lifestyle_draft
 
 from .lifestyle_contract import LifestyleWeightInput
 
@@ -33,7 +34,6 @@ from .lifestyle_schemas import (
 from .service import (
     _check_draft_version,
     _lock_active_owner,
-    _owned_design,
 )
 
 from .weights import FACILITY_CODES, normalize_weights
@@ -53,7 +53,7 @@ def analyze_chat_lifestyle(
 ) -> ChatLifestyleAnalyzeResponse:
     """실제 사용자 발화 기반 생활 유형 및 가중치를 제안한다."""
 
-    design = _owned_design(
+    design = _lifestyle_draft(
         db,
         owner_id,
         design_id,
@@ -133,13 +133,16 @@ def analyze_chat_lifestyle(
             )
 
     # 모델 호출 중 사용자의 설계 및 대화 변경 여부 확인
-    _lock_active_owner(db, owner_id)
+    if uses_v08(db):
+        bind_actor(db, owner_id)
+    else:
+        _lock_active_owner(db, owner_id)
 
-    design = _owned_design(
+    design = _lifestyle_draft(
         db,
         owner_id,
         design_id,
-        for_update=True,
+        lock=True,
     )
 
     _check_draft_version(
@@ -147,29 +150,12 @@ def analyze_chat_lifestyle(
         body.version,
     )
 
-    chat = owned_chat(
-        db,
-        owner_id,
-        body.chat_id,
-        for_update=True,
-    )
-
-    if (
-        chat is None
-        or chat.design_id != design_id
-        or chat.chat_type != "RECOMMENDATION"
-    ):
-        raise ApiError(
-            404,
-            "CHAT_NOT_FOUND",
-            "현재 설계의 추천 대화를 찾을 수 없습니다.",
-        )
-
     current_messages = load_lifestyle_messages(
         db,
         owner_id,
         design_id,
         body.chat_id,
+        lock=True,
     )
 
     if current_messages != messages:
