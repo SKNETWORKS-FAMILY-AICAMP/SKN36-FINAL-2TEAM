@@ -1,6 +1,8 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../data/models/answers.dart';
 import '../../widgets/sign_in.dart';
@@ -53,6 +55,7 @@ class _MemberPageState extends State<_MemberPage> {
   final _scroll = ScrollController();
   List<ExampleRecommendation> _examples = const [];
   String? _pickedId;
+  bool _recentOpen = true;
 
   @override
   void didChangeDependencies() {
@@ -87,7 +90,11 @@ class _MemberPageState extends State<_MemberPage> {
 
   void _pick(String id) {
     setState(() => _pickedId = id);
-    _toTop();
+    if (widget.tab != MypageTab.analysis) {
+      context.go(AppRoutes.mypage);
+    } else {
+      _toTop();
+    }
   }
 
   AnalysisTarget? _target(List<PastRecommendation> recents) {
@@ -125,6 +132,8 @@ class _MemberPageState extends State<_MemberPage> {
           unread: scope.notices.unread,
           onPick: _pick,
           isSide: isSide,
+          recentOpen: _recentOpen,
+          onToggleRecent: () => setState(() => _recentOpen = !_recentOpen),
         );
         final page = Padding(
           padding: width < Breakpoints.mobile

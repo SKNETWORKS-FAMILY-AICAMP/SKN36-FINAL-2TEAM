@@ -1,4 +1,5 @@
 import 'package:escapehome/app/app_scope.dart';
+import 'package:escapehome/app/theme.dart';
 import 'package:escapehome/data/fake/fake_assistant_data.dart';
 import 'package:escapehome/data/fake/fake_member_repositories.dart';
 import 'package:escapehome/data/fake/fake_policy_repository.dart';
@@ -11,6 +12,9 @@ import 'package:escapehome/screens/ui_033_assistant/visit_card.dart';
 import 'package:escapehome/screens/ui_041_chat/recommend_chat_controller.dart';
 import 'package:escapehome/widgets/formatters.dart';
 import 'package:escapehome/widgets/private_input.dart';
+import 'package:escapehome/widgets/side_rail.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -425,4 +429,62 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('도우미 왼쪽 메뉴를 키보드로 고르고 Enter를 누르면 그 화면으로 바뀐다', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+      final assistant = await openAssistant(
+        tester,
+        size: const Size(1440, 900),
+      );
+      final rail = find.byType(ChatSideRail);
+      Finder inRail(String text) =>
+          find.descendant(of: rail, matching: find.text(text));
+      Finder menuRings() => find.descendant(
+        of: rail,
+        matching: find.byWidgetPredicate((w) {
+          if (w is! DecoratedBox ||
+              w.position != DecorationPosition.foreground) {
+            return false;
+          }
+          final d = w.decoration;
+          return d is BoxDecoration &&
+              d.borderRadius == BorderRadius.circular(4) &&
+              d.border == Border.all(color: AppColors.green, width: 2);
+        }),
+      );
+
+      // 마우스로 눌렀을 때는 초록 테두리가 나오지 않는다.
+      await tester.tap(inRail('계약서 확인'));
+      await tester.pumpAndSettle();
+      expect(assistant.task, HelpTask.contract);
+      expect(menuRings(), findsNothing);
+
+      // 키보드 Tab으로 다음 메뉴(법률 질문)로 옮기면 테두리가 보이고 Enter로 열린다.
+      Focus.of(tester.element(inRail('계약서 확인'))).requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(menuRings(), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(assistant.task, HelpTask.legal);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  // 웹에서는 Enter가 ButtonActivateIntent로 온다. 테스트는 웹이 아니라서 신호를 직접 보낸다.
+  testWidgets('웹의 Enter 신호로도 도우미 왼쪽 메뉴가 바뀐다', (tester) async {
+    final assistant = await openAssistant(tester, size: const Size(1440, 900));
+    final legal = find.descendant(
+      of: find.byType(ChatSideRail),
+      matching: find.text('법률 질문'),
+    );
+
+    Actions.invoke(tester.element(legal), const ButtonActivateIntent());
+    await tester.pumpAndSettle();
+    expect(assistant.task, HelpTask.legal);
+  });
 }

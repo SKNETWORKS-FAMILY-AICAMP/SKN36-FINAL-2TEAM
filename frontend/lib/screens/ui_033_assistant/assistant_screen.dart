@@ -6,10 +6,10 @@ import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../widgets/app_dialog.dart';
-import '../../widgets/brand.dart';
 import '../../widgets/card_frame.dart';
 import '../../widgets/ko_text.dart';
 import '../../widgets/message_input.dart';
+import '../../widgets/side_rail.dart';
 import '../../widgets/speech_bubble.dart';
 import 'assistant_controller.dart';
 import 'contract_card.dart';
@@ -125,10 +125,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (isWide) ...[
-              SizedBox(width: 252, child: _Rail(assistant: assistant)),
-              const VerticalDivider(width: 1),
-            ],
+            if (isWide) _Rail(assistant: assistant),
             Expanded(child: conversation),
             const VerticalDivider(width: 1),
             SizedBox(
@@ -151,86 +148,121 @@ class _Rail extends StatelessWidget {
   final AssistantController assistant;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: AppColors.chatBackground,
-      ),
+  Widget build(BuildContext context) => ChatSideRail(
+    title: '도우미 챗봇',
+    subtitle: '한지와 차근차근 준비해요',
+    mascot: SideRailMascotKind.hanji,
+    mascotSemanticLabel: '체크리스트를 들고 준비를 도와주는 한지',
+    bottomLabel: '추천 챗봇',
+    onBottomTap: () => context.go(AppRoutes.recommend),
+    bodyBuilder: (context, m) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: SideRailMetrics.clamp(8, 0.014 * m.windowHeight, 13)),
+        for (final (index, task) in HelpTask.values.indexed) ...[
+          if (index > 0) const SizedBox(height: 2),
+          _RailMenuButton(assistant: assistant, task: task, metrics: m),
+        ],
+      ],
     ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 32, 20, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Align(
-                            alignment: Alignment.centerLeft,
-                            child: RailTitleWithRays('도우미 챗봇'),
-                          ),
-                          const SizedBox(height: 8),
-                          const KoText(
-                            '한지와 차근차근 준비해요',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: AppColors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-                          for (final task in HelpTask.values) ...[
-                            const Divider(),
-                            _MenuButton(assistant: assistant, task: task),
-                          ],
-                          const Divider(),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
-                      Center(
-                        child: Image.asset(
-                          'assets/images/hanji_checklist.webp',
-                          height: 220,
-                          semanticLabel: '체크리스트를 들고 준비를 도와주는 한지',
+  );
+}
+
+class _RailMenuButton extends StatefulWidget {
+  const _RailMenuButton({
+    required this.assistant,
+    required this.task,
+    required this.metrics,
+  });
+
+  final AssistantController assistant;
+  final HelpTask task;
+  final SideRailMetrics metrics;
+
+  @override
+  State<_RailMenuButton> createState() => _RailMenuButtonState();
+}
+
+class _RailMenuButtonState extends State<_RailMenuButton> {
+  bool _hovered = false;
+  bool _focusHighlight = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isOn = widget.assistant.task == widget.task;
+    final m = widget.metrics;
+    final lineHeight = m.midSize * 1.45;
+    final fill = isOn
+        ? AppColors.railMenuSelected
+        : (_hovered ? AppColors.railMenuHover : Colors.transparent);
+    return Semantics(
+      button: true,
+      selected: isOn,
+      label: widget.task.title,
+      excludeSemantics: true,
+      onTap: () => widget.assistant.open(widget.task),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => widget.assistant.open(widget.task),
+          child: FocusableActionDetector(
+            onShowFocusHighlight: (value) =>
+                setState(() => _focusHighlight = value),
+            actions: <Type, Action<Intent>>{
+              ActivateIntent: CallbackAction<ActivateIntent>(
+                onInvoke: (_) => widget.assistant.open(widget.task),
+              ),
+              // 웹에서는 Enter가 ButtonActivateIntent로 온다.
+              ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+                onInvoke: (_) => widget.assistant.open(widget.task),
+              ),
+            },
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: _focusHighlight
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: AppColors.green, width: 2),
+                    )
+                  : const BoxDecoration(),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: fill,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: lineHeight),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${widget.task.short}${widget.task.verb}',
+                        style: sideRailTextStyle(
+                          fontSize: m.midSize,
+                          height: 1.45,
+                          fontWeight: isOn ? FontWeight.w800 : FontWeight.w700,
+                          color: isOn
+                              ? AppColors.railMenuSelectedText
+                              : AppColors.railMenuText,
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          const Divider(),
-          TextButton(
-            onPressed: () => context.go(AppRoutes.recommend),
-            style: TextButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              padding: EdgeInsets.zero,
-              textStyle: const TextStyle(
-                fontFamily: 'Pretendard',
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [Text('추천 챗봇'), Icon(Icons.chevron_right)],
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _MenuButton extends StatelessWidget {

@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
-import '../../widgets/brand.dart';
 import '../../widgets/ko_text.dart';
+import '../../widgets/side_rail.dart';
 import 'chat_composer.dart';
 import 'chat_log.dart';
 import 'past_conditions.dart';
@@ -69,10 +69,7 @@ class _RecommendChatScreenState extends State<RecommendChatScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isWide) ...[
-          SizedBox(width: 252, child: _GuideRail(chat: chat)),
-          const VerticalDivider(width: 1),
-        ],
+        if (isWide) _GuideRail(chat: chat),
         Expanded(child: conversation),
         const VerticalDivider(width: 1),
         SizedBox(
@@ -99,95 +96,42 @@ class _GuideRail extends StatelessWidget {
   final RecommendChatController chat;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: AppColors.chatBackground,
-      ),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(26, 32, 22, 16),
-      child: Column(
+  Widget build(BuildContext context) => ChatSideRail(
+    title: '추천 챗봇',
+    subtitle: '내게 맞는 서울 동네 찾기',
+    mascot: SideRailMascotKind.danji,
+    mascotSemanticLabel: '지도를 들고 동네를 찾아 주는 단지',
+    bottomLabel: '도우미 챗봇',
+    onBottomTap: () => context.go(AppRoutes.assistant),
+    bodyBuilder: (context, m) {
+      final h = m.windowHeight;
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const RailTitleWithRays('추천 챗봇'),
-                          const SizedBox(height: 8),
-                          const KoText(
-                            '내게 맞는 서울 동네 찾기',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: AppColors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          const Divider(),
-                          const SizedBox(height: 16),
-                          const KoText(
-                            '여기서는 동네 추천을 도와드려요',
-                            style: TextStyle(
-                              fontSize: 18.5,
-                              height: 1.48,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.deepGreen,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          KoText(
-                            _storageNotice(chat),
-                            style: const TextStyle(fontSize: 14, height: 1.62),
-                          ),
-                          const SizedBox(height: 20),
-                          _Progress(chat: chat),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
-                      Center(
-                        child: Image.asset(
-                          'assets/images/danji_map.webp',
-                          height: 220,
-                          semanticLabel: '지도를 들고 동네를 찾아 주는 단지',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          SizedBox(height: SideRailMetrics.clamp(9, 0.016 * h, 14)),
+          KoText(
+            '여기서는 동네 추천을 도와드려요',
+            style: sideRailTextStyle(
+              fontSize: m.bodySize,
+              height: 1.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.railScope,
             ),
           ),
-          const Divider(),
-          TextButton(
-            onPressed: () => context.go(AppRoutes.assistant),
-            style: TextButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              padding: EdgeInsets.zero,
-              textStyle: const TextStyle(
-                fontFamily: 'Pretendard',
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [Text('도우미 챗봇'), Icon(Icons.chevron_right)],
+          const SizedBox(height: 12),
+          KoText(
+            _storageNotice(chat),
+            style: sideRailTextStyle(
+              fontSize: m.smallSize,
+              height: 1.55,
+              color: AppColors.railNote,
             ),
           ),
+          SizedBox(height: 9 + SideRailMetrics.clamp(8, 0.016 * h, 16)),
+          _Progress(chat: chat, metrics: m),
         ],
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -290,30 +234,42 @@ class _ChatTopBar extends StatelessWidget {
 }
 
 class _Progress extends StatelessWidget {
-  const _Progress({required this.chat, this.compact = false});
+  const _Progress({required this.chat, this.compact = false, this.metrics});
   final RecommendChatController chat;
   final bool compact;
+  final SideRailMetrics? metrics;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: chat,
-    builder: (context, _) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          chat.progressLabel,
-          style: TextStyle(fontSize: compact ? 12 : 15.5),
-        ),
-        SizedBox(height: compact ? 5 : 10),
-        LinearProgressIndicator(
-          value: chat.progress,
-          minHeight: compact ? 4 : 9,
-          borderRadius: BorderRadius.circular(9),
-          backgroundColor: AppColors.soft,
-          color: AppColors.green,
-          semanticsLabel: '진행 정도',
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final m = metrics;
+    return ListenableBuilder(
+      listenable: chat,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            chat.progressLabel,
+            style: m != null
+                ? sideRailTextStyle(
+                    fontSize: m.labelSize,
+                    height: 1.6,
+                    color: AppColors.railProgressText,
+                  )
+                : TextStyle(fontSize: compact ? 12 : 15.5),
+          ),
+          SizedBox(height: m != null ? 6 : (compact ? 5 : 10)),
+          LinearProgressIndicator(
+            value: chat.progress,
+            minHeight: m != null ? 8 : (compact ? 4 : 9),
+            borderRadius: BorderRadius.circular(m != null ? 6 : 9),
+            backgroundColor: m != null
+                ? AppColors.railProgressTrack
+                : AppColors.soft,
+            color: AppColors.green,
+            semanticsLabel: '진행 정도',
+          ),
+        ],
+      ),
+    );
+  }
 }
