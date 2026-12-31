@@ -181,7 +181,14 @@
 
 ### 격리 테스트 재현
 
-1. 격리 DB에 기준 스키마·정책과 0001~0017, `backend/tests/integration/v08_reference_fixture.sql`을 적용한다. 인증·회원 API·문서·파기·보고서 역할 로그인 URL을 각각 `V08_TEST_IDENTITY_URL`, `V08_TEST_API_URL`, `V08_TEST_DOCUMENT_URL`, `V08_TEST_ERASER_URL`, `V08_TEST_REPORT_URL`에 설정한다. 격리 테스트는 같은 `eh_r3_worker` 로그인으로 추천 워커도 실행한다.
+`V08_TEST_ADMIN_URL`에는 같은 격리 DB의 관리자 접속 URL을 지정한다. 테스트가 대상 워커의 heartbeat를 초기화하고 CSV 기반 합성 생활유형 프리셋을 준비하는 데 사용한다.
+
+- 회원이 생활유형 모델 프로필 없이 명시적으로 저장한 수동 가중치는 추천 접수 시 동일한 ID로 실행용 가중치에 연결된다. 승인된 `balanced` 프리셋의 7그룹 비중, 실행 모드와 카탈로그를 확인한다. 모델 프로필이 있는 요청은 기존 확정 가중치 검증 경로를 사용한다.
+- 메시지는 저장·재전송·목록 조회 모두 UTC로 반환한다. 격리 DB의 `Asia/Seoul` 세션에서도 응답의 타임스탬프가 같은지 검증한다.
+- 격리 PostgreSQL에서 0001~0020 적용과 V08 통합 테스트 14개 통과를 확인했다. 새 회원 추천·KST 채팅·heartbeat 테스트 3개는 같은 DB에서 연속 두 번 통과했다. PostgreSQL 연결 설정을 별도로 주지 않은 전체 백엔드 회귀 테스트는 889개 통과, 22개 건너뜀이다.
+- 공용 PostgreSQL 16.16은 읽기 전용으로 조회했다. `design.api_preference_weights`, `ops.api_worker_heartbeat`, `reco.preview_dongs`는 카탈로그 조회에서 확인되지 않았고 `ref.lifestyle_presets`는 비어 있었다. 공용 DB에 마이그레이션이나 데이터를 적용하지 않았다.
+
+1. 격리 DB에 기준 스키마·정책과 0001~0020, `backend/tests/integration/v08_reference_fixture.sql`을 적용한다. 인증·회원 API·문서·파기·보고서 역할 로그인 URL을 각각 `V08_TEST_IDENTITY_URL`, `V08_TEST_API_URL`, `V08_TEST_DOCUMENT_URL`, `V08_TEST_ERASER_URL`, `V08_TEST_REPORT_URL`에 설정한다. 격리 테스트는 같은 `eh_r3_worker` 로그인으로 추천 워커도 실행한다.
 2. 활성 판본 없이 `test_v08_report_workflow`를 실행해 합성 확정 설계·보고서를 만든다. 이후 같은 격리 DB에 `backend/tests/integration/v08_recommendation_fixture.sql`을 실행한다.
 3. 추천 픽스처가 출력한 회원·추천·확정판·실패 작업 값을 `V08_TEST_PUBLISHED_RECOMMENDATION_SUBJECT`, `V08_TEST_PUBLISHED_RECOMMENDATION_JOB`, `V08_TEST_PUBLISHED_RECOMMENDATION_REVISION`, `V08_TEST_FAILED_RECOMMENDATION_JOB`에 넣는다. `V08_TEST_ACTIVE_RECOMMENDATION_RELEASE`와 `V08_TEST_APPROVED_MARKET_RELEASE`는 `1`로 설정한다.
 

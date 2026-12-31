@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import datetime, time, timedelta, timezone
+from json import dumps
 from zoneinfo import ZoneInfo
 from uuid import UUID, uuid4
 
@@ -8,6 +9,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
+from ..designs.lifestyle_group_presets import LIFESTYLE_GROUP_PRESETS
 from ..designs.lifestyle_schemas import Weights
 from .schemas import (CandidateResponse, Job, RecommendationDetail, RecommendationItem, RecommendationList, RecommendationListResponse,
                       RecommendationRequest, RepresentativePoint, ScoreBreakdown, Warning)
@@ -54,6 +56,24 @@ def _commute_reference_time(now: datetime) -> datetime:
 
 
 def _enqueue_native(db: Session, params: dict) -> Job:
+    design_id = _lock_recommendation_design(db, params)
+    release, runtime = _recommendation_release(db)
+    weight_id = _native_weight(db, params, release)
+    run = db.scalar(text("""
+        INSERT INTO reco.runs(user_id,design_id,revision_id,weight_id,release_id,idempotency_key,model_version,
+            score_version,representative_method_version,commute_method_version,commute_reference_time,source_mode,
+            api_created,api_requested_weight_id)
+        VALUES (:owner,:design,:revision,:native,:release,:key,:model_version,:score_version,
+                :representative_method_version,:commute_method_version,:reference_time,:mode,true,:weight)
+        RETURNING run_id
+    """), params | runtime | {"design": design_id, "native": weight_id, "release": release.release_id,
+                              "mode": release.mode, "reference_time": _commute_reference_time(datetime.now(timezone.utc))})
+    job = get_job(db, params["owner"], db.scalar(text("SELECT ops.enqueue(:run)"), {"run": run}))
+    db.commit()
+    return job
+
+
+def _lock_recommendation_design(db: Session, params: dict) -> UUID:
     revision = db.execute(text("""
         SELECT d.design_id,r.rent_limit_won,r.longitude,r.latitude,r.commute_limit_min
         FROM design.design_revisions r JOIN design.designs d USING(design_id)
@@ -62,9 +82,13 @@ def _enqueue_native(db: Session, params: dict) -> Job:
     """), params).one_or_none()
     if revision is None or None in (revision.rent_limit_won, revision.longitude, revision.latitude, revision.commute_limit_min):
         raise ApiError(422, "INVALID_REVISION", "추천에 필요한 확정 설계와 주거·통근 조건을 확인해 주세요.")
-    weight_id = _native_weight(db, params)
+    return revision.design_id
+
+
+def _recommendation_release(db: Session):
     release = db.execute(text("""
-        SELECT release_id,manifest->>'source_mode' AS mode,manifest->'recommendation_runtime' AS runtime
+        SELECT release_id,manifest->>'source_mode' AS mode,manifest->'recommendation_runtime' AS runtime,
+               manifest->>'facility_catalog' AS catalog
         FROM ops.data_releases WHERE active AND verified_at IS NOT NULL
     """)).one_or_none()
     required = ("model_version", "score_version", "representative_method_version", "commute_method_version")
@@ -74,24 +98,12 @@ def _enqueue_native(db: Session, params: dict) -> Job:
         or not db.scalar(text("SELECT EXISTS(SELECT 1 FROM reco.preview_dongs WHERE release_id=:release)"),
                          {"release": release.release_id})):
         raise ApiError(503, "DATA_UNAVAILABLE", "승인된 추천 실행 판본을 확인할 수 없습니다.")
-    run = db.scalar(text("""
-        INSERT INTO reco.runs(user_id,design_id,revision_id,weight_id,release_id,idempotency_key,model_version,
-            score_version,representative_method_version,commute_method_version,commute_reference_time,source_mode,
-            api_created,api_requested_weight_id)
-        VALUES (:owner,:design,:revision,:native,:release,:key,:model_version,:score_version,
-                :representative_method_version,:commute_method_version,:reference_time,:mode,true,:weight)
-        RETURNING run_id
-    """), params | {field: runtime[field] for field in required} | {"design": revision.design_id, "native": weight_id,
-                             "release": release.release_id, "mode": release.mode,
-                             "reference_time": _commute_reference_time(datetime.now(timezone.utc))})
-    job = get_job(db, params["owner"], db.scalar(text("SELECT ops.enqueue(:run)"), {"run": run}))
-    db.commit()
-    return job
+    return release, {field: runtime[field] for field in required}
 
 
-def _native_weight(db: Session, params: dict) -> UUID:
+def _native_weight(db: Session, params: dict, release) -> UUID:
     saved = db.execute(text("""
-        SELECT a.weights,p.lifestyle_type,p.model_version FROM design.api_preference_weights a
+        SELECT a.weight_id,a.weights,p.lifestyle_type,p.model_version FROM design.api_preference_weights a
         LEFT JOIN design.api_lifestyle_profiles p ON p.profile_id=a.lifestyle_profile_id
         WHERE a.revision_id=:revision AND (CAST(:weight AS uuid) IS NULL OR a.weight_id=:weight)
         ORDER BY a.version DESC LIMIT 1
@@ -104,17 +116,61 @@ def _native_weight(db: Session, params: dict) -> UUID:
           AND (CAST(:weight AS uuid) IS NULL OR w.weight_id=:weight OR :has_saved)
         ORDER BY w.version DESC
     """), params | {"has_saved": saved is not None}).all()
-    for row in rows:
-        if saved is None:
-            return row.weight_id
-        weights = Weights(housing_cost_weight=float(row.housing_cost_weight), commute_weight=float(row.commute_weight),
-                          facility_weight=float(row.facility_weight), facility_weights=row.facility_weights)
+    if saved is None and rows:
+        return rows[0].weight_id
+    if saved is not None:
         requested = Weights.model_validate(saved.weights)
-        if (_without_zero_facilities(weights) == _without_zero_facilities(requested)
-            and (saved.lifestyle_type is None or (saved.lifestyle_type, saved.model_version)
-                 == (row.lifestyle_type, row.classifier_version))):
-            return row.weight_id
+        for row in rows:
+            if _matches_confirmed_weight(row, saved, requested):
+                return row.weight_id
+        if not rows and saved.lifestyle_type is None:
+            return _materialize_manual_weight(db, params["revision"], saved.weight_id, release)
     raise ApiError(422, "INVALID_REVISION", "확정 설계에 실행 가능한 가중치를 먼저 연결해 주세요.")
+
+
+def _matches_confirmed_weight(row, saved, requested: Weights) -> bool:
+    weights = Weights(housing_cost_weight=float(row.housing_cost_weight), commute_weight=float(row.commute_weight),
+                      facility_weight=float(row.facility_weight), facility_weights=row.facility_weights)
+    return (_without_zero_facilities(weights) == _without_zero_facilities(requested)
+            and (saved.lifestyle_type is None or (saved.lifestyle_type, saved.model_version)
+                 == (row.lifestyle_type, row.classifier_version)))
+
+
+def _materialize_manual_weight(db: Session, revision_id: UUID, weight_id: UUID, release) -> UUID:
+    params = {"weight": weight_id, "revision": revision_id, "mode": release.mode, "catalog": release.catalog}
+    existing = db.execute(text("""
+        SELECT p.source_mode,w.catalog_version FROM design.preference_weights w
+        JOIN ref.lifestyle_presets p USING(preset_version,lifestyle_type)
+        WHERE w.weight_id=:weight AND w.revision_id=:revision AND w.input_id IS NULL
+    """), params).one_or_none()
+    if existing is not None:
+        if existing.source_mode == release.mode and release.catalog in (None, existing.catalog_version):
+            return weight_id
+        raise ApiError(422, "INVALID_REVISION", "현재 추천 판본에 맞게 가중치를 다시 저장해 주세요.")
+    result = db.scalar(text("""
+        INSERT INTO design.preference_weights(weight_id,revision_id,version,housing_cost_weight,
+            commute_weight,facility_weight,lifestyle_type,preset_version,classifier_version,
+            facility_weights,rule_version,catalog_version)
+        SELECT a.weight_id,a.revision_id,
+            (SELECT coalesce(max(w.version),0)+1 FROM design.preference_weights w WHERE w.revision_id=a.revision_id),
+            (a.weights->>'housing_cost_weight')::numeric,(a.weights->>'commute_weight')::numeric,
+            (a.weights->>'facility_weight')::numeric,p.lifestyle_type,p.preset_version,'manual-v1',
+            NULLIF(a.weights->'facility_weights','null'::jsonb),p.rule_version,p.catalog_version
+        FROM design.api_preference_weights a JOIN LATERAL (
+            SELECT p.* FROM ref.lifestyle_presets p WHERE p.lifestyle_type='balanced' AND p.source_mode=:mode
+              AND (CAST(:catalog AS text) IS NULL OR p.catalog_version=:catalog)
+              AND NOT EXISTS (
+                  SELECT FROM jsonb_each_text(CAST(:groups AS jsonb)) g
+                  WHERE p.group_weights->>g.key IS NULL
+                     OR abs((p.group_weights->>g.key)::numeric-g.value::numeric)>0.000001
+              )
+            ORDER BY p.approved_at DESC NULLS LAST,p.preset_version DESC LIMIT 1
+        ) p ON true WHERE a.weight_id=:weight AND a.revision_id=:revision
+        RETURNING weight_id
+    """), params | {"groups": dumps(LIFESTYLE_GROUP_PRESETS["balanced"])})
+    if result is None:
+        raise ApiError(503, "DATA_UNAVAILABLE", "추천 판본에 맞는 승인 생활유형 프리셋을 확인할 수 없습니다.")
+    return result
 
 
 def _without_zero_facilities(weights: Weights) -> Weights:

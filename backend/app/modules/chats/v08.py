@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
+from ..designs.schemas import as_utc
 from ..legal.guest import LegalCitation
 from . import pagination
 from .context import context_data, patch_entries
@@ -111,7 +112,7 @@ def list_messages(db: Session, owner: UUID, chat_id: UUID, limit: int, cursor: s
     ])
     return Page[Message](
         items=[Message(message_id=row.message_id, role=row.speaker, content=row.safe_text,
-                       created_at=row.created_at,
+                       created_at=as_utc(row.created_at),
                        **(AssistantPublicMetadata.model_validate(row.api_assistant_metadata).model_dump()
                           if row.api_assistant_metadata is not None else
                           {"citations": citations.get(row.message_id)})) for row in page],

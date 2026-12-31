@@ -25,7 +25,7 @@ def normalize_weights(weights: Weights) -> Weights:
     return Weights(**top, facility_weights=facility_weights)
 
 
-def _normalize_group(weights: dict[str, float]) -> dict[str, float]:
+def _normalize_group(weights: dict[str, float | Decimal]) -> dict[str, float]:
     if any(not 0 <= value <= 1 for value in weights.values()):
         raise ApiError(422, "INVALID_WEIGHTS", "가중치는 0 이상 1 이하로 입력해 주세요.")
     decimal_weights = {key: Decimal(str(value)) for key, value in weights.items()}
