@@ -51,7 +51,9 @@ ParsedTalk readTalk(
     final money = readMoney(segment);
     if (money != null) {
       values[key] = money;
-    } else if (allowsZeroPhrase && _zeroPhrase.hasMatch(segment)) {
+    } else if (allowsZeroPhrase &&
+        _zeroPhrase.hasMatch(segment) &&
+        !_undecided.hasMatch(segment)) {
       values[key] = 0;
     }
   }
@@ -144,6 +146,11 @@ final _digit = RegExp(r'\d');
 final _annualSalary = RegExp(r'연봉|1년|일\s*년');
 final _zeroPhrase = RegExp(
   r'(?:따로\s*)?(?:안\s*(?:해|하|모아|내)|못\s*(?:해|하|모아)|없(?:어|음|습|고|다|네|지)|0\s*원?)',
+);
+
+/// '아직 정한 게 없어요'는 0원이 아니라 모르는 값이다.
+final _undecided = RegExp(
+  r'(?:정한|정해진|정해\s*둔|생각한|생각해\s*본)\s*(?:게|건|것|적|금액)|못\s*정했',
 );
 
 final _moneyTopics = <(AnswerKey, RegExp, bool)>[
