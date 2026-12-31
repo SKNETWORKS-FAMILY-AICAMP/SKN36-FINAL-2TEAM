@@ -27,10 +27,10 @@ class Verification(DesignInput):
     decision: Literal["PASS", "REJECT", "REVIEW_REQUIRED"]
     findings: Annotated[list[ModelFinding], Field(max_length=200)]
     reason_codes: Annotated[list[VersionTag], Field(max_length=25)]
-    requires_reupload: bool
-    approval_eligible: bool
+    requires_reupload: Annotated[bool, Field(strict=True)]
+    approval_eligible: Annotated[bool, Field(strict=True)]
     bbox_format: Literal["NORMALIZED_XYWH"]
-    delete_required: bool
+    delete_required: Annotated[bool, Field(strict=True)]
     document_version: str
     verification_version: VersionTag
 
@@ -50,7 +50,7 @@ class Extraction(DesignInput):
     fields: Fields
     field_evidence: Annotated[list[FieldEvidence], Field(max_length=100)]
     missing_fields: Annotated[list[FieldName], Field(max_length=6)]
-    requires_confirmation: bool
+    requires_confirmation: Annotated[bool, Field(strict=True)]
     document_version: str
 
 
@@ -94,7 +94,16 @@ class LocalContractProcessor:
             approval_expires_at=utc(document.file_delete_at).isoformat(),
         )
         result = call_assistant(self.extractor, payload, Extraction, str(uuid4()), actor_type="MEMBER")
-        return _checked_result(result.status, result.data, payload.document_version)
+        extraction = _checked_result(result.status, result.data, payload.document_version)
+        missing = set(extraction.missing_fields)
+        present = {field for field, value in extraction.fields.model_dump().items()
+                   if value is not None and value != []}
+        if missing & present or any(
+            evidence.data_status in {"AVAILABLE", "ESTIMATED"} and evidence.field not in present
+            for evidence in extraction.field_evidence
+        ):
+            raise _invalid_result()
+        return extraction
 
 
 def _checked_result[T: (Verification, Extraction)](status: str, data: T | None, document_version: str) -> T:

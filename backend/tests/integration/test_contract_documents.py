@@ -2,10 +2,12 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from backend.app.api.errors import ApiError
 
 from backend.app.modules.contracts.models import ContractDocument
 from backend.app.modules.contracts.processor import LocalContractProcessor, local_processor_base
@@ -76,6 +78,36 @@ def run_worker(client, settings, *, findings=(), rejection=False, sessions=None,
         with (sessions or client.app.state.session_factory)() as db:
             processed = process(db, settings.contract_quarantine_dir, processor)
     return processed, calls
+
+
+@pytest.mark.parametrize("contradiction", ["listed_missing", "evidence_for_null"])
+def test_m010_rejects_inconsistent_extraction(contract_client, contradiction):
+    _, _, settings, root, _ = contract_client
+    document = SimpleNamespace(document_id=uuid4(), document_version=1, check_version=1,
+                               verification_version="verified-v1", approval_token="approved-test",
+                               file_delete_at=datetime.now(UTC) + timedelta(hours=1))
+    (root / f"{document.document_id}.bin").write_bytes(PDF)
+
+    def respond(request):
+        context = json.loads(request.content)["context"]
+        return httpx.Response(200, json={
+            "status": "OK", "data": {
+                "fields": {"deposit": None if contradiction == "evidence_for_null" else 10000000},
+                "field_evidence": [{"field": "deposit", "page_no": 1, "bbox": BOX, "data_status": "AVAILABLE"}],
+                "missing_fields": ["deposit"] if contradiction == "listed_missing" else [],
+                "requires_confirmation": True, "document_version": "1",
+            },
+            "warnings": [], "error": None,
+            "meta": {"request_id": context["request_id"], "trace_id": context["trace_id"],
+                     "contract_version": request.headers["X-Contract-Version"], "execution_mode": "LIVE",
+                     "model_versions": {}, "duration_ms": 1},
+        })
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as mock:
+        processor = LocalContractProcessor(mock, settings, local_processor_base(settings))
+        with pytest.raises(ApiError) as error:
+            processor.extract(document)
+    assert error.value.code == "INVALID_CONTRACT_MODEL_RESPONSE"
 
 
 def test_document_flow_and_contract_swagger(contract_client):

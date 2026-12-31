@@ -106,20 +106,23 @@ def _verified_citations(
     data: LegalToolOutput, status: ToolStatus, registry: dict[str, LegalCitation], as_of: date,
 ) -> list[LegalCitation]:
     ids = set(data.citations)
-    retrieved_ids = {
-        evidence.evidence_id for evidence in data.evidence
-        if evidence.effective_date is None or evidence.effective_date <= as_of
-    }
+    retrieved = {}
+    for evidence in data.evidence:
+        if evidence.evidence_id in retrieved and retrieved[evidence.evidence_id] != evidence.effective_date:
+            raise _invalid_evidence()
+        retrieved[evidence.evidence_id] = evidence.effective_date
     if (
         status not in {"OK", "PARTIAL"} or not ids or not data.claim_evidence or data.index_version is None
-        or not ids <= retrieved_ids
+        or not ids <= retrieved.keys()
         or any(not set(claim.evidence_ids) <= ids for claim in data.claim_evidence)
     ):
         raise _invalid_evidence()
     sources = []
     for key in dict.fromkeys(data.citations):
         citation = registry.get(key)
-        if (citation is None or citation.effective_date > as_of or citation.url.scheme != "https"
+        if (citation is None or citation.effective_date > as_of
+                or (retrieved[key] is not None and retrieved[key] != citation.effective_date)
+                or citation.url.scheme != "https"
                 or citation.url.username or citation.url.password):
             raise _invalid_evidence()
         sources.append(citation)

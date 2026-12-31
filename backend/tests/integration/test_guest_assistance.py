@@ -215,6 +215,7 @@ def test_legal_distinguishes_no_evidence_clarification_and_timeout(client, assis
 
 @pytest.mark.parametrize("change", [
     {"evidence": []},
+    {"evidence": [{"evidence_id": "article-chunk-1", "effective_date": "2000-01-01"}]},
     {"evidence": [{"evidence_id": "article-chunk-1", "effective_date": "2999-01-01"}]},
     {"citations": ["unknown"], "evidence": [{"evidence_id": "unknown"}], "claim_evidence": [{"evidence_ids": ["unknown"]}]},
     {"claim_evidence": [{"evidence_ids": ["other"]}]},
@@ -238,3 +239,30 @@ def test_assistance_unconfigured_and_rate_limited(client, monkeypatch):
     question = {"question": "계약 내용을 알고 싶어요"}
     assert client.post(LEGAL, json=question).status_code == 503
     assert client.post(LEGAL, json=question).status_code == 429
+
+
+def test_guest_assistant_does_not_publish_unverified_legal_answer(client, monkeypatch):
+    from backend.app.integrations.model_http import ModelHttpClient
+
+    def respond(request):
+        body = json.loads(request.content)
+        assert body["chat_type"] == "ASSIST"
+        assert "test@example.test" not in body["message"]["text"]
+        assert request.headers["Authorization"] == "Bearer test-service-token"
+        return httpx.Response(200, json={
+            "intent": "LEGAL_QUESTION", "answer_status": "ANSWERED", "legal_answer_status": "ANSWERED",
+            "assistant_message": "검증되지 않은 계약 판정", "extracted_values": {}, "field_states": {},
+            "next_question_key": None, "target_question_key": None, "handoff_target": None, "tool_results": [],
+        })
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as http:
+        monkeypatch.setattr(client.app.state, "guest_assist_chat", ModelHttpClient(
+            http, "https://model.test/internal/v1/chats/assist", "test-service-token",
+        ))
+        path = "/api/v1/guest/chats/messages"
+        response = client.post(path, json={"chatbot_type": "ASSISTANT", "content": "계약 문의 test@example.test"})
+    assert response.status_code == 200, response.text
+    assert response.headers["Cache-Control"] == "no-store"
+    result = response.json()["data"]
+    assert result["legal_answer_status"] == result["answer_status"] == "NO_EVIDENCE"
+    assert "검증되지 않은 계약 판정" not in result["assistant_message"]
