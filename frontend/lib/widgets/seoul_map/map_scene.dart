@@ -483,15 +483,21 @@ class MapScene {
 
   // ---- 그리기 ----
 
-  /// 끌어서 옮길 때 빈 곳이 보이지 않도록 화면보다 넓게 그려 두는 자리.
-  Rect get painted =>
-      (Offset.zero & _size).inflate(math.min(_size.width, _size.height) * .3);
+  /// 또렷하게 그려 두는 자리. 조금 끌어도 흐려지지 않게 화면보다 살짝 넓다.
+  Rect get sharpArea => _around(.1);
 
-  void paint(Canvas canvas) {
+  /// 흐린 밑그림을 그려 두는 자리. 멀리 끌거나 줄여도 빈 곳이 보이지 않게 한다.
+  Rect get wideArea => _around(1);
+
+  Rect _around(double share) => (Offset.zero & _size).inflate(
+    math.min(_size.width, _size.height) * share,
+  );
+
+  void paint(Canvas canvas, Rect area) {
     final shapes = MapShapes.of(content.map);
     canvas
       ..save()
-      ..clipRect(painted)
+      ..clipRect(area)
       ..drawColor(MapLook.ground, BlendMode.src)
       ..translate(
         _size.width / 2 - camera.center.dx * _scale,
@@ -502,8 +508,8 @@ class MapScene {
 
     final view = Rect.fromCenter(
       center: camera.center,
-      width: painted.width / _scale,
-      height: painted.height / _scale,
+      width: area.width / _scale,
+      height: area.height / _scale,
     );
     for (final (index, dong) in content.map.dongs.indexed) {
       final shape = shapes.dongs[index];

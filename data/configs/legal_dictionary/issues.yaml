@@ -1,0 +1,445 @@
+[
+  {
+    "issue_id": "DEPOSIT_RETURN",
+    "name": "보증금 반환",
+    "term_ids": [
+      "TERM_017",
+      "TERM_016",
+      "TERM_036",
+      "TERM_043",
+      "TERM_060"
+    ],
+    "expression_hints": [
+      "보증금 회수",
+      "만기 뒤 돈이 들어오지 않음"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "TENANT_REGISTRATION_ORDER",
+    "name": "임차권등기명령",
+    "term_ids": [
+      "TERM_028",
+      "TERM_027",
+      "TERM_017",
+      "TERM_024"
+    ],
+    "expression_hints": [
+      "보증금을 못 받은 상태에서 주소 이전",
+      "이사와 임차권 보호"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "OPPOSABILITY",
+    "name": "대항력",
+    "term_ids": [
+      "TERM_019",
+      "TERM_026",
+      "TERM_025",
+      "TERM_024"
+    ],
+    "expression_hints": [
+      "소유자가 바뀌는 상황",
+      "입주 및 주소 이전 시점"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "PREFERENTIAL_PAYMENT",
+    "name": "우선변제",
+    "term_ids": [
+      "TERM_020",
+      "TERM_023",
+      "TERM_019",
+      "TERM_076"
+    ],
+    "expression_hints": [
+      "보증금 배당 순서",
+      "경매 보증금 회수 가능성"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "SMALL_DEPOSIT",
+    "name": "소액임차인 보호",
+    "term_ids": [
+      "TERM_021",
+      "TERM_022",
+      "TERM_016"
+    ],
+    "expression_hints": [
+      "적은 보증금의 보호 범위",
+      "일정 금액 우선 회수"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "FIXED_DATE",
+    "name": "확정일자",
+    "term_ids": [
+      "TERM_023",
+      "TERM_024",
+      "TERM_020"
+    ],
+    "expression_hints": [
+      "계약서에 날짜 인증",
+      "확정일자와 전입 차이"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "RENEWAL_REQUEST",
+    "name": "계약갱신 요구",
+    "term_ids": [
+      "TERM_032",
+      "TERM_031",
+      "TERM_006"
+    ],
+    "expression_hints": [
+      "더 살고 싶음",
+      "갱신 요구 가능 여부"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "RENEWAL_REFUSAL",
+    "name": "갱신 거절",
+    "term_ids": [
+      "TERM_034",
+      "TERM_035",
+      "TERM_032"
+    ],
+    "expression_hints": [
+      "다음 계약을 거부함",
+      "집주인의 입주 예정"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "SILENT_RENEWAL",
+    "name": "묵시적 갱신",
+    "term_ids": [
+      "TERM_033",
+      "TERM_037",
+      "TERM_041"
+    ],
+    "expression_hints": [
+      "만기가 지나도록 연락이 없음",
+      "별도 계약 없이 계속 거주"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "EARLY_TERMINATION",
+    "name": "중도해지",
+    "term_ids": [
+      "TERM_039",
+      "TERM_038",
+      "TERM_006",
+      "TERM_010"
+    ],
+    "expression_hints": [
+      "기간 도중 이사 필요",
+      "만기 전에 계약 종료 희망"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "EXPIRY_NOTICE",
+    "name": "만료 및 종료 통지",
+    "term_ids": [
+      "TERM_037",
+      "TERM_036",
+      "TERM_041",
+      "TERM_042"
+    ],
+    "expression_hints": [
+      "만료 전 연락 시점",
+      "계약 종료 통보"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "RENT_INCREASE",
+    "name": "차임 증액",
+    "term_ids": [
+      "TERM_045",
+      "TERM_048",
+      "TERM_031"
+    ],
+    "expression_hints": [
+      "임대료 인상 요구",
+      "재계약 때 금액 변경"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "RENT_DECREASE",
+    "name": "차임 감액",
+    "term_ids": [
+      "TERM_046",
+      "TERM_044",
+      "TERM_004"
+    ],
+    "expression_hints": [
+      "임대료를 낮추고 싶음",
+      "차임 조정 요청"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "RENT_ARREARS",
+    "name": "차임 연체",
+    "term_ids": [
+      "TERM_047",
+      "TERM_038",
+      "TERM_044"
+    ],
+    "expression_hints": [
+      "월 임대료가 밀림",
+      "연체로 계약이 끝나는지"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "RENT_CONVERSION",
+    "name": "전월세 전환",
+    "term_ids": [
+      "TERM_049",
+      "TERM_016",
+      "TERM_044"
+    ],
+    "expression_hints": [
+      "전세를 월세로 전환",
+      "보증금과 월 납부액 변경"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "MAINTENANCE_FEE",
+    "name": "관리비",
+    "term_ids": [
+      "TERM_050",
+      "TERM_051",
+      "TERM_011"
+    ],
+    "expression_hints": [
+      "관리비 내역을 모름",
+      "별도 관리 비용 청구"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "REPAIR",
+    "name": "수선 및 하자",
+    "term_ids": [
+      "TERM_053",
+      "TERM_052",
+      "TERM_054",
+      "TERM_056"
+    ],
+    "expression_hints": [
+      "설비가 고장 남",
+      "주택 결함의 수리 책임"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "RESTORATION",
+    "name": "원상회복",
+    "term_ids": [
+      "TERM_055",
+      "TERM_043",
+      "TERM_058",
+      "TERM_010"
+    ],
+    "expression_hints": [
+      "퇴거 후 복구 비용",
+      "사용 중 생긴 손상"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "EXPENSE_REIMBURSEMENT",
+    "name": "필요비·유익비",
+    "term_ids": [
+      "TERM_056",
+      "TERM_057",
+      "TERM_052",
+      "TERM_053"
+    ],
+    "expression_hints": [
+      "세입자가 먼저 수리비 지출",
+      "시설 개선비 반환"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "SPECIAL_CLAUSE",
+    "name": "특약 검토",
+    "term_ids": [
+      "TERM_010",
+      "TERM_011",
+      "TERM_061",
+      "TERM_058"
+    ],
+    "expression_hints": [
+      "별도 계약 문구 검토",
+      "불리한 약정 확인"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "AGENT_AUTHORITY",
+    "name": "대리 계약",
+    "term_ids": [
+      "TERM_013",
+      "TERM_014",
+      "TERM_012",
+      "TERM_065"
+    ],
+    "expression_hints": [
+      "소유자 아닌 사람이 서명",
+      "대리 권한 확인"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "TITLE_CHECK",
+    "name": "등기·소유권 확인",
+    "term_ids": [
+      "TERM_064",
+      "TERM_065",
+      "TERM_015",
+      "TERM_063"
+    ],
+    "expression_hints": [
+      "계약자와 등기 명의 비교",
+      "공동명의 계약"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "MORTGAGE_RISK",
+    "name": "담보권·선순위 위험",
+    "term_ids": [
+      "TERM_067",
+      "TERM_066",
+      "TERM_068",
+      "TERM_069",
+      "TERM_070"
+    ],
+    "expression_hints": [
+      "기존 대출 담보 확인",
+      "앞 순위 권리 조사"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "AUCTION_DISTRIBUTION",
+    "name": "경매·배당",
+    "term_ids": [
+      "TERM_073",
+      "TERM_074",
+      "TERM_075",
+      "TERM_077",
+      "TERM_076"
+    ],
+    "expression_hints": [
+      "경매 통지 수신",
+      "배당 절차 문의"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "TRUST_PROPERTY",
+    "name": "신탁 부동산",
+    "term_ids": [
+      "TERM_078",
+      "TERM_079",
+      "TERM_013"
+    ],
+    "expression_hints": [
+      "신탁 명의 주택 계약",
+      "신탁 관계 확인"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "BUILDING_STATUS",
+    "name": "건축물 현황",
+    "term_ids": [
+      "TERM_080",
+      "TERM_081",
+      "TERM_083"
+    ],
+    "expression_hints": [
+      "건물 용도 확인",
+      "위반 표시 확인"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "BROKERAGE",
+    "name": "중개보수·중개 확인",
+    "term_ids": [
+      "TERM_082",
+      "TERM_084",
+      "TERM_085",
+      "TERM_086",
+      "TERM_087"
+    ],
+    "expression_hints": [
+      "중개 비용 문의",
+      "매물 설명 책임 확인"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "LEASE_REPORT",
+    "name": "임대차 신고",
+    "term_ids": [
+      "TERM_088",
+      "TERM_089",
+      "TERM_090"
+    ],
+    "expression_hints": [
+      "계약 신고 시점",
+      "신고 누락 상황"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "GUARANTEE",
+    "name": "보증금 반환보증",
+    "term_ids": [
+      "TERM_029",
+      "TERM_030",
+      "TERM_016"
+    ],
+    "expression_hints": [
+      "보증상품 가입 확인",
+      "보증 사고 대응"
+    ],
+    "review_status": "PENDING"
+  },
+  {
+    "issue_id": "DISPUTE_REMEDIES",
+    "name": "분쟁 대응",
+    "term_ids": [
+      "TERM_094",
+      "TERM_095",
+      "TERM_096",
+      "TERM_097",
+      "TERM_098",
+      "TERM_099",
+      "TERM_100"
+    ],
+    "expression_hints": [
+      "임대차 갈등 해결 절차",
+      "법원 또는 조정 이용"
+    ],
+    "review_status": "PENDING"
+  }
+]

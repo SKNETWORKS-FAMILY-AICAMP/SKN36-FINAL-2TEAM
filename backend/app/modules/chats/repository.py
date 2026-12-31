@@ -5,6 +5,8 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from .models import ChatSession, ChatTurn
+from ...db.v08 import uses_v08
+from . import v08
 
 
 def owned_chat(db: Session, user_id: UUID, chat_id: UUID, *, for_update: bool = False) -> ChatSession | None:
@@ -23,6 +25,8 @@ def owned_chats(db: Session, user_id: UUID, chat_type: str | None, limit: int,
 
 
 def turn_for_client_message(db: Session, chat_id: UUID, client_message_id: UUID) -> ChatTurn | None:
+    if uses_v08(db):
+        return v08.replay_turn(db, chat_id, client_message_id)
     return db.scalar(select(ChatTurn).where(ChatTurn.chat_id == chat_id, ChatTurn.client_message_id == client_message_id))
 
 
@@ -47,6 +51,8 @@ def recent_message_turns(
 
     if last_turn == 0:
         return []
+    if uses_v08(db):
+        return v08.recent_turns(db, chat_id, last_turn, limit)
 
     query = (
         select(ChatTurn)

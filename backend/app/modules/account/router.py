@@ -3,9 +3,10 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 
-from ...api.dependencies import BearerCredentials, DatabaseSession, get_access_identity
+from ...api.dependencies import BearerCredentials, DatabaseSession, IdentitySession, get_access_identity
+from ...db.v08 import uses_v08
 from ...api.errors import ApiError, ErrorResponse, SuccessResponse, response_meta
-from . import kakao_auth, service
+from . import kakao_auth, service, v08
 from .refresh_cookie import RefreshCookie, RefreshTransport, clear_refresh_cookie, set_refresh_cookie
 from .schemas import (
     BrowserLoginResponse, BrowserTokenResponse, KakaoConsentData, KakaoLogin, KakaoSignupRequest, KakaoStart, KakaoStartResponse,
@@ -61,8 +62,9 @@ def check_kakao_rate_limit(request: Request) -> None:
                          "콜백의 code·state와 같은 요청에서 받은 flow_token을 API-115로 전달합니다.",
              responses={429: {"model": ErrorResponse}})
 def start_kakao_login(body: KakaoStart, request: Request, response: Response,
-                      db: DatabaseSession) -> SuccessResponse[KakaoStartResponse]:
-    data = kakao_auth.begin_flow(db, request.app.state.kakao, body.redirect_uri)
+                      db: IdentitySession) -> SuccessResponse[KakaoStartResponse]:
+    adapter = v08 if uses_v08(db) else kakao_auth
+    data = adapter.begin_flow(db, request.app.state.kakao, body.redirect_uri)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=data, meta=response_meta(request))
 
@@ -73,7 +75,7 @@ def start_kakao_login(body: KakaoStart, request: Request, response: Response,
     429: {"model": ErrorResponse}, 502: {"model": ErrorResponse},
 })
 def login_with_kakao(body: KakaoLogin | KakaoSignupRequest | LegacyKakaoSignupRequest,
-                     request: Request, response: Response, db: DatabaseSession,
+                     request: Request, response: Response, db: IdentitySession,
                      transport: Annotated[Literal["body", "cookie"] | None, Query()] = None,
                      transport_header: RefreshTransport = None,
                      ) -> SuccessResponse[LoginResponse | BrowserLoginResponse] | JSONResponse:
@@ -82,10 +84,11 @@ def login_with_kakao(body: KakaoLogin | KakaoSignupRequest | LegacyKakaoSignupRe
     use_cookie = (transport or transport_header) == "cookie"
     if use_cookie:
         require_browser_origin(request)
+    adapter = v08 if uses_v08(db) else kakao_auth
     if isinstance(body, (KakaoSignupRequest, LegacyKakaoSignupRequest)):
-        data = kakao_auth.finish_signup(db, request.app.state.settings, body)
+        data = adapter.finish_signup(db, request.app.state.settings, body)
     else:
-        data = kakao_auth.login_with_code(db, request.app.state.kakao, body)
+        data = adapter.login_with_code(db, request.app.state.kakao, body)
     if isinstance(data, KakaoConsentData):
         result = ConsentRequiredResponse(data=data, meta={"request_id": request.state.request_id}, error={
             "code": "CONSENT_REQUIRED", "message": "회원가입에 필요한 약관에 동의해 주세요.", "details": [],
@@ -100,32 +103,40 @@ def login_with_kakao(body: KakaoLogin | KakaoSignupRequest | LegacyKakaoSignupRe
 
 @router.post("/refresh", operation_id="refreshAccessToken", responses={401: {"model": ErrorResponse}})
 def refresh_access_token(
-    request: Request, response: Response, db: DatabaseSession,
+    request: Request, response: Response, db: IdentitySession,
     body: RefreshRequest | None = None, transport: RefreshTransport = None, cookie: RefreshCookie = None,
 ) -> SuccessResponse[TokenResponse | BrowserTokenResponse]:
     settings = request.app.state.settings
+    adapter = v08 if uses_v08(db) else service
     response.headers["Cache-Control"] = "no-store"
     if use_refresh_cookie(request, body, transport, cookie):
-        tokens = service.refresh(db, cookie or "", settings)
+        tokens = adapter.refresh(db, cookie or "", settings)
         return SuccessResponse(data=BrowserTokenResponse(tokens=set_refresh_cookie(response, tokens)),
                                meta=response_meta(request))
     assert body is not None
-    tokens = service.refresh(db, body.refresh_token.get_secret_value(), settings)
+    tokens = adapter.refresh(db, body.refresh_token.get_secret_value(), settings)
     return SuccessResponse(data=TokenResponse(tokens=tokens), meta=response_meta(request))
 
 
 @router.post("/logout", operation_id="logoutUser", responses={401: {"model": ErrorResponse}},
              openapi_extra={"security": [{}]})
 def logout_user(
-    request: Request, response: Response, db: DatabaseSession, credentials: BearerCredentials,
+    request: Request, response: Response, db: IdentitySession, credentials: BearerCredentials,
+    member_db: DatabaseSession,
     body: LogoutRequest | None = None, transport: RefreshTransport = None, cookie: RefreshCookie = None,
 ) -> SuccessResponse[LogoutResponse]:
+    adapter = v08 if uses_v08(db) else service
     if use_refresh_cookie(request, body, transport, cookie):
-        service.logout_with_cookie(db, cookie)
+        adapter.logout_with_cookie(db, cookie)
         clear_refresh_cookie(response)
     else:
         assert body is not None
         identity = get_access_identity(request, credentials)
-        service.logout(db, identity.user_id, identity.session_id, body.refresh_token.get_secret_value(), body.device_id)
+        if uses_v08(db):
+            v08.logout(db, identity.user_id, identity.session_id, body.refresh_token.get_secret_value(),
+                       body.device_id, member_db=member_db)
+        else:
+            service.logout(db, identity.user_id, identity.session_id, body.refresh_token.get_secret_value(),
+                           body.device_id)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse(data=LogoutResponse(), meta=response_meta(request))

@@ -5,7 +5,8 @@ from fastapi import APIRouter, Query, Request, Response
 
 from ...api.dependencies import CurrentUser, DatabaseSession
 from ...api.errors import ErrorResponse, SuccessResponse, response_meta
-from . import service
+from ...db.v08 import uses_v08
+from . import service, v08
 from .schemas import (
     Chat, ChatCreate, ChatResponse, ChatType, ContextPatch, ContextResponse, Message, MessageRequest, MessageResponse, Page,
 )
@@ -20,14 +21,16 @@ Cursor = Annotated[str | None, Query(max_length=512)]
 def create_chat(body: ChatCreate, request: Request, response: Response, db: DatabaseSession,
                 user: CurrentUser) -> SuccessResponse[ChatResponse]:
     response.headers["Cache-Control"] = "no-store"
-    return SuccessResponse(data=ChatResponse(chat=service.create_chat(db, user.user_id, body)), meta=response_meta(request))
+    adapter = v08 if uses_v08(db) else service
+    return SuccessResponse(data=ChatResponse(chat=adapter.create_chat(db, user.user_id, body)), meta=response_meta(request))
 
 
 @router.get("", operation_id="listChats", response_model_exclude_none=True, responses={400: {"model": ErrorResponse}})
 def list_chats(request: Request, response: Response, db: DatabaseSession, user: CurrentUser,
                chat_type: ChatType | None = None, cursor: Cursor = None, limit: Limit = 20) -> SuccessResponse[Page[Chat]]:
     response.headers["Cache-Control"] = "no-store"
-    data = service.list_chats(db, user.user_id, chat_type, limit, cursor, request.app.state.settings.jwt_secret)
+    adapter = v08 if uses_v08(db) else service
+    data = adapter.list_chats(db, user.user_id, chat_type, limit, cursor, request.app.state.settings.jwt_secret)
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
@@ -109,13 +112,15 @@ def send_message(
 def list_messages(chat_id: UUID, request: Request, response: Response, db: DatabaseSession, user: CurrentUser,
                   cursor: Cursor = None, limit: Limit = 20) -> SuccessResponse[Page[Message]]:
     response.headers["Cache-Control"] = "no-store"
-    data = service.list_messages(db, user.user_id, chat_id, limit, cursor, request.app.state.settings.jwt_secret)
+    adapter = v08 if uses_v08(db) else service
+    data = adapter.list_messages(db, user.user_id, chat_id, limit, cursor, request.app.state.settings.jwt_secret)
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
 @router.delete("/{chat_id}", status_code=204, operation_id="deleteChat", response_class=Response)
 def delete_chat(chat_id: UUID, db: DatabaseSession, user: CurrentUser) -> Response:
-    service.delete_chat(db, user.user_id, chat_id)
+    adapter = v08 if uses_v08(db) else service
+    adapter.delete_chat(db, user.user_id, chat_id)
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
@@ -123,7 +128,8 @@ def delete_chat(chat_id: UUID, db: DatabaseSession, user: CurrentUser) -> Respon
 def get_context(chat_id: UUID, request: Request, response: Response, db: DatabaseSession,
                 user: CurrentUser) -> SuccessResponse[ContextResponse]:
     response.headers["Cache-Control"] = "no-store"
-    data = ContextResponse(context=service.get_context(db, user.user_id, chat_id))
+    adapter = v08 if uses_v08(db) else service
+    data = ContextResponse(context=adapter.get_context(db, user.user_id, chat_id))
     return SuccessResponse(data=data, meta=response_meta(request))
 
 
@@ -132,5 +138,6 @@ def get_context(chat_id: UUID, request: Request, response: Response, db: Databas
 def update_context(chat_id: UUID, body: ContextPatch, request: Request, response: Response, db: DatabaseSession,
                    user: CurrentUser) -> SuccessResponse[ContextResponse]:
     response.headers["Cache-Control"] = "no-store"
-    data = ContextResponse(context=service.update_context(db, user.user_id, chat_id, body))
+    adapter = v08 if uses_v08(db) else service
+    data = ContextResponse(context=adapter.update_context(db, user.user_id, chat_id, body))
     return SuccessResponse(data=data, meta=response_meta(request))

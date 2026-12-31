@@ -1,0 +1,164 @@
+{
+  "primary_terms": {
+    "DEPOSIT_RETURN": [
+      "TERM_017"
+    ],
+    "TENANT_REGISTRATION_ORDER": [
+      "TERM_027",
+      "TERM_028"
+    ],
+    "OPPOSABILITY": [
+      "TERM_019"
+    ],
+    "PREFERENTIAL_PAYMENT": [
+      "TERM_020"
+    ],
+    "SMALL_DEPOSIT": [
+      "TERM_021",
+      "TERM_022"
+    ],
+    "FIXED_DATE": [
+      "TERM_023"
+    ],
+    "RENEWAL_REQUEST": [
+      "TERM_031",
+      "TERM_032"
+    ],
+    "RENEWAL_REFUSAL": [
+      "TERM_034",
+      "TERM_035"
+    ],
+    "SILENT_RENEWAL": [
+      "TERM_033"
+    ],
+    "EARLY_TERMINATION": [
+      "TERM_039"
+    ],
+    "EXPIRY_NOTICE": [
+      "TERM_037",
+      "TERM_041"
+    ],
+    "RENT_INCREASE": [
+      "TERM_045",
+      "TERM_048"
+    ],
+    "RENT_DECREASE": [
+      "TERM_046"
+    ],
+    "RENT_ARREARS": [
+      "TERM_047"
+    ],
+    "RENT_CONVERSION": [
+      "TERM_049"
+    ],
+    "MAINTENANCE_FEE": [
+      "TERM_050"
+    ],
+    "REPAIR": [
+      "TERM_052",
+      "TERM_053",
+      "TERM_054"
+    ],
+    "RESTORATION": [
+      "TERM_055"
+    ],
+    "EXPENSE_REIMBURSEMENT": [
+      "TERM_056",
+      "TERM_057"
+    ],
+    "SPECIAL_CLAUSE": [
+      "TERM_010",
+      "TERM_061"
+    ],
+    "AGENT_AUTHORITY": [
+      "TERM_013",
+      "TERM_014"
+    ],
+    "TITLE_CHECK": [
+      "TERM_064",
+      "TERM_065",
+      "TERM_015"
+    ],
+    "MORTGAGE_RISK": [
+      "TERM_066",
+      "TERM_067",
+      "TERM_068",
+      "TERM_069",
+      "TERM_070"
+    ],
+    "AUCTION_DISTRIBUTION": [
+      "TERM_073",
+      "TERM_074",
+      "TERM_075",
+      "TERM_076",
+      "TERM_077"
+    ],
+    "TRUST_PROPERTY": [
+      "TERM_078",
+      "TERM_079"
+    ],
+    "BUILDING_STATUS": [
+      "TERM_080",
+      "TERM_081"
+    ],
+    "BROKERAGE": [
+      "TERM_082",
+      "TERM_084",
+      "TERM_085",
+      "TERM_086",
+      "TERM_087"
+    ],
+    "LEASE_REPORT": [
+      "TERM_088",
+      "TERM_089",
+      "TERM_090"
+    ],
+    "GUARANTEE": [
+      "TERM_029",
+      "TERM_030"
+    ],
+    "DISPUTE_REMEDIES": [
+      "TERM_094",
+      "TERM_095",
+      "TERM_096",
+      "TERM_097",
+      "TERM_098",
+      "TERM_099",
+      "TERM_100"
+    ]
+  },
+  "patterns": {
+    "DEPOSIT_RETURN": [
+      "(?:보증금|전세금)(?:을|를|이|가)?(?:아직)?(?:안돌려|못돌려|못받|안줘|안주|돌려받|반환)"
+    ],
+    "RENT_INCREASE": [
+      "(?:월세|임대료|집세)(?:를|가|을)?(?:갑자기)?(?:올리|올려|올라|인상)"
+    ],
+    "RENEWAL_REQUEST": [
+      "(?:계약|전세|월세)(?:을|를)?(?:더)?(?:연장|갱신)"
+    ],
+    "RENEWAL_REFUSAL": [
+      "(?:계약|갱신|연장)(?:을|를)?(?:안해|거절|거부)",
+      "(?:계약갱신|갱신요구|갱신을요구|계약연장|연장요구)[^.!?。！？]{0,24}(?:거절|거부|안해준|안해주)"
+    ],
+    "REPAIR": [
+      "(?:보일러|난방|수도|시설)(?:가|이)?(?:고장|안돼|안되)",
+      "(?:누수|곰팡이)"
+    ],
+    "EARLY_TERMINATION": [
+      "(?:만기|계약기간)(?:가|이)?(?:전|전에)(?:이사|나가|해지)",
+      "(?:계약기간|임대차기간|계약만기|만기)(?:이|가|은|는)?(?:아직)?(?:남았|남아|남은|남았는데)[^.!?。！？]{0,24}(?:이사|퇴거|나가|나갈|해지|종료)",
+      "(?:계약기간|임대차기간|만기)(?:이|가|은|는)?(?:끝나기|만료되기)(?:전|전에)[^.!?。！？]{0,15}(?:이사|퇴거|나가|해지|종료)"
+    ],
+    "AUCTION_DISTRIBUTION": [
+      "(?:경매|공매)(?:로|에)?(?:넘어|나왔)"
+    ],
+    "OPPOSABILITY": [
+      "(?:전입신고[^.!?。！？]{0,30}확정일자|확정일자[^.!?。！？]{0,30}전입신고)"
+    ],
+    "PREFERENTIAL_PAYMENT": [
+      "(?:전입신고[^.!?。！？]{0,30}확정일자|확정일자[^.!?。！？]{0,30}전입신고)"
+    ]
+  },
+  "status": "PENDING"
+}

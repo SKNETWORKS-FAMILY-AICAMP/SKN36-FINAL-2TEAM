@@ -1,12 +1,15 @@
 from dataclasses import dataclass
-from uuid import UUID, uuid5
+from json import dumps
+from uuid import UUID, uuid4, uuid5
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
+from ...db.v08 import bind_actor, uses_v08
 from ...integrations.lifestyle_ai import LifestyleAIClient, LifestyleAIUnavailable
+from . import v08, v08_revisions
 from .condition_extraction import extract_conditions
 from .lifestyle_schemas import (
     AnalyzeConditions, AnalyzeRequest, AnalyzeResponse, Answer, ConditionsResponse, LifestyleSuggestion, Question,
@@ -75,7 +78,7 @@ def get_questions(
 
 
 def _get_condition_question(db: Session, owner_id: UUID, design_id: UUID, body: QuestionsRequest) -> QuestionsResponse:
-    design = _owned_design(db, owner_id, design_id)
+    design = _lifestyle_draft(db, owner_id, design_id)
     if body.revision_id is not None or body.answers:
         raise ApiError(422, "INVALID_ANSWERS", "조건 질문은 현재 초안에서 시작해 주세요.")
     question_set_id = _conditions_question_set(design)
@@ -86,6 +89,28 @@ def _get_condition_question(db: Session, owner_id: UUID, design_id: UUID, body: 
 
 
 def _issue_lifestyle_questions(db: Session, owner_id: UUID, design_id: UUID, body: QuestionsRequest) -> QuestionsResponse:
+    if uses_v08(db):
+        design = v08._load(db, owner_id, design_id, lock=True)
+        revision_id = body.revision_id or design.revision_id
+        if revision_id is None:
+            raise ApiError(422, "INVALID_ANSWERS", "질문을 시작하기 전에 설계를 확정해 주세요.")
+        _require_v08_revision(db, design_id, revision_id)
+        existing = db.execute(text("""
+            SELECT question_set_id,selection_key FROM design.api_question_sets
+            WHERE revision_id=:revision AND question_version=:version
+        """), {"revision": revision_id, "version": QUESTION_VERSION}).all()
+        pending, selection_key = _question_selection(revision_id, existing, body)
+        question_id = next((row.question_set_id for row in existing if row.selection_key == selection_key), None)
+        if question_id is None:
+            question_id = uuid4()
+            db.execute(text("""
+                INSERT INTO design.api_question_sets(question_set_id,revision_id,question_version,selection_key)
+                VALUES (:id,:revision,:version,:selection)
+            """), {"id": question_id, "revision": revision_id, "version": QUESTION_VERSION,
+                   "selection": selection_key})
+        db.commit()
+        return QuestionsResponse(question_set_id=question_id, questions=[_question(revision_id, key) for key in pending])
+
     _lock_active_owner(db, owner_id)
     design = _owned_design(db, owner_id, design_id, for_update=True)
     revision_id = body.revision_id or design.active_revision_id
@@ -96,10 +121,7 @@ def _issue_lifestyle_questions(db: Session, owner_id: UUID, design_id: UUID, bod
     existing = list(db.scalars(select(LifestyleQuestionSet).where(
         LifestyleQuestionSet.revision_id == revision_id, LifestyleQuestionSet.question_version == QUESTION_VERSION,
     )))
-    issued_keys = {key for question_set in existing for key in question_set.selection_key.split(",")}
-    prior = _validate_answers(revision_id, issued_keys, body.answers)
-    pending = [key for key in TEMPLATES if key not in prior][:body.max_questions]
-    selection_key = ",".join(key for key in TEMPLATES if key in prior or key in pending)
+    pending, selection_key = _question_selection(revision_id, existing, body)
     question_set = next((item for item in existing if item.selection_key == selection_key), None)
     if question_set is None:
         question_set = LifestyleQuestionSet(revision_id=revision_id, question_version=QUESTION_VERSION,
@@ -113,8 +135,34 @@ def _issue_lifestyle_questions(db: Session, owner_id: UUID, design_id: UUID, bod
     return result
 
 
+def _question_selection(revision_id, existing, body):
+    issued = {key for row in existing for key in row.selection_key.split(",") if key}
+    prior = _validate_answers(revision_id, issued, body.answers)
+    pending = [key for key in TEMPLATES if key not in prior][:body.max_questions]
+    return pending, ",".join(key for key in TEMPLATES if key in prior or key in pending)
+
+
+def _require_v08_revision(db: Session, design_id: UUID, revision_id: UUID):
+    if db.scalar(text("""
+        SELECT revision_id FROM design.design_revisions WHERE design_id=:design AND revision_id=:revision
+    """), {"design": design_id, "revision": revision_id}) is None:
+        raise ApiError(404, "DESIGN_NOT_FOUND", "이 설계의 확정본을 찾을 수 없습니다.")
+
+
+def _v08_question_set(db, owner, design_id, question_id, *, lock=False):
+    v08._load(db, owner, design_id, lock=lock)
+    row = db.execute(text("""
+        SELECT q.revision_id,q.selection_key,q.question_version FROM design.api_question_sets q
+        JOIN design.design_revisions r USING(revision_id)
+        WHERE r.design_id=:design AND q.question_set_id=:id
+    """), {"design": design_id, "id": question_id}).one_or_none()
+    if row is None:
+        raise ApiError(404, "DESIGN_NOT_FOUND", "이 설계의 질문 세트를 찾을 수 없습니다.")
+    return row
+
+
 def analyze_conditions(db: Session, owner_id: UUID, design_id: UUID, body: AnalyzeConditions) -> ConditionsResponse:
-    design = _owned_design(db, owner_id, design_id)
+    design = _lifestyle_draft(db, owner_id, design_id)
     _check_draft_version(design, body.version)
     if body.question_set_id != _conditions_question_set(design) or not body.message.strip():
         raise ApiError(422, "INVALID_ANSWERS", "현재 설계 버전에서 조건 질문을 다시 받아 주세요.")
@@ -128,8 +176,12 @@ def _conditions_question_set(design: Design) -> UUID:
 def analyze_lifestyle(
     db: Session, owner_id: UUID, design_id: UUID, body: AnalyzeRequest, ai: LifestyleAIClient,
 ) -> AnalyzeResponse:
-    design = _owned_design(db, owner_id, design_id)
-    question_set = _question_set_for_design(db, design, body.question_set_id)
+    is_v08 = uses_v08(db)
+    if is_v08:
+        question_set = _v08_question_set(db, owner_id, design_id, body.question_set_id)
+    else:
+        design = _owned_design(db, owner_id, design_id)
+        question_set = _question_set_for_design(db, design, body.question_set_id)
     if question_set.question_version != QUESTION_VERSION:
         raise ApiError(422, "INVALID_ANSWERS", "질문을 다시 불러와 주세요.")
     question_keys = question_set.selection_key.split(",")
@@ -138,10 +190,21 @@ def analyze_lifestyle(
     db.commit()  # Release the read transaction before calling the provider.
     suggestion = _request_suggestion(ai, ai_answers)
 
+    missing = list(dict.fromkeys(TEMPLATES[key].category for key in question_keys if key not in answers))
+    if is_v08:
+        bind_actor(db, owner_id)
+        _v08_question_set(db, owner_id, design_id, body.question_set_id, lock=True)
+        profile_id = uuid4()
+        db.execute(text("""
+            INSERT INTO design.api_lifestyle_profiles(profile_id,question_set_id,lifestyle_type,model_version)
+            VALUES (:id,:question,:type,:model)
+        """), {"id": profile_id, "question": body.question_set_id, "type": suggestion.lifestyle_type, "model": ai.model})
+        db.commit()
+        return AnalyzeResponse(profile_id=profile_id, missing_categories=missing, **suggestion.model_dump())
+
     _lock_active_owner(db, owner_id)
     design = _owned_design(db, owner_id, design_id)
     _question_set_for_design(db, design, body.question_set_id)
-    missing = list(dict.fromkeys(TEMPLATES[key].category for key in question_keys if key not in answers))
     profile = LifestyleProfile(question_set_id=body.question_set_id,
                                suggestion={**suggestion.model_dump(mode="json"), "missing_categories": missing},
                                model_version=ai.model)
@@ -159,6 +222,8 @@ def update_weights(
     design_id: UUID,
     body: UpdateWeights,
 ) -> WeightsResponse:
+    if uses_v08(db):
+        return _update_v08_weights(db, owner_id, design_id, body)
 
     _lock_active_owner(db, owner_id)
 
@@ -285,6 +350,35 @@ def update_weights(
 
 
 
+def _update_v08_weights(db: Session, owner: UUID, design_id: UUID, body: UpdateWeights) -> WeightsResponse:
+    design = v08._version(db, owner, design_id, body.version)
+    _require_v08_revision(db, design_id, body.revision_id)
+    if design.revision_id != body.revision_id or design.confirmed_draft_version != body.version:
+        raise ApiError(409, "REVISION_CONFLICT", "현재 설계를 확정한 후 가중치를 저장해 주세요.")
+    params = {"revision": body.revision_id, "profile": body.lifestyle_profile_id}
+    if body.lifestyle_profile_id is not None and db.scalar(text("""
+        SELECT p.profile_id FROM design.api_lifestyle_profiles p JOIN design.api_question_sets q USING(question_set_id)
+        WHERE p.profile_id=:profile AND q.revision_id=:revision
+    """), params) is None:
+        raise ApiError(404, "DESIGN_NOT_FOUND", "이 설계의 생활 유형 제안을 찾을 수 없습니다.")
+    weights = normalize_weights(body.weights)
+    saved = weights.model_dump(mode="json")
+    previous = db.execute(text("""
+        SELECT weight_id,version,weights,lifestyle_profile_id FROM design.api_preference_weights
+        WHERE revision_id=:revision ORDER BY version DESC LIMIT 1
+    """), params).one_or_none()
+    if previous is not None and previous.weights == saved and previous.lifestyle_profile_id == body.lifestyle_profile_id:
+        return WeightsResponse(weights=weights, version=previous.version, weight_id=previous.weight_id)
+    version = previous.version + 1 if previous is not None else 1
+    weight_id = uuid4()
+    db.execute(text("""
+        INSERT INTO design.api_preference_weights(weight_id,revision_id,lifestyle_profile_id,weights,version)
+        VALUES (:id,:revision,:profile,CAST(:weights AS jsonb),:version)
+    """), params | {"id": weight_id, "weights": dumps(saved), "version": version})
+    db.commit()
+    return WeightsResponse(weights=weights, version=version, weight_id=weight_id)
+
+
 def _owned_revision(db: Session, design: Design, revision_id: UUID) -> DesignRevision:
     revision = db.get(DesignRevision, revision_id)
     if revision is None or revision.design_id != design.design_id:
@@ -335,6 +429,12 @@ def draft_question_set_id(design: Design) -> UUID:
     )
 
 
+def _lifestyle_draft(db: Session, owner_id: UUID, design_id: UUID, *, lock: bool = False) -> Design:
+    if uses_v08(db):
+        return v08_revisions._draft(v08._load(db, owner_id, design_id, lock=lock))
+    return _owned_design(db, owner_id, design_id, for_update=lock)
+
+
 def get_draft_questions(
     db: Session,
     owner_id: UUID,
@@ -343,7 +443,7 @@ def get_draft_questions(
 ) -> DraftQuestionsResponse:
     """설계 확정 없이 생활 유형 질문을 제공한다."""
 
-    design = _owned_design(
+    design = _lifestyle_draft(
         db,
         owner_id,
         design_id,
@@ -389,7 +489,7 @@ def analyze_draft_lifestyle(
 ) -> DraftAnalyzeResponse:
     """현재 설계 초안을 기반으로 미확정 가중치를 제안한다."""
 
-    design = _owned_design(
+    design = _lifestyle_draft(
         db,
         owner_id,
         design_id,
@@ -434,16 +534,16 @@ def analyze_draft_lifestyle(
     )
 
     # 모델 응답 대기 중 설계가 변경됐는지 다시 확인한다.
-    _lock_active_owner(
-        db,
-        owner_id,
-    )
+    if uses_v08(db):
+        bind_actor(db, owner_id)
+    else:
+        _lock_active_owner(db, owner_id)
 
-    design = _owned_design(
+    design = _lifestyle_draft(
         db,
         owner_id,
         design_id,
-        for_update=True,
+        lock=True,
     )
 
     _check_draft_version(

@@ -1,0 +1,602 @@
+[
+  {
+    "term_id": "TERM_001",
+    "canonical": "임대인",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_002",
+    "canonical": "임차인",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_003",
+    "canonical": "임대차",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_004",
+    "canonical": "임대차계약",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_005",
+    "canonical": "주택임대차",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_006",
+    "canonical": "임대차기간",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_007",
+    "canonical": "계약금",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_008",
+    "canonical": "중도금",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_009",
+    "canonical": "잔금",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_010",
+    "canonical": "특약",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_011",
+    "canonical": "계약서",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_012",
+    "canonical": "계약체결",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_013",
+    "canonical": "대리인",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_014",
+    "canonical": "위임장",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_015",
+    "canonical": "공동임대인",
+    "category": "계약·당사자",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_016",
+    "canonical": "보증금",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_017",
+    "canonical": "임대차보증금 반환",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_018",
+    "canonical": "전세권",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_019",
+    "canonical": "대항력",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_020",
+    "canonical": "우선변제권",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_021",
+    "canonical": "최우선변제",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_022",
+    "canonical": "소액임차인",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_023",
+    "canonical": "확정일자",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_024",
+    "canonical": "전입신고",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_025",
+    "canonical": "주민등록",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_026",
+    "canonical": "주택의 인도",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_027",
+    "canonical": "임차권등기",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_028",
+    "canonical": "임차권등기명령",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_029",
+    "canonical": "보증금 반환보증",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_030",
+    "canonical": "보증기관",
+    "category": "보증금·권리",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_031",
+    "canonical": "계약갱신",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_032",
+    "canonical": "계약갱신요구권",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_033",
+    "canonical": "묵시적 갱신",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_034",
+    "canonical": "갱신거절",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_035",
+    "canonical": "실거주",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_036",
+    "canonical": "계약종료",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_037",
+    "canonical": "기간만료",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_038",
+    "canonical": "계약해지",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_039",
+    "canonical": "중도해지",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_040",
+    "canonical": "계약해제",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_041",
+    "canonical": "해지통고",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_042",
+    "canonical": "퇴거",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_043",
+    "canonical": "목적물 반환",
+    "category": "갱신·종료",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_044",
+    "canonical": "차임",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_045",
+    "canonical": "차임증액",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_046",
+    "canonical": "차임감액",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_047",
+    "canonical": "차임연체",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_048",
+    "canonical": "보증금 증액",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_049",
+    "canonical": "전월세전환율",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_050",
+    "canonical": "관리비",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_051",
+    "canonical": "공과금",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_052",
+    "canonical": "수선",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_053",
+    "canonical": "수선의무",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_054",
+    "canonical": "하자",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_055",
+    "canonical": "원상회복",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_056",
+    "canonical": "필요비",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_057",
+    "canonical": "유익비",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_058",
+    "canonical": "손해배상",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_059",
+    "canonical": "채무불이행",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_060",
+    "canonical": "동시이행",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_061",
+    "canonical": "위약금",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_062",
+    "canonical": "지연손해금",
+    "category": "비용·수선",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_063",
+    "canonical": "등기",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_064",
+    "canonical": "등기사항증명서",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_065",
+    "canonical": "소유권",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_066",
+    "canonical": "저당권",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_067",
+    "canonical": "근저당권",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_068",
+    "canonical": "채권최고액",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_069",
+    "canonical": "선순위권리",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_070",
+    "canonical": "선순위임차인",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_071",
+    "canonical": "가압류",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_072",
+    "canonical": "압류",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_073",
+    "canonical": "경매",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_074",
+    "canonical": "공매",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_075",
+    "canonical": "배당요구",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_076",
+    "canonical": "배당순위",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_077",
+    "canonical": "배당요구종기",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_078",
+    "canonical": "신탁등기",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_079",
+    "canonical": "신탁원부",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_080",
+    "canonical": "건축물대장",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_081",
+    "canonical": "위반건축물",
+    "category": "등기·집행",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_082",
+    "canonical": "공인중개사",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_083",
+    "canonical": "중개대상물",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_084",
+    "canonical": "중개보수",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_085",
+    "canonical": "중개대상물 확인·설명서",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_086",
+    "canonical": "중개사고",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_087",
+    "canonical": "손해배상책임 보장",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_088",
+    "canonical": "주택 임대차 계약 신고",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_089",
+    "canonical": "신고기한",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_090",
+    "canonical": "과태료",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_091",
+    "canonical": "임대사업자",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_092",
+    "canonical": "민간임대주택",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_093",
+    "canonical": "임대의무기간",
+    "category": "중개·신고",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_094",
+    "canonical": "내용증명",
+    "category": "분쟁·절차",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_095",
+    "canonical": "지급명령",
+    "category": "분쟁·절차",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_096",
+    "canonical": "보증금 반환청구소송",
+    "category": "분쟁·절차",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_097",
+    "canonical": "분쟁조정",
+    "category": "분쟁·절차",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_098",
+    "canonical": "강제집행",
+    "category": "분쟁·절차",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_099",
+    "canonical": "집행권원",
+    "category": "분쟁·절차",
+    "review_status": "PENDING"
+  },
+  {
+    "term_id": "TERM_100",
+    "canonical": "소멸시효",
+    "category": "분쟁·절차",
+    "review_status": "PENDING"
+  }
+]

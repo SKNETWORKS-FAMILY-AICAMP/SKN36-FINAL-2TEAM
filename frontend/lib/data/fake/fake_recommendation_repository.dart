@@ -7,6 +7,7 @@ import '../models/life_type.dart';
 import '../models/recommendation.dart';
 import '../repositories.dart';
 import 'fake_commute.dart';
+import 'fake_contracts.dart';
 import 'fake_regions.dart';
 import 'real_regions.dart';
 
@@ -116,13 +117,11 @@ class FakeRecommendationRepository implements RecommendationRepository {
     Map<String, double> weights,
   ) {
     final real = realRegions[region.code];
-    final contracts = real?.priceContracts ?? const <RentContract>[];
+    final contracts = contractsOf(region);
     final fitting = contracts.where((c) => _fits(c, request)).length;
     final facilityScores = _facilityScores(region);
     final scores = <String, double>{
-      'housing_cost': real == null
-          ? region.housing
-          : 100 * fitting / contracts.length,
+      'housing_cost': 100 * fitting / contracts.length,
       if (average != null) 'commute': math.max(0, 100 - 50 * average / limit),
       'infrastructure': _lifeScore(
         region,
@@ -137,11 +136,11 @@ class FakeRecommendationRepository implements RecommendationRepository {
           key: value * weights[key]!,
     };
     final trades = real == null
-        ? _tradesByType(index, region, request)
+        ? _tradesByType(index, fitting, request)
         : _realTradesByType(real, fitting, request);
     final counted = _total(trades.values);
     final sizeExcluded = real == null
-        ? region.trades - counted
+        ? fitting - counted
         : request.size.isAny ||
               !request.housingTypes.contains(housingWithoutSize)
         ? 0
@@ -156,7 +155,6 @@ class FakeRecommendationRepository implements RecommendationRepository {
       for (final (index, p) in region.points.indexed)
         if (times[index] case final time? when time <= limit) p.trades,
     ]);
-    final wide = region.wideTrades;
     return {
       'item_id': '$recommendationId-${region.code}',
       'rank': null,
@@ -179,10 +177,10 @@ class FakeRecommendationRepository implements RecommendationRepository {
           'size_excluded_count': sizeExcluded,
         },
         'prices': {
-          'deposit_median': region.deposit * 10000,
-          'rent_median': region.rent * 10000,
+          'deposit_median': _won(contracts.map((c) => c.deposit)),
+          'rent_median': _won(contracts.map((c) => c.rent)),
           'local_count': region.localTrades,
-          'wide_count': wide,
+          'wide_count': region.wideTrades,
           'lease_local_count': region.leaseTrades,
           'deposit_bins': _bins(
             const [
@@ -192,31 +190,17 @@ class FakeRecommendationRepository implements RecommendationRepository {
               '1,500~1,999',
               '2,000 이상',
             ],
-            real == null
-                ? _share(
-                    wide,
-                    _depositParts[region.code] ?? const [1, 3, 5, 3, 1],
-                  )
-                : _countBins(
-                    [for (final c in contracts) c.deposit],
-                    const [500, 1000, 1500, 2000],
-                  ),
+            _countBins(
+              [for (final c in contracts) c.deposit],
+              const [500, 1000, 1500, 2000],
+            ),
           ),
           'rent_bins': _bins(
             const ['40 미만', '40~49', '50~59', '60~69', '70 이상'],
-            real != null
-                ? _countBins(
-                    [for (final c in contracts) c.rent],
-                    const [40, 50, 60, 70],
-                  )
-                : _share(
-                    wide,
-                    region.rent < 55
-                        ? const [2, 6, 4, 2, 1]
-                        : region.rent < 60
-                        ? const [1, 3, 7, 4, 2]
-                        : const [1, 2, 4, 6, 3],
-                  ),
+            _countBins(
+              [for (final c in contracts) c.rent],
+              const [40, 50, 60, 70],
+            ),
           ),
           'lease_bins': real == null
               ? _leaseBins(region)
@@ -269,6 +253,9 @@ class FakeRecommendationRepository implements RecommendationRepository {
   static int _total(Iterable<int> counts) =>
       counts.fold(0, (sum, count) => sum + count);
 
+  /// 만 원으로 적은 금액의 가운데 값을 원으로 바꾼다.
+  static int _won(Iterable<int> values) => (middleOf(values) * 10000).round();
+
   /// [edges]로 나눈 구간마다 값이 몇 개인지 센다.
   static List<int> _countBins(List<int> values, List<int> edges) {
     final counts = List.filled(edges.length + 1, 0);
@@ -293,13 +280,13 @@ class FakeRecommendationRepository implements RecommendationRepository {
   /// 집 종류를 여러 개 고르면 합쳐 세고, 전용면적을 적으면 단독·다가구를 뺀다(결정 16번).
   Map<String, int> _tradesByType(
     int index,
-    FakeRegion region,
+    int fitting,
     RecommendRequest request,
   ) {
     final types = request.housingTypes;
-    if (types.isEmpty) return {'전체': region.trades};
+    if (types.isEmpty) return {'전체': fitting};
     const parts = [5, 4, 3, 2];
-    final counts = _share(region.trades, [
+    final counts = _share(fitting, [
       for (var i = 0; i < types.length; i++) parts[(i + index) % 4],
     ]);
     return {
@@ -343,12 +330,6 @@ class FakeRecommendationRepository implements RecommendationRepository {
     }
     return total == 0 ? region.life : sum / total;
   }
-
-  static const _depositParts = {
-    'sinnae': [2, 6, 8, 2, 1],
-    'gayang': [1, 4, 5, 2, 1],
-    'gangil': [1, 3, 6, 4, 2],
-  };
 
   List<Map<String, Object>> _leaseBins(FakeRegion region) {
     final low = _comma(region.leaseBase - 4000);

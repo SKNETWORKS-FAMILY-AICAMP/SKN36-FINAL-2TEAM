@@ -48,6 +48,9 @@ def create_app(
         else build_engine(settings.database_url)
     )
 
+    identity_engine = build_engine(settings.database_identity_url) if settings.database_schema_version == "v08" else None
+    identity_sessions = sessionmaker(bind=identity_engine, info={"schema_version": "v08"}) if identity_engine else None
+
     @asynccontextmanager
     async def lifespan(
         app: FastAPI,
@@ -177,6 +180,8 @@ def create_app(
         finally:
             if engine is None:
                 db_engine.dispose()
+            if identity_engine is not None:
+                identity_engine.dispose()
 
     app = FastAPI(
         title="Escape Home API",
@@ -192,8 +197,9 @@ def create_app(
 
     # 데이터베이스 세션 팩토리
     app.state.session_factory = sessionmaker(
-        bind=db_engine
+        bind=db_engine, info={"schema_version": settings.database_schema_version, "identity_sessions": identity_sessions},
     )
+    app.state.identity_sessions = identity_sessions
 
     # 로그인 요청 제한
     app.state.login_limiter = LoginRateLimiter(

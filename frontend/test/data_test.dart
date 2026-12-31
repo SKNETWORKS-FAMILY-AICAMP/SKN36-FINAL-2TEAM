@@ -5,6 +5,7 @@ import 'package:escapehome/data/api/recommendation_mapper.dart';
 import 'package:escapehome/data/fake/fake_chat_repository.dart';
 import 'package:escapehome/data/fake/fake_plan_repository.dart';
 import 'package:escapehome/data/fake/fake_recommendation_repository.dart';
+import 'package:escapehome/data/fake/fake_talk_reader.dart';
 import 'package:escapehome/data/models/answers.dart';
 import 'package:escapehome/data/models/conditions.dart';
 import 'package:escapehome/data/models/finance.dart';
@@ -54,6 +55,13 @@ void main() {
         ),
         weights ?? Weights.standard,
       );
+
+  test("'정한 게 없어요'는 0원이 아니라 모르는 값으로 둔다", () {
+    final unknown = readTalk('보증금은 아직 정한 게 없어요', const []).values;
+    expect(unknown, isNot(contains(AnswerKey.deposit)));
+    final none = readTalk('보증금이 없어서 걱정이에요', const []).values;
+    expect(none[AnswerKey.deposit], 0);
+  });
 
   group('추천', () {
     test('희망 통근을 넘는 동은 빼고, 미확인 동은 따로 둔다', () async {
@@ -224,6 +232,45 @@ void main() {
       expect(
         fewest(result.top(onlyEligible: true, count: 999)),
         greaterThanOrEqualTo(10),
+      );
+    });
+
+    test('예산을 낮추면 가상 동네의 맞는 비율도 실제 동네처럼 내려간다', () async {
+      Future<Map<String, RecommendedRegion>> regions(int rentMaxWon) async {
+        final result = await recommendation.recommend(
+          RecommendRequest(
+            destination: '용산역',
+            commuteLimitMinutes: 60,
+            depositMaxWon: 10000000,
+            rentMaxWon: rentMaxWon,
+          ),
+          Weights.standard,
+        );
+        return {for (final region in result.ranked) region.name: region};
+      }
+
+      double housing(RecommendedRegion? region) =>
+          region!.detail!.scores[ScoreKind.housing]!;
+      final (usual, tight) = (await regions(700000), await regions(350000));
+      for (final name in ['상도1동', '신길7동']) {
+        expect(housing(tight[name]), lessThan(housing(usual[name])));
+      }
+      expect(housing(tight['상도1동']), lessThan(5));
+      final names = tight.keys.toList();
+      expect(names.indexOf('신길7동'), lessThan(names.indexOf('상도1동')));
+
+      final gangnam = await recommendation.recommend(
+        const RecommendRequest(
+          destination: '강남역',
+          commuteLimitMinutes: 40,
+          depositMaxWon: 10000000,
+          rentMaxWon: 700000,
+        ),
+        const Weights(housing: 45, commute: 35, infrastructure: 20),
+      );
+      expect(
+        [for (final r in gangnam.ranked.take(3)) r.name],
+        ['신길7동', '도곡1동', '남현동'],
       );
     });
 

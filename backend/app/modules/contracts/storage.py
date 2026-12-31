@@ -30,8 +30,13 @@ def quarantine_path(root: str, document_id: UUID) -> Path:
 def save_upload(root: str, document_id: UUID, content: bytes) -> None:
     path = quarantine_path(root, document_id)
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
-    with os.fdopen(os.open(path, flags, 0o600), "wb") as file:
-        file.write(content)
+    descriptor = os.open(path, flags, 0o600)
+    try:
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(content)
+    except OSError:
+        path.unlink(missing_ok=True)
+        raise
 
 
 def document_ref(root: str, document_id: UUID) -> str:

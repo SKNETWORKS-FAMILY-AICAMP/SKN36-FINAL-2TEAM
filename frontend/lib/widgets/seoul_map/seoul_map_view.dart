@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +11,7 @@ import 'map_camera.dart';
 import 'map_drag.dart';
 import 'map_scene.dart';
 import 'map_shapes.dart';
+import 'map_sheet.dart';
 
 /// 끌어서 옮기고 키워 보는 서울 지도. 추천 챗봇과 마이페이지가 함께 쓴다.
 ///
@@ -49,24 +49,12 @@ class _SeoulMapViewState extends State<SeoulMapView> {
   final Map<int, Offset> _fingers = {};
   int? _picked;
   MapScene? _scene;
-  ui.Image? _image;
 
-  /// 지도를 화면 해상도에 맞춘 그림 한 장으로 만든다. 움직일 때는 이 그림만 옮긴다.
-  void _draw(MapScene scene, double ratio) {
-    final area = scene.painted;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)
-      ..scale(ratio)
-      ..translate(-area.left, -area.top);
-    scene.paint(canvas);
-    final picture = recorder.endRecording();
-    _image?.dispose();
-    _image = picture.toImageSync(
-      (area.width * ratio).ceil(),
-      (area.height * ratio).ceil(),
-    );
-    picture.dispose();
-  }
+  /// 지금 화면에 보이는 그림. 새 그림이 다 될 때까지 그대로 둔다.
+  MapSheet? _sheet;
+
+  /// 새로 그리기 시작한 횟수. 그리는 중에 다시 움직이면 하던 것을 버린다.
+  int _drawing = 0;
 
   /// 지도가 멈춘 뒤 또렷하게 다시 그릴 때까지 기다리는 시간.
   static const _settleDelay = Duration(milliseconds: 140);
@@ -97,7 +85,7 @@ class _SeoulMapViewState extends State<SeoulMapView> {
       old.camera.removeListener(_onCamera);
       _camera.addListener(_onCamera);
     }
-    _scene = null;
+    _redraw();
   }
 
   @override
@@ -105,39 +93,45 @@ class _SeoulMapViewState extends State<SeoulMapView> {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_watchPageWheel);
     _camera.removeListener(_onCamera);
     _settle?.cancel();
-    _image?.dispose();
+    _drawing++;
+    _sheet?.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  /// 움직이는 동안에는 그려 둔 그림을 옮기고 키우기만 한다. 동 427개와 글자 자리를
-  /// 매번 다시 만들면 한 장면에 0.03~0.2초가 걸려 버벅인다.
+  /// 움직이는 동안에는 그려 둔 그림을 옮기고 키우기만 한다. 동 427개를 매번 다시
+  /// 그리면 한 장면에 0.1~0.4초가 걸려 버벅인다.
   void _onCamera() {
+    _drawing++;
     _settle?.cancel();
-    _settle = Timer(_settleDelay, () => setState(() => _scene = null));
+    _settle = Timer(_settleDelay, _redraw);
   }
 
-  /// 그려 둔 그림이 지금 화면을 덮지 못하거나 너무 흐려지면 새로 그린다.
-  bool _covers(MapScene scene) {
-    final from = scene.camera;
-    if (from.size != _camera.size) return false;
-    final rate = _camera.scale / from.scale;
-    if (rate > 2.2 || rate < .5) return false;
-    final view = Rect.fromPoints(
-      from.toScreen(_camera.toMap(Offset.zero)),
-      from.toScreen(_camera.toMap(_camera.size.bottomRight(Offset.zero))),
-    );
-    final painted = scene.painted;
-    return painted.contains(view.topLeft) && painted.contains(view.bottomRight);
+  /// 새 그림을 한 장면에 한 조각씩 만들고, 다 되면 한 번에 바꾼다.
+  Future<void> _redraw() async {
+    final turn = ++_drawing;
+    _scene = null;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || turn != _drawing) return;
+    final sheet = MapSheet(_sceneNow);
+    for (final draw in sheet.steps(MediaQuery.devicePixelRatioOf(context))) {
+      draw();
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || turn != _drawing) {
+        sheet.dispose();
+        return;
+      }
+    }
+    setState(() => _show(sheet));
   }
 
-  Matrix4 _shift(MapScene scene) {
-    final rate = _camera.scale / scene.camera.scale;
-    final at = _camera.toScreen(scene.camera.toMap(Offset.zero));
-    return Matrix4.identity()
-      ..translateByDouble(at.dx, at.dy, 0, 1)
-      ..scaleByDouble(rate, rate, 1, 1);
+  void _show(MapSheet sheet) {
+    _sheet?.dispose();
+    _sheet = sheet;
   }
+
+  MapScene get _sceneNow =>
+      _scene ??= MapScene(widget.content, _camera.still(), _picked);
 
   void _watchPageWheel(PointerEvent event) {
     if (event is! PointerScrollEvent) return;
@@ -217,7 +211,7 @@ class _SeoulMapViewState extends State<SeoulMapView> {
     final isOpen = scene.showsPoints && index == widget.content.focus?.dong;
     setState(() {
       _picked = !isKnown || isOpen || index == _picked ? null : index;
-      _scene = null;
+      _redraw();
     });
     widget.onDong?.call(_picked);
   }
@@ -291,11 +285,13 @@ class _SeoulMapViewState extends State<SeoulMapView> {
       _fingers.isEmpty;
 
   Widget _buildMap() {
-    var scene = _scene;
-    if (scene == null || !_covers(scene)) {
-      scene = _scene = MapScene(widget.content, _camera.still(), _picked);
-      _draw(scene, MediaQuery.devicePixelRatioOf(context));
+    // 처음이거나 밑그림 밖으로 나가면, 빈 곳이 보이지 않게 밑그림부터 바로 그린다.
+    if (!(_sheet?.covers(_camera) ?? false)) {
+      _scene = null;
+      _show(MapSheet(_sceneNow)..drawWide());
+      _redraw();
     }
+    final sheet = _sheet!;
     return Stack(
       children: [
         Positioned.fill(
@@ -333,10 +329,10 @@ class _SeoulMapViewState extends State<SeoulMapView> {
                 cursor: SystemMouseCursors.grab,
                 child: ClipRect(
                   child: Transform(
-                    transform: _shift(scene),
+                    transform: sheet.shiftTo(_camera),
                     child: RepaintBoundary(
                       child: CustomPaint(
-                        painter: _MapPainter(_image!, scene.painted),
+                        painter: _MapPainter(sheet),
                         child: const SizedBox.expand(),
                       ),
                     ),
@@ -346,7 +342,7 @@ class _SeoulMapViewState extends State<SeoulMapView> {
             ),
           ),
         ),
-        if (scene.routeNote case final note?)
+        if (_sceneNow.routeNote case final note?)
           Positioned(
             left: 12,
             top: 10,
@@ -397,20 +393,14 @@ const _noteStyle = TextStyle(
 );
 
 class _MapPainter extends CustomPainter {
-  const _MapPainter(this.image, this.area);
-  final ui.Image image;
-  final Rect area;
+  const _MapPainter(this.sheet);
+  final MapSheet sheet;
 
   @override
-  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
-    image,
-    Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-    area,
-    Paint()..filterQuality = FilterQuality.medium,
-  );
+  void paint(Canvas canvas, Size size) => sheet.paint(canvas);
 
   @override
-  bool shouldRepaint(_MapPainter old) => image != old.image;
+  bool shouldRepaint(_MapPainter old) => sheet != old.sheet;
 }
 
 class _Bubble extends StatelessWidget {
