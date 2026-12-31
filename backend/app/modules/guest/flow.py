@@ -53,17 +53,7 @@ def chat(body: GuestChatRequest, provider: ModelHttpClient | None) -> GuestChatR
         raise ApiError(502, "INVALID_MODEL_RESPONSE", "챗봇이 반환한 추천 조건을 확인할 수 없습니다.") from None
     changes = context_data({key: value for key, value in updated.items() if entries.get(key) != value}, 1)
     handoffs = {"RECOMMEND": "RECOMMENDATION", "ASSIST": "ASSISTANT"}
-    answer = mask_personal_text(result.assistant_message)
-    answer_status = result.answer_status
-    legal_status = result.legal_answer_status
-    if body.chatbot_type == "ASSISTANT" and (result.intent == "LEGAL_QUESTION" or legal_status is not None):
-        if legal_status == "CLARIFICATION_REQUIRED":
-            answer_status = legal_status
-            answer = "법률 답변에 필요한 상황을 조금 더 알려 주세요."
-        else:
-            # The guest chat envelope carries no verified citations. API-103 does.
-            answer_status = legal_status = "NO_EVIDENCE"
-            answer = "검증된 출처와 함께 확인하려면 법률 질문 기능을 이용해 주세요."
+    answer, answer_status, legal_status = _guest_chat_answer(body.chatbot_type, result)
     return GuestChatResponse(
         chatbot_type=body.chatbot_type,
         assistant_message=answer,
@@ -73,6 +63,16 @@ def chat(body: GuestChatRequest, provider: ModelHttpClient | None) -> GuestChatR
         next_question_key=result.next_question_key, target_question_key=result.target_question_key,
         handoff_target=handoffs.get(result.handoff_target), legal_answer_status=legal_status,
     )
+
+
+def _guest_chat_answer(chatbot_type: str, result: SupervisorResponse) -> tuple[str, str, str | None]:
+    legal_status = result.legal_answer_status
+    if chatbot_type == "ASSISTANT" and (result.intent == "LEGAL_QUESTION" or legal_status is not None):
+        if legal_status == "CLARIFICATION_REQUIRED":
+            return "법률 답변에 필요한 상황을 조금 더 알려 주세요.", legal_status, legal_status
+        # The guest chat envelope carries no verified citations. API-103 does.
+        return "검증된 출처와 함께 확인하려면 법률 질문 기능을 이용해 주세요.", "NO_EVIDENCE", "NO_EVIDENCE"
+    return mask_personal_text(result.assistant_message), result.answer_status, legal_status
 
 
 class CommuteLookupRequest(DesignInput):

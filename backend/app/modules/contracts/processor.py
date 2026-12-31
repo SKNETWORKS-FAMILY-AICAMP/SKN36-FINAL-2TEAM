@@ -95,15 +95,20 @@ class LocalContractProcessor:
         )
         result = call_assistant(self.extractor, payload, Extraction, str(uuid4()), actor_type="MEMBER")
         extraction = _checked_result(result.status, result.data, payload.document_version)
-        missing = set(extraction.missing_fields)
-        present = {field for field, value in extraction.fields.model_dump().items()
-                   if value is not None and value != []}
-        if missing & present or any(
-            evidence.data_status in {"AVAILABLE", "ESTIMATED"} and evidence.field not in present
-            for evidence in extraction.field_evidence
-        ):
-            raise _invalid_result()
+        _validate_extraction_evidence(extraction)
         return extraction
+
+
+def _validate_extraction_evidence(extraction: Extraction) -> None:
+    present = {
+        field for field, value in extraction.fields.model_dump().items()
+        if value is not None and value != []
+    }
+    if present.intersection(extraction.missing_fields) or any(
+        evidence.data_status in {"AVAILABLE", "ESTIMATED"} and evidence.field not in present
+        for evidence in extraction.field_evidence
+    ):
+        raise _invalid_result()
 
 
 def _checked_result[T: (Verification, Extraction)](status: str, data: T | None, document_version: str) -> T:
