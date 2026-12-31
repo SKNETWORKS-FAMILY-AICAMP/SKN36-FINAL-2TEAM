@@ -1,0 +1,31 @@
+{
+  "H": {
+    "title": "주택임대차보호법",
+    "type": "LAW",
+    "version": "법률 제21065호",
+    "document_effective_date": "2026-01-02",
+    "url": "https://www.law.go.kr/LSW/lsInfoP.do?ancYnChk=0&chrClsCd=010202&efYd=20260102&lsiSeq=276291"
+  },
+  "D": {
+    "title": "주택임대차보호법 시행령",
+    "type": "DECREE",
+    "version": "대통령령 제36423호",
+    "document_effective_date": "2026-07-01",
+    "url": "https://www.law.go.kr/LSW/lsInfoP.do?efYd=20260701&lsiSeq=287183"
+  },
+  "C": {
+    "title": "민법",
+    "type": "LAW",
+    "version": "법률 제21454호",
+    "document_effective_date": "2026-03-17",
+    "url": "https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EB%AF%BC%EB%B2%95/%2820260317%2C21454%2C20260317%29/%EC%A0%9C551%EC%A1%B0"
+  },
+  "T": {
+    "title": "법무부 주택임대차표준계약서",
+    "type": "STANDARD_CONTRACT",
+    "version": "2023년 수정본(공식 PDF)",
+    "document_effective_date": null,
+    "url": "https://www.moj.go.kr/sites/moj/download/20231006_01.pdf",
+    "publication_url": "https://www.moj.go.kr/bbs/moj/118/569781/artclView.do"
+  }
+}

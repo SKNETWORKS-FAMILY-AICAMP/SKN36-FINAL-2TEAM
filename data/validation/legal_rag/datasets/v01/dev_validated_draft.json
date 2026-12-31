@@ -1,0 +1,3793 @@
+{
+  "review_items": 62,
+  "candidate_spans": 739,
+  "selected_spans": 142,
+  "assessment_counts": {
+    "TEXT_CANDIDATE_SUPPORTED": 56,
+    "VISUAL_REVIEW_REQUIRED": 5,
+    "FIXTURE_VALIDATION_REQUIRED": 1
+  },
+  "items": [
+    {
+      "review_id": "LEGAL-EVAL-001:required_evidence:0",
+      "question_id": "LEGAL-EVAL-001",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "be3d617ba06c549edf1180e45e85481c46b2ecb56efc9cf9d185e8c3bebe9fb1",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 56,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "6b22313a255d0a3a71337435bda1ed5956ddd467cef2a432202cd09c09a17281",
+          "corpus_content_hash": "7d68d1daf594655046deb1d3a9e4472bc490a66575eae61b9f95470de3285be1",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[9].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-001:optional_evidence:0",
+      "question_id": "LEGAL-EVAL-001",
+      "evidence_field": "optional_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "120da5845fdb183fce00018a9b2c53645baf44cc8e216ed452f9a4e63724bd97",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 60,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "23d3e402092aac94907237188bb2265e55720cb94db07cb2b6da1fd6bfe782c1",
+          "corpus_content_hash": "5d3d797468f577c54eedfb026c2a33b1c04201457052748e03ddf8b13536fa87",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:18",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 22,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "44352d52c0c4e238500df5c3a789c5d72a6ba8df13c88b92607df839d7ee92fa",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 94,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b32ac1c02e99124ce60266b1c5906da7471baabf50969251fae19e3360f771f7",
+          "corpus_content_hash": "c14d13df79757dd98efb588d501f620311897218bd0c78232e737c76cac5f2cc",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:19",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 23,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-002:required_evidence:0",
+      "question_id": "LEGAL-EVAL-002",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "d407553ba9643d88e5d930bb19112c92c67405e80f87be598f2f119d7405e5ce",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 106,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "e4712fed4d33c42667943f98284b80f15a206ddc4d7b081f85162ea33afc5928",
+          "corpus_content_hash": "ee514be9a36c9e9acef765f3794f75f4e03a8f1b94b09e7395d5b9a0dce06d9d",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[4].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-002:optional_evidence:0",
+      "question_id": "LEGAL-EVAL-002",
+      "evidence_field": "optional_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "e1ec2b5969bb3384a1d6974b193c87fdd37dbc8ac0336cd6894d8a1556663c82",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 244,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "81cdcf6d42dc24b675cf619064205ec258a9351bcbbbf8d15026917761bf9545",
+          "corpus_content_hash": "4b617245876a9d1eff0e692fb6c5862e8ba2fb94cdce8a4e397e9e08d316e815",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[4].항[4]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "⑤"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-003:required_evidence:0",
+      "question_id": "LEGAL-EVAL-003",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "02b4b6a9c95023b06a99d166b11f33dd7d2ca51d08b0efca558242890ecc6816",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 118,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b612f7d0d42caf2cf5ab0cdb3c67690b8ff01565c3a4a1adc7386f89927ac059",
+          "corpus_content_hash": "64f41e9e48e30012101d2e8696454b690ef22f83a7f65baada2ace529c6f4c71",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[2].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-004:required_evidence:0",
+      "question_id": "LEGAL-EVAL-004",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "02b4b6a9c95023b06a99d166b11f33dd7d2ca51d08b0efca558242890ecc6816",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 118,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b612f7d0d42caf2cf5ab0cdb3c67690b8ff01565c3a4a1adc7386f89927ac059",
+          "corpus_content_hash": "64f41e9e48e30012101d2e8696454b690ef22f83a7f65baada2ace529c6f4c71",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[2].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-004:required_evidence:1",
+      "question_id": "LEGAL-EVAL-004",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "803f622c900a976ffba6c4ae4a67b71a291543810121b28cd5abd2f52481e17b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 248,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "7a9f7491bf75548b0b239daf55e40d82d10a3e0d3130a8f59f452347f028f607",
+          "corpus_content_hash": "9a4bb4b809d9e3de8491643e1eb8e6b6a70753efc11bfbe9db582b0685970eaa",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[3].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-006:required_evidence:0",
+      "question_id": "LEGAL-EVAL-006",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "54290033fae673873e562d860e51a645cea8c7a3302dc043906427123bdd1bf9",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 218,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "502985f0fe636d3c16d9b730a4d0ee126978545f035760c854819255e7483c49",
+          "corpus_content_hash": "9ca2d0611e5350a92d6cd32dd366ec3eca321cf0c33c6ba1a863b56f00c78ebb",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[11].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-006:required_evidence:1",
+      "question_id": "LEGAL-EVAL-006",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "e932ba8c306fa13f1d3af95d9cfda3a4948c950cf19ef78e7662dd87869e0e07",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 43,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f5f70aae6c13818d8e144aee6e95fa01b6f942f52164cfaf60f7407104381a36",
+          "corpus_content_hash": "67e73d76c32de62b2351d0cc54f8fddf0f4d12f33282c4cf9ceec5d82a5669f6",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[11].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-006:required_evidence:2",
+      "question_id": "LEGAL-EVAL-006",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "de4701ca51e223b42f6ff406bac7efedf9bc800874ec9f4b9b5c2b309747f066",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 80,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "00412f873dd3b66cb8217efff6c5f6afe62a694af1bdd6e8df31325f53c91660",
+          "corpus_content_hash": "cf990ab6d8740f1209aa586e6daa124c685f046a9daa803e5cfbce8b0fe7a120",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[11].항[2]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "③"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-007:required_evidence:0",
+      "question_id": "LEGAL-EVAL-007",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "54290033fae673873e562d860e51a645cea8c7a3302dc043906427123bdd1bf9",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 218,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "502985f0fe636d3c16d9b730a4d0ee126978545f035760c854819255e7483c49",
+          "corpus_content_hash": "9ca2d0611e5350a92d6cd32dd366ec3eca321cf0c33c6ba1a863b56f00c78ebb",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[11].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-007:required_evidence:1",
+      "question_id": "LEGAL-EVAL-007",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "016315b72fd5da6ed00e1368b67a7dde359811246b4a73f987afb611b526697b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 90,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "369b3aebd9252a52fa9b07977152bae82f211bca095efc2173435cd14bc7e042",
+          "corpus_content_hash": "a3e7d9d9356367138952f3188a5c8e7b2fd795866e39fd237bf1eb6b06e23a01",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[6]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "7."
+        },
+        {
+          "corpus_record_id": "04039d301aa0a576b2f3be0c931b56c1e9ef5e9f7ccaf9f0e14039cf902ae519",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 77,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "0250a6648ecbcd470aa6435aa783333ef91fc2d3641459dc0be0b3a996368843",
+          "corpus_content_hash": "4738034632464c72113feeaf0008ae82d50b3cf2c7f844789d854a4e3e5e460a",
+          "record_type": "subitem",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[6].목[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "가."
+        },
+        {
+          "corpus_record_id": "0e36fb0406c3dfd44b8aeec8fcfb1920c2b09fdc597413f01a108d52abc17bb7",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 41,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "69c9bb745d4c39fe5dce0eaa52b97d7927f0adc1aa1f06e05090ccb8d24cfeb4",
+          "corpus_content_hash": "f546eade48a1b591f08fa2cd030f31fe42506953e328cd339f04ec414de53d41",
+          "record_type": "subitem",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[6].목[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "나."
+        },
+        {
+          "corpus_record_id": "275be5014db02311906646cc52818e2757a53687caeb0a1ae543ef5f54ad786e",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 45,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "194da001cfc30b21ac46aa840fd91aa20bfe7386fd7357784c48e19ed2997ebb",
+          "corpus_content_hash": "cdd6685cedc5a84ceef54c5d66801b1cf0e88eff82aafcf9bf21cc85365626c0",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[5]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "6."
+        },
+        {
+          "corpus_record_id": "3c2737bbd2d6973ecb8f0e9c9b6e45dc436193953f6ab5dc637450ddd5152895",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 113,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d1a85314b43934e4b9b5dd29ca003be209dc19eea85b437fe930400795d122b2",
+          "corpus_content_hash": "1faed179bbb5d558af92b997c94e9091c932f6d3f0cc8180b531ce4c5867bfad",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        },
+        {
+          "corpus_record_id": "42c583bb41e125e32b9fd4afb856cd26aaf3bcf081c587261dd4a4d926e3e948",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 48,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d7c682ef18252d6d0ea79f78c3e70c23850a29bace8f7ae1d423a3457792b0a0",
+          "corpus_content_hash": "78bbda2cdd74f9f4be7ff426864e279c0b99c8b4ccfdf090214aa3af7b94f59e",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "1."
+        },
+        {
+          "corpus_record_id": "4fef7cf28d2cca89f6b742b02ba3791608fbc49d84d67673571eca425ed3cb80",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 32,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "861a8bbd3bd76a38466f10d3bb9958b389f0c813f4237966558bfd4ca26a7720",
+          "corpus_content_hash": "997fb63dbaf41ea00500071436dc2eee074b3bcf04f57f92fed5cb2209492ab5",
+          "record_type": "subitem",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[6].목[2]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "다."
+        },
+        {
+          "corpus_record_id": "5d10418c03b543a7be554592798b338932301c767b3700a60f70a3bd90e8f043",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 33,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "9ac4d2a2bb4273025ba41d2f70d74b84cc79427069a96c3fe0e01e98a14e15ec",
+          "corpus_content_hash": "23c29a9412846b90b34ad903b40a1b06db427f1794bbe6da92a6b94f76582b8a",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "2."
+        },
+        {
+          "corpus_record_id": "74196c24eee845ffb0f5d9a898075cbdd4d41950deca1312156eb872e0038659",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 44,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "fc47be445430cb8dd89998c44159861b35e8b6fa5230486accbf4313d990ff39",
+          "corpus_content_hash": "0db0b5b61e40802ff501355acbbb71ecd6bff2686f6269dae0d8dcda7a957e95",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[4]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "5."
+        },
+        {
+          "corpus_record_id": "7c13c93e7391238800d423dda01c531c305f1ea0c2e9e9e92e05bb9a00af06dd",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 62,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a7dc2924949703a608fe1f47499444a3a5f2d2841e74d4e8e7ad65785cdef8a4",
+          "corpus_content_hash": "56e120bfbfb0c65ef37f6811e074df7ccbc64c13315357a477e47aa349164f56",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[8]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "9."
+        },
+        {
+          "corpus_record_id": "e6b66d70b6e996c20081d38f8e879006e9479da89a294916635078b58d9566e6",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 46,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "221a19eabb3a2b0aad9a1213399f83c80cf702312c8da2a019d046cab55c0874",
+          "corpus_content_hash": "b65621554eae22a6c4c39621007c3abd8fdfa35628c5f72b324802eb053bd03e",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[3]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "4."
+        },
+        {
+          "corpus_record_id": "e9aa6fd3331dcf7340c66b200775a55f805854368e67328f5c4ff259018bc64f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 36,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a9cbba6f58850393cd75d7c0f9db0e9407b13c48fb7b75090d822505d0f16a4a",
+          "corpus_content_hash": "5f9160fbb8597651d132219ca9204d2aea144b8439f16641c88c2888a9112a71",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[2]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "3."
+        },
+        {
+          "corpus_record_id": "fed5902964613c48047420dacf9af8fcf47117591e7dd5cd2a3cfade561d76a6",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 48,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "3466e0e9959b12e769df2321812dded57b76f4bfe7a3a3b4bad65993a3d0690c",
+          "corpus_content_hash": "648e58a8fc9f46ee3af3ae574b0dd5805cf3cac8c6e33d75e50f5388e0e17bb5",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[7]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "8."
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-007:required_evidence:2",
+      "question_id": "LEGAL-EVAL-007",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "89aa6ee6d018ac47841692267032ed9c55ac6e6811f976f4976841d01561a92d",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 71,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "36cb1b879ce34c6fd0a6a079b3a5d7c672e20d667b1527f928efbe0d123f3073",
+          "corpus_content_hash": "037ba605349dbdce8e6f6ce73cf33e6311e427b96a2d2eea00acda7d239db2db",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-008:required_evidence:0",
+      "question_id": "LEGAL-EVAL-008",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "e096a3eb4b40abc321e153c883d6870b7d91914e8c8f1589eda7dbbcc9a76420",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 181,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "4c1bbd07fbc5c83103e7ba97a205e186f88e81e1394449e980c9360c72c4e32e",
+          "corpus_content_hash": "f4b7269e70ef3488206d0d546ae4c0231695e0aeaa82d879b088a4cc3b9dc68b",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[14].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-008:required_evidence:1",
+      "question_id": "LEGAL-EVAL-008",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "2d8cea0b3879514b0476fc557c80598ece0a8f57ac6d97e2a46fccc860ef4953",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 161,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f710b7aa687ae93eda9135b72fd5c35f635661f11ee54a8872c0d583f28c9dc3",
+          "corpus_content_hash": "639f2a63add7692fae04f2d74f51b7e5aad3bac497bd15f8fe78dfa247f14153",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[14].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-009:required_evidence:0",
+      "question_id": "LEGAL-EVAL-009",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "5d8eb4059cadb1f3474b12de5b2adcb1f9655d538f825f01a7e235f04acfbb00",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 76,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d53633aafa631d5b1fa9cf28e8cac6e9424a7b68120626c5f1654fe5e58979d4",
+          "corpus_content_hash": "b84b8c05470de6b7519076fc50260030699c5a16f6d110b677244638ef518706",
+          "record_type": "article",
+          "source_locator": "$[2].법령.조문.조문단위[701]",
+          "law_mst": "284415",
+          "law_edition_id": "d6bf3fffad27c7f75b28e1bf5d3d480819b68537d1b4f6dd8445fb586b809ab6",
+          "effective_from": "2026-03-17",
+          "effective_to": null,
+          "article_effective_from": "2026-03-17",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=284415",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-009:optional_evidence:0",
+      "question_id": "LEGAL-EVAL-009",
+      "evidence_field": "optional_evidence",
+      "assessment": "VISUAL_REVIEW_REQUIRED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "a7c4b67979a5b90e6400dd6eaebe012ef6363f1a5e6e8840dbbb53c64b598278",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 65,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "7af8decf2441d39ef6ff70086e0705f534b48670b14a2acd3a8396b2ecd3c161",
+          "corpus_content_hash": "e1c0f0bc476dce45d5f090d3980e0e13b3f2cd8eddd49c0e9e3d2c555813c8f8",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:1",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 1,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "84e56ef4eb7f3d408449e29549b2df7f151c111aff5a6c4a47786c6171c07baa",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 99,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b046220b8b27dc1e3bea531bb43c0e448571a406c93ac684670b74307f1003c5",
+          "corpus_content_hash": "d8f7068aa6c16e28fe8b85c61357924a1a3a5f09df73e565a074255e46bdd76d",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:2",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 2,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "772b388a80bff2644256885cc049e83fa68de67de4e896769485fa57fac2d948",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 97,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d4a931e848173a4633702106629357e6bc708ca23fbce93517c785603ea1b0c5",
+          "corpus_content_hash": "3b87358d4c3e7140773ebc967474288bde6a77174fbca3c404533f7828e4dc86",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:3",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 3,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "fd760de3fa1a0c0269b67314efd1d658d1210517b0ae7e6c551731872d9dfbb3",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 48,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "7f992648908fc3fe5b618e960948c79604b0129d57c710741f40f6f7b1ed3b46",
+          "corpus_content_hash": "fb357b880d52131b9f86e850ad46e493ecdbd0ca0d663b9f140aa5512ce80f1b",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:4",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 4,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "902bca31ba8d33ead3efaa416b3f5a90de421d05c123b06d3f9b10af2684bc0f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 77,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f68baa2f8c1e80e586ea40a7bcd64b6e88b397f0c59faea275693150116fb1e7",
+          "corpus_content_hash": "38f5b774722b712fadd8b6f32016cd68f758a9f714c96463999c4b8b88442887",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:41",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 5,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "822af59576c80b27540231909e3661b8ef9dceec56f01e07221feaf373e204ca",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 80,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b04d9d40ea2dbb973dda0120a29b6ab7b59d57218ab0e5a04e959cf38bb45263",
+          "corpus_content_hash": "952fe20ca727faa0f1791a32d61ade5c615665dc3d3bd3ff71c77bf5622ce15a",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:42",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 6,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "cedb55a6ebdf58522063841843e7f10700df1a9589f9f3a15c2892fb2265a087",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 76,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "25c44980a19708a203e10e451b2279228d246292cfa792820e2ac6059e43fde3",
+          "corpus_content_hash": "102156aaaa04feeb07fc059ecde6a7e788c82944da40fd1d06416c72906572b9",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:43",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 7,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "06605b716efcf6d5f4fabe5dcc8e3f96e86e044259e5f9f9611c0a42410e876b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 78,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "c0e22671e5643c59bb0dab7503a0c9d61238ff321df7a2bd2d8305089664064b",
+          "corpus_content_hash": "a21180876de8246ed122eeae1bed8cbed1f13a58a0f30c4f5861399eb20daf46",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:44",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 8,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "037f6fa49ce08f7371149fc5c6cb6c8fb553fcedf7fb664e0e44c85432569f32",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 59,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b9992c43c68597e86344679320642e4051f4fcf3cc40a3659398b2d432b95bba",
+          "corpus_content_hash": "b580adaed4fe1bfa735b38de4486862fc6440dd39b3feba15ffe90cf55587ac5",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:5",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 9,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-011:required_evidence:0",
+      "question_id": "LEGAL-EVAL-011",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "a5ade1619eb0cbac7f57e3070633a1dec7b53781f6ac29c966428e799ec51e4d",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 66,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "ef23358c4e9dbe80678e577c091dc139dd49347487edee443016ae2040ad56ea",
+          "corpus_content_hash": "5c909cec2231100ec798108f0241c7bae5c4bc476507c109a92010c93a3ef4d4",
+          "record_type": "article",
+          "source_locator": "$[0].법령.조문.조문단위[8]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": "2026-01-02",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "c03726d4d3da8c28efe5c4edc173725811128e995f07bfc8855409c4b74a4fe0",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 170,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "07897b20208f867e55e8d9a456d0ae14a45829f471ca63d76c6bf96e894e78c1",
+          "corpus_content_hash": "48bf876dc443ceff366478f6413fafd94d180ce8cbced399ced9890577382a35",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[8].항.호[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "2."
+        },
+        {
+          "corpus_record_id": "dd95a68755f1e462283848b4c4a56f68f9e47c6d9a61e07d02366a03a4e90bb9",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 104,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a824670d37a96bb4842944ff7805fe662f6d91c7a248c9cfb2ec53318b5ef89b",
+          "corpus_content_hash": "e7d0e5bbf3e1a533795f806a0f6170977dcfece617166cf6c1a0d72c7fbc78ef",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[8].항.호[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "1."
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-011:optional_evidence:0",
+      "question_id": "LEGAL-EVAL-011",
+      "evidence_field": "optional_evidence",
+      "assessment": "VISUAL_REVIEW_REQUIRED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "1473f70022c08fd806a8aa82001521b17f1b148f45aa2d8eb4ec220e3081488a",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 198,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "be1273d4679ff7a1d6935f40dddf4355b20e6f7ba2e71eafe0b864a288c5a94f",
+          "corpus_content_hash": "97b0c53300a637ed6ba82a7ba0d67d835fedbd664c7fe0082517863fa87ed010",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:16",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 10,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "30e96f9bac390dd052ce146cd57046e029309064bd56e2c0a618d881639f1a40",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 36,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d4ba927712f2062135dbcbeeba4392854b5e8b83bef4a3c984f65421207cc80d",
+          "corpus_content_hash": "59aac6033741e1ebb5c942da28c57ab71fa798fd00abf03bcf1ee91d796cb3c1",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:20",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 12,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "5eae8b4f468c582d748e06c0e9da0c20a49c9de73a75b7376adc39154e7bd805",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 41,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a4655992889deb264100ba3164bc2a529c1a7170a54c51f7678ab7e31a5cea44",
+          "corpus_content_hash": "f29f56ba5b88fb2e58d445aab2b7bff3479caa93bb1685fe3e93f2b1bef09b3e",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:23",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 13,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "8a07fae138a81795686e1dede75c7b51ded49b2c44d499e06e6b24b452ad82fe",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 31,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "73d2a6533563a2a60fdf70d045dffb1573c96e1b9f1dfed001fd0d30000724f9",
+          "corpus_content_hash": "a94bfce97884b676f79914bf5f5d0261139a5f6b84d0df8fd9f766477b3c8c7b",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:21",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 15,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "d6e7c6c8980ed5eddadd1a8e073633f7adcf35eac545a79b55d36e883d6246e9",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 31,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "71f0843bcdbd2f750bfe2b52adaa27bb7a25f8b112463a37274f42d5f8d3c187",
+          "corpus_content_hash": "516065bbea04df24c29bc7abe708d4e7703285616e9e91d3b4bdeb485276d0f4",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:24",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 16,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "54d0ea3db6d8b15553e62e376936ee2352019104b66ca5c52f449b983f7747b1",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 50,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "325607675ce48340d619788401b36b131b0b746b33e8ebd0a75888fade9f3df4",
+          "corpus_content_hash": "8d53e4f4fa7120c9d02e65b145c5bb57aa8960ec4abc62bd05a51cfa7d4433ca",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:22",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 18,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "8e471308753259b09f65a7782bd6bc93c90aaaa1cdc4c95c0912b95e9f597a44",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 52,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "68208535853cb5cd35fd76d42c221fbbde9f65d68bb13c0b50fefef16249c462",
+          "corpus_content_hash": "0a3c78a2d0f9182723837613a0529056163d5afb02d7e08b96917effb9bf48e6",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:25",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 19,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-014:required_evidence:0",
+      "question_id": "LEGAL-EVAL-014",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "ba3af3b2dd74cedbab8b240e0e8edd0eeac6bec69d808443048ef3d144eac99f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 167,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "4cfd3c236f1911dd22d8f7291c421a1cc7acd6cf10c27aad819fc2fa37f5ad9d",
+          "corpus_content_hash": "1b99c26e7f09a8c7619b019973ad3bcfadce93fd10a83fa548e1da0f29b33cf3",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[7].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-014:optional_evidence:0",
+      "question_id": "LEGAL-EVAL-014",
+      "evidence_field": "optional_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "02b4b6a9c95023b06a99d166b11f33dd7d2ca51d08b0efca558242890ecc6816",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 118,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b612f7d0d42caf2cf5ab0cdb3c67690b8ff01565c3a4a1adc7386f89927ac059",
+          "corpus_content_hash": "64f41e9e48e30012101d2e8696454b690ef22f83a7f65baada2ace529c6f4c71",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[2].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-015:required_evidence:0",
+      "question_id": "LEGAL-EVAL-015",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "a031b1e223475d7f6afae9f373ca87a779e76e12622d6e41411240be629ef41b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 320,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "064e1d7b0a6756370b8050ce4c241ef6cb0ec692e58e98f406f4d6227912a215",
+          "corpus_content_hash": "d315cfc01c7ad05b5791cea20b522456dae7a2a0f5ed1256618cea979fae8a18",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[24].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        },
+        {
+          "corpus_record_id": "bc945742ed89dcc65e3a77133d31ad18bfdafa279b3a21ff0047b363efaec48e",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 29,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "2144c3b34b966606150ec52712cfa6f2c16841f05d01519d1c976f05fe6691ca",
+          "corpus_content_hash": "8e38fd71a35698e3f22c48391b7d15a9e5a3f95b55011620341a79c29a9bbc81",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[24].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        },
+        {
+          "corpus_record_id": "f2dbefb75b5343bc383ae5c652cabbb79a1f7f73c6f7ba12149e5309e7243304",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 25,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "32c6f1ad4ca4996ae6cc15ca57a36563f00865667b297cb5a551921f177bb8b5",
+          "corpus_content_hash": "17a09bb3de601901b815477b487fd7e30574def7f17ad7a6484c56b53f865cba",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[24].항[1].호[2]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "3."
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-015:required_evidence:1",
+      "question_id": "LEGAL-EVAL-015",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "1ad1ba41b6b84bfa171cf47b5140d1ed98d5f79cd173c88d3197cbee5ef78934",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 101,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f4e3a637454d032c846511bba552006393a0df01af928c8ad05e73f6ff0f4202",
+          "corpus_content_hash": "c1ef4bcf6639026ed5c8bf811dee6f7f0b9dc19ab2935b2d2aa458baa5ce476d",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[31].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-015:optional_evidence:0",
+      "question_id": "LEGAL-EVAL-015",
+      "evidence_field": "optional_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "253faae197e0b701614fdcf87712791195bf2502ff32897f61ad8e6c4a005665",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 63,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "3704b28e8bdbb946b243e0d5d303d1c8f683250644166ca5b88b3d622c005211",
+          "corpus_content_hash": "fda8a6e47d507b669fb4354c07d28c0c2251e5c959c7d152cba79ce8042e6b1c",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:23",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 27,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "e2187db89433bd1a06ea79f578d8330e9fe042a1c41433a2309081d39146c8cd",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 42,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "0a6dcd7c4464e76aec19cac69f9e6a6b7d72ce3b24fed218dd15a60f2d3b2151",
+          "corpus_content_hash": "729d031bbbe1f7b97c12fe41eae76dc836a84b328931c581bf0719148eb416ff",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:24",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 28,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-016:required_evidence:0",
+      "question_id": "LEGAL-EVAL-016",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "d407553ba9643d88e5d930bb19112c92c67405e80f87be598f2f119d7405e5ce",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 106,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "e4712fed4d33c42667943f98284b80f15a206ddc4d7b081f85162ea33afc5928",
+          "corpus_content_hash": "ee514be9a36c9e9acef765f3794f75f4e03a8f1b94b09e7395d5b9a0dce06d9d",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[4].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-016:required_evidence:1",
+      "question_id": "LEGAL-EVAL-016",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "e1ec2b5969bb3384a1d6974b193c87fdd37dbc8ac0336cd6894d8a1556663c82",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 244,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "81cdcf6d42dc24b675cf619064205ec258a9351bcbbbf8d15026917761bf9545",
+          "corpus_content_hash": "4b617245876a9d1eff0e692fb6c5862e8ba2fb94cdce8a4e397e9e08d316e815",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[4].항[4]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "⑤"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-016:required_evidence:2",
+      "question_id": "LEGAL-EVAL-016",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "02b4b6a9c95023b06a99d166b11f33dd7d2ca51d08b0efca558242890ecc6816",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 118,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b612f7d0d42caf2cf5ab0cdb3c67690b8ff01565c3a4a1adc7386f89927ac059",
+          "corpus_content_hash": "64f41e9e48e30012101d2e8696454b690ef22f83a7f65baada2ace529c6f4c71",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[2].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-016:required_evidence:3",
+      "question_id": "LEGAL-EVAL-016",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "803f622c900a976ffba6c4ae4a67b71a291543810121b28cd5abd2f52481e17b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 248,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "7a9f7491bf75548b0b239daf55e40d82d10a3e0d3130a8f59f452347f028f607",
+          "corpus_content_hash": "9a4bb4b809d9e3de8491643e1eb8e6b6a70753efc11bfbe9db582b0685970eaa",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[3].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-018:required_evidence:0",
+      "question_id": "LEGAL-EVAL-018",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "54290033fae673873e562d860e51a645cea8c7a3302dc043906427123bdd1bf9",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 218,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "502985f0fe636d3c16d9b730a4d0ee126978545f035760c854819255e7483c49",
+          "corpus_content_hash": "9ca2d0611e5350a92d6cd32dd366ec3eca321cf0c33c6ba1a863b56f00c78ebb",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[11].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        },
+        {
+          "corpus_record_id": "a70dc2fd4bea5425982b26144d09e289221d261a0c1efd5c156e62ccd3279ca5",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 11,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "26abb132827c0f4436b7328432eac0827a28e28a914628cf733c667212b3568e",
+          "corpus_content_hash": "03ef4569ca99f604f4bc081b79e0e253b44a24bc63d5628672c0de7d6119c537",
+          "record_type": "article",
+          "source_locator": "$[0].법령.조문.조문단위[11]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": "2026-01-02",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "de4701ca51e223b42f6ff406bac7efedf9bc800874ec9f4b9b5c2b309747f066",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 80,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "00412f873dd3b66cb8217efff6c5f6afe62a694af1bdd6e8df31325f53c91660",
+          "corpus_content_hash": "cf990ab6d8740f1209aa586e6daa124c685f046a9daa803e5cfbce8b0fe7a120",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[11].항[2]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "③"
+        },
+        {
+          "corpus_record_id": "e932ba8c306fa13f1d3af95d9cfda3a4948c950cf19ef78e7662dd87869e0e07",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 43,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f5f70aae6c13818d8e144aee6e95fa01b6f942f52164cfaf60f7407104381a36",
+          "corpus_content_hash": "67e73d76c32de62b2351d0cc54f8fddf0f4d12f33282c4cf9ceec5d82a5669f6",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[11].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-018:required_evidence:1",
+      "question_id": "LEGAL-EVAL-018",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "4cbedbed4efcb5ac8e0ea4004a4ec5913de06daf245c49b9970287cae668faad",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 91,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b6205a15b000d7a4ed0524e448c48a4e4e0a26b6dbe69b9de817330488cc7c79",
+          "corpus_content_hash": "6ae5ffc92595b97156505c277460754fa7978fb9f48bb9432bb2cdfe503d5b06",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[12].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        },
+        {
+          "corpus_record_id": "7f7abcdaba20b1155de37ddae1f179e866603cae264d389636b7c6afc92fe81c",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 52,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "e91c1f9104fa95e7936ab842ae8ecdf846428b7955c423e567c7e1dbc4fe1824",
+          "corpus_content_hash": "481fe6de60d372d7713e9136a59f56d849c4eaa0a6633f143f546596b5154cf4",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[12].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-019:required_evidence:0",
+      "question_id": "LEGAL-EVAL-019",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "fed5902964613c48047420dacf9af8fcf47117591e7dd5cd2a3cfade561d76a6",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 48,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "3466e0e9959b12e769df2321812dded57b76f4bfe7a3a3b4bad65993a3d0690c",
+          "corpus_content_hash": "648e58a8fc9f46ee3af3ae574b0dd5805cf3cac8c6e33d75e50f5388e0e17bb5",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[7]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "8."
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-019:required_evidence:1",
+      "question_id": "LEGAL-EVAL-019",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "c22947270b9bfd4603e76b2b2f8e2132e4bb354f7a29fdd6d8bca400e785564d",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 139,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "13a5a88040510e504f502d7017a836466f9bffe0c01f4c2a99f6d39b761cb5d0",
+          "corpus_content_hash": "d005188425475529546ec0b4f164acb1f3c832b8c84b909e2f0b93581c1821f1",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[4]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "⑤"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-019:required_evidence:2",
+      "question_id": "LEGAL-EVAL-019",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "2ab9b6e7ec57d8c84924f6da01b05199f0f5d680abeb3f684792822cd783bfc8",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 39,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a630517f847a0943c68a8435d191f8486fae731889d2a312d179954db7feeb6c",
+          "corpus_content_hash": "a5c1906a37af739feb3293d98583541096870a3e741d698c9c268d2792ec4951",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[5].호[2]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "3."
+        },
+        {
+          "corpus_record_id": "791d5eb9a69e9020a8fe616c5ae0c8f38cb8d122403fe638b02445e867e40d4f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 82,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "60f077d64ffcaa2ffa49cd77a57d3e054252da20a373145f2837d56cf455ac0a",
+          "corpus_content_hash": "b2a25d06aedde9243d848e323c0ce9adf08c827b4c2e2d7e3001b54f98125309",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[5]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "⑥"
+        },
+        {
+          "corpus_record_id": "b8a07f78974c782e8678dfcffabf7901654a327a17f7d84111b3db1df796a929",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 61,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "1b347ca223e15e52705b2bffc1b7b202776f89b4e24501bade7ff4bf61a0922f",
+          "corpus_content_hash": "a5447b17cfb77bbc4f8b1a669d86873226a44b2f230e7aa4b1741dc4e9b2e69c",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[5].호[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "2."
+        },
+        {
+          "corpus_record_id": "c8620cf60052beb14d2a3bc44761d45c4997729f2c7e30b2391b14f49ec790ac",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 119,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "6c6b635996159bdadd94dcd9872af9b0172a4f5833ed7d41723a3f28b65ef14c",
+          "corpus_content_hash": "0889c55edd6fd89815ed669904f7eb2edb838e77d59a4921fd6f5987265f26ef",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[5].호[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "1."
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-020:required_evidence:0",
+      "question_id": "LEGAL-EVAL-020",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "e096a3eb4b40abc321e153c883d6870b7d91914e8c8f1589eda7dbbcc9a76420",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 181,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "4c1bbd07fbc5c83103e7ba97a205e186f88e81e1394449e980c9360c72c4e32e",
+          "corpus_content_hash": "f4b7269e70ef3488206d0d546ae4c0231695e0aeaa82d879b088a4cc3b9dc68b",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[14].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-020:required_evidence:1",
+      "question_id": "LEGAL-EVAL-020",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "2d8cea0b3879514b0476fc557c80598ece0a8f57ac6d97e2a46fccc860ef4953",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 161,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f710b7aa687ae93eda9135b72fd5c35f635661f11ee54a8872c0d583f28c9dc3",
+          "corpus_content_hash": "639f2a63add7692fae04f2d74f51b7e5aad3bac497bd15f8fe78dfa247f14153",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[14].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-022:required_evidence:0",
+      "question_id": "LEGAL-EVAL-022",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "5d8eb4059cadb1f3474b12de5b2adcb1f9655d538f825f01a7e235f04acfbb00",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 76,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d53633aafa631d5b1fa9cf28e8cac6e9424a7b68120626c5f1654fe5e58979d4",
+          "corpus_content_hash": "b84b8c05470de6b7519076fc50260030699c5a16f6d110b677244638ef518706",
+          "record_type": "article",
+          "source_locator": "$[2].법령.조문.조문단위[701]",
+          "law_mst": "284415",
+          "law_edition_id": "d6bf3fffad27c7f75b28e1bf5d3d480819b68537d1b4f6dd8445fb586b809ab6",
+          "effective_from": "2026-03-17",
+          "effective_to": null,
+          "article_effective_from": "2026-03-17",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=284415",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-022:required_evidence:1",
+      "question_id": "LEGAL-EVAL-022",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "998210dc07d35f13f0f35634984d3df75ca932f157db34410d13dacfb03c2bf7",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 55,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "8e93d9fde597c60d0cd13d577476275e0252fa5a000bb4e45fde32439a0aa7e1",
+          "corpus_content_hash": "f04987c37a384179d64501dcc67c09022146ccb108c5d738fd900e5bb903c330",
+          "record_type": "paragraph",
+          "source_locator": "$[2].법령.조문.조문단위[704].항[0]",
+          "law_mst": "284415",
+          "law_edition_id": "d6bf3fffad27c7f75b28e1bf5d3d480819b68537d1b4f6dd8445fb586b809ab6",
+          "effective_from": "2026-03-17",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=284415",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-022:optional_evidence:0",
+      "question_id": "LEGAL-EVAL-022",
+      "evidence_field": "optional_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "2f75358cb17581c05f3010dc3886d4aa64ca0a3a4024684d3cae8a5944447b47",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 119,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "4a564c0b1d34fa87349f3197d8aad11dff4cef43917be7c72137d9aba894f7d3",
+          "corpus_content_hash": "4e7a2db896dfba25034e929711be04dda38f7475b8411d703d97aecaa36d2f09",
+          "record_type": "article",
+          "source_locator": "$[2].법령.조문.조문단위[712]",
+          "law_mst": "284415",
+          "law_edition_id": "d6bf3fffad27c7f75b28e1bf5d3d480819b68537d1b4f6dd8445fb586b809ab6",
+          "effective_from": "2026-03-17",
+          "effective_to": null,
+          "article_effective_from": "2026-03-17",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=284415",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-022:optional_evidence:1",
+      "question_id": "LEGAL-EVAL-022",
+      "evidence_field": "optional_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "037f6fa49ce08f7371149fc5c6cb6c8fb553fcedf7fb664e0e44c85432569f32",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 59,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b9992c43c68597e86344679320642e4051f4fcf3cc40a3659398b2d432b95bba",
+          "corpus_content_hash": "b580adaed4fe1bfa735b38de4486862fc6440dd39b3feba15ffe90cf55587ac5",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:5",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 9,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-024:required_evidence:0",
+      "question_id": "LEGAL-EVAL-024",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "a5ade1619eb0cbac7f57e3070633a1dec7b53781f6ac29c966428e799ec51e4d",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 66,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "ef23358c4e9dbe80678e577c091dc139dd49347487edee443016ae2040ad56ea",
+          "corpus_content_hash": "5c909cec2231100ec798108f0241c7bae5c4bc476507c109a92010c93a3ef4d4",
+          "record_type": "article",
+          "source_locator": "$[0].법령.조문.조문단위[8]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": "2026-01-02",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "c03726d4d3da8c28efe5c4edc173725811128e995f07bfc8855409c4b74a4fe0",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 170,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "07897b20208f867e55e8d9a456d0ae14a45829f471ca63d76c6bf96e894e78c1",
+          "corpus_content_hash": "48bf876dc443ceff366478f6413fafd94d180ce8cbced399ced9890577382a35",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[8].항.호[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "2."
+        },
+        {
+          "corpus_record_id": "dd95a68755f1e462283848b4c4a56f68f9e47c6d9a61e07d02366a03a4e90bb9",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 104,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a824670d37a96bb4842944ff7805fe662f6d91c7a248c9cfb2ec53318b5ef89b",
+          "corpus_content_hash": "e7d0e5bbf3e1a533795f806a0f6170977dcfece617166cf6c1a0d72c7fbc78ef",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[8].항.호[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "1."
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-024:required_evidence:1",
+      "question_id": "LEGAL-EVAL-024",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "bbb50118fc861729f8b2bda2c519cd2dfe4b3b7494558ea6b9a5956c057b6a70",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 63,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "dad1177f62820f5bc2d7b6668ca4cdfc7657a45b9129762679fb67a04d66e57b",
+          "corpus_content_hash": "e5e22bbc4a73b8f3ea1bd18901a781e51562ecdb1e7a80cfeb8122e668c99a12",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[7].항[3]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "④"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-025:required_evidence:0",
+      "question_id": "LEGAL-EVAL-025",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "02b4b6a9c95023b06a99d166b11f33dd7d2ca51d08b0efca558242890ecc6816",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 118,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b612f7d0d42caf2cf5ab0cdb3c67690b8ff01565c3a4a1adc7386f89927ac059",
+          "corpus_content_hash": "64f41e9e48e30012101d2e8696454b690ef22f83a7f65baada2ace529c6f4c71",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[2].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-025:required_evidence:1",
+      "question_id": "LEGAL-EVAL-025",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "803f622c900a976ffba6c4ae4a67b71a291543810121b28cd5abd2f52481e17b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 248,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "7a9f7491bf75548b0b239daf55e40d82d10a3e0d3130a8f59f452347f028f607",
+          "corpus_content_hash": "9a4bb4b809d9e3de8491643e1eb8e6b6a70753efc11bfbe9db582b0685970eaa",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[3].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-027:required_evidence:0",
+      "question_id": "LEGAL-EVAL-027",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "4c631f598f73ec97eacc491c1c3784a5256dbdfa702e3f96a49ebc50d4605f1d",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 75,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "3efb0d92a2996bddeceed574287de981f0fe434688569ecd25e2eb8319e104ab",
+          "corpus_content_hash": "73bd474aaf11f5a0d66d620bb2b8fdebed86bb9361a6cd1db781ba7f40f0780b",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:2",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 40,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "b6b7ba999b181c33b45b51b323d24a766701e91f94d8b583a9f158fa9846afab",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 68,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "32b6913c1be31efc4a148328b7010a3029f451912ab3567b5e6eedcf1d8fd87a",
+          "corpus_content_hash": "f7653f91346e62907a091974e566e6f16c4e33fb5d63aae171c18db590500552",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:3",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 41,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-028:required_evidence:0",
+      "question_id": "LEGAL-EVAL-028",
+      "evidence_field": "required_evidence",
+      "assessment": "VISUAL_REVIEW_REQUIRED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "47d090ab6ce97b6e88c68ce452c2e0fff3c3bcfbbc9a3639ad76273aa79885bb",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 62,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "bf72de026a6541837ea938f528db92a893e62107dd2d27c1a5b825d46e22a2d2",
+          "corpus_content_hash": "055d896d8708e501ae2f0e7b48b51e7c5a34b73bf2a6eacbaa9244b1a126ba49",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:4",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 42,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "5ecadc23e6f02a4e1591b54b276d517f50a8bad24ed816a72da1f323710e2316",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 6,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "25251eee21009358cb5b512bf1c4d1e13bda575fd127cb80731348fd7b516120",
+          "corpus_content_hash": "34d7ee07146d60525b366cf25a601753899634864eb073602b6c35c723807ba2",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:5",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 43,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "a0be2dae2ca73e710eda0cf72bf131bf0c2f6a23dd5701df6cfe55c8b0b1904a",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 75,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "19a70e5f391eeb9da0d633e15095c870069b73c1bd2e80e5cd625fc368ed0efe",
+          "corpus_content_hash": "4933db4c08eac545925b7dcf26a687f4a69aa32152a45fda1a7a69ee16bee728",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:6",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 44,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "5f6fa132ea115daff4d904b71ef55a577a2e66ba380efddf4c02d50765dc0a13",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 72,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "8dc094a29ca9c90b354057445f49b822544608ad74a2805631083094f96f261f",
+          "corpus_content_hash": "8c89774161e80b379cf876c0612ab86d973384bf795f3844b0fe2af553880feb",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:7",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 45,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "31c74f9e332491a847096d13dd64c891ae30ad0d8da385a6469c902adddfc21b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 115,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "bc790024e06b4ce304995b91dea443b3f955ac93a9b692d8bc055a17c1b313ad",
+          "corpus_content_hash": "12ea2b83448b08ca6f63e2a5f90d6b8dedf161d0d6ceb2160ecd2b90f84d89aa",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:9",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 46,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "0bd3b8351012f9a249baf80fdfa0d6409f4a2e4dab52432758aa407844399d74",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 25,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "767b7c09132734c5cb398821fe2c7fa7f181813bb338f7b7d6feb9d0cb57d472",
+          "corpus_content_hash": "10aa3cae7a143cc888dbd5d242f8766cb88000feaff5bd544f7288f199bef3a0",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:8",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 47,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-029:required_evidence:0",
+      "question_id": "LEGAL-EVAL-029",
+      "evidence_field": "required_evidence",
+      "assessment": "VISUAL_REVIEW_REQUIRED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "a7c4b67979a5b90e6400dd6eaebe012ef6363f1a5e6e8840dbbb53c64b598278",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 65,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "7af8decf2441d39ef6ff70086e0705f534b48670b14a2acd3a8396b2ecd3c161",
+          "corpus_content_hash": "e1c0f0bc476dce45d5f090d3980e0e13b3f2cd8eddd49c0e9e3d2c555813c8f8",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:1",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 1,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "84e56ef4eb7f3d408449e29549b2df7f151c111aff5a6c4a47786c6171c07baa",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 99,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b046220b8b27dc1e3bea531bb43c0e448571a406c93ac684670b74307f1003c5",
+          "corpus_content_hash": "d8f7068aa6c16e28fe8b85c61357924a1a3a5f09df73e565a074255e46bdd76d",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:2",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 2,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "772b388a80bff2644256885cc049e83fa68de67de4e896769485fa57fac2d948",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 97,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d4a931e848173a4633702106629357e6bc708ca23fbce93517c785603ea1b0c5",
+          "corpus_content_hash": "3b87358d4c3e7140773ebc967474288bde6a77174fbca3c404533f7828e4dc86",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:3",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 3,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "fd760de3fa1a0c0269b67314efd1d658d1210517b0ae7e6c551731872d9dfbb3",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 48,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "7f992648908fc3fe5b618e960948c79604b0129d57c710741f40f6f7b1ed3b46",
+          "corpus_content_hash": "fb357b880d52131b9f86e850ad46e493ecdbd0ca0d663b9f140aa5512ce80f1b",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:4",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 4,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "902bca31ba8d33ead3efaa416b3f5a90de421d05c123b06d3f9b10af2684bc0f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 77,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f68baa2f8c1e80e586ea40a7bcd64b6e88b397f0c59faea275693150116fb1e7",
+          "corpus_content_hash": "38f5b774722b712fadd8b6f32016cd68f758a9f714c96463999c4b8b88442887",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:41",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 5,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "822af59576c80b27540231909e3661b8ef9dceec56f01e07221feaf373e204ca",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 80,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b04d9d40ea2dbb973dda0120a29b6ab7b59d57218ab0e5a04e959cf38bb45263",
+          "corpus_content_hash": "952fe20ca727faa0f1791a32d61ade5c615665dc3d3bd3ff71c77bf5622ce15a",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:42",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 6,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "cedb55a6ebdf58522063841843e7f10700df1a9589f9f3a15c2892fb2265a087",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 76,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "25c44980a19708a203e10e451b2279228d246292cfa792820e2ac6059e43fde3",
+          "corpus_content_hash": "102156aaaa04feeb07fc059ecde6a7e788c82944da40fd1d06416c72906572b9",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:43",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 7,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "06605b716efcf6d5f4fabe5dcc8e3f96e86e044259e5f9f9611c0a42410e876b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 78,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "c0e22671e5643c59bb0dab7503a0c9d61238ff321df7a2bd2d8305089664064b",
+          "corpus_content_hash": "a21180876de8246ed122eeae1bed8cbed1f13a58a0f30c4f5861399eb20daf46",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:44",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 8,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "037f6fa49ce08f7371149fc5c6cb6c8fb553fcedf7fb664e0e44c85432569f32",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 59,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b9992c43c68597e86344679320642e4051f4fcf3cc40a3659398b2d432b95bba",
+          "corpus_content_hash": "b580adaed4fe1bfa735b38de4486862fc6440dd39b3feba15ffe90cf55587ac5",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:5",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 9,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-029:required_evidence:1",
+      "question_id": "LEGAL-EVAL-029",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "5d8eb4059cadb1f3474b12de5b2adcb1f9655d538f825f01a7e235f04acfbb00",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 76,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d53633aafa631d5b1fa9cf28e8cac6e9424a7b68120626c5f1654fe5e58979d4",
+          "corpus_content_hash": "b84b8c05470de6b7519076fc50260030699c5a16f6d110b677244638ef518706",
+          "record_type": "article",
+          "source_locator": "$[2].법령.조문.조문단위[701]",
+          "law_mst": "284415",
+          "law_edition_id": "d6bf3fffad27c7f75b28e1bf5d3d480819b68537d1b4f6dd8445fb586b809ab6",
+          "effective_from": "2026-03-17",
+          "effective_to": null,
+          "article_effective_from": "2026-03-17",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=284415",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-030:required_evidence:0",
+      "question_id": "LEGAL-EVAL-030",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "2da493a2ec18950ca46c6253da655706006eae6cf1247b4bc8cb48c8a5a95e7f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 64,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d1b8862ea3b00e73e99fd669c17f4206ee4a89b7d3707e7538aa0618de4f27b7",
+          "corpus_content_hash": "32523e0bca3d193748a9f4056d222a81f4ecbef1732cc067e45f57e3fb329604",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:6",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 10,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "a5341d5c4e975e21dd393414e5117e6e7f572830d78607083a9519b0c0a364a1",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 41,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "dd489ca375fdd0b7e7f14792a7edbed662abf0984a89707416ab165e6e477a04",
+          "corpus_content_hash": "42b8e3d25a30d4fe00af668c681d8e272bfa62204c8bcb4f92385e57608bb17e",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:7",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 11,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-033:required_evidence:0",
+      "question_id": "LEGAL-EVAL-033",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "35891f09ffdca3d995da66b46632095c4495d6f427713b18a991cf3538df256d",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 48,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "bf29a56d918d4b8ca096343f0279a6b2a31ae4316e42417381af1dc3ad3cbb7d",
+          "corpus_content_hash": "bc35d471373591b197cc099ed67855c525782474e7dcfdc432c495866627a674",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:20",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 24,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-034:required_evidence:0",
+      "question_id": "LEGAL-EVAL-034",
+      "evidence_field": "required_evidence",
+      "assessment": "VISUAL_REVIEW_REQUIRED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "1473f70022c08fd806a8aa82001521b17f1b148f45aa2d8eb4ec220e3081488a",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 198,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "be1273d4679ff7a1d6935f40dddf4355b20e6f7ba2e71eafe0b864a288c5a94f",
+          "corpus_content_hash": "97b0c53300a637ed6ba82a7ba0d67d835fedbd664c7fe0082517863fa87ed010",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:16",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 10,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "30e96f9bac390dd052ce146cd57046e029309064bd56e2c0a618d881639f1a40",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 36,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d4ba927712f2062135dbcbeeba4392854b5e8b83bef4a3c984f65421207cc80d",
+          "corpus_content_hash": "59aac6033741e1ebb5c942da28c57ab71fa798fd00abf03bcf1ee91d796cb3c1",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:20",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 12,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "5eae8b4f468c582d748e06c0e9da0c20a49c9de73a75b7376adc39154e7bd805",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 41,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a4655992889deb264100ba3164bc2a529c1a7170a54c51f7678ab7e31a5cea44",
+          "corpus_content_hash": "f29f56ba5b88fb2e58d445aab2b7bff3479caa93bb1685fe3e93f2b1bef09b3e",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:23",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 13,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "8a07fae138a81795686e1dede75c7b51ded49b2c44d499e06e6b24b452ad82fe",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 31,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "73d2a6533563a2a60fdf70d045dffb1573c96e1b9f1dfed001fd0d30000724f9",
+          "corpus_content_hash": "a94bfce97884b676f79914bf5f5d0261139a5f6b84d0df8fd9f766477b3c8c7b",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:21",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 15,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "d6e7c6c8980ed5eddadd1a8e073633f7adcf35eac545a79b55d36e883d6246e9",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 31,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "71f0843bcdbd2f750bfe2b52adaa27bb7a25f8b112463a37274f42d5f8d3c187",
+          "corpus_content_hash": "516065bbea04df24c29bc7abe708d4e7703285616e9e91d3b4bdeb485276d0f4",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:24",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 16,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "54d0ea3db6d8b15553e62e376936ee2352019104b66ca5c52f449b983f7747b1",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 50,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "325607675ce48340d619788401b36b131b0b746b33e8ebd0a75888fade9f3df4",
+          "corpus_content_hash": "8d53e4f4fa7120c9d02e65b145c5bb57aa8960ec4abc62bd05a51cfa7d4433ca",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:22",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 18,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "8e471308753259b09f65a7782bd6bc93c90aaaa1cdc4c95c0912b95e9f597a44",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 52,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "68208535853cb5cd35fd76d42c221fbbde9f65d68bb13c0b50fefef16249c462",
+          "corpus_content_hash": "0a3c78a2d0f9182723837613a0529056163d5afb02d7e08b96917effb9bf48e6",
+          "record_type": "blocks",
+          "source_locator": "page:1/block:25",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 1,
+          "block_order": 19,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-034:required_evidence:1",
+      "question_id": "LEGAL-EVAL-034",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "a5ade1619eb0cbac7f57e3070633a1dec7b53781f6ac29c966428e799ec51e4d",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 66,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "ef23358c4e9dbe80678e577c091dc139dd49347487edee443016ae2040ad56ea",
+          "corpus_content_hash": "5c909cec2231100ec798108f0241c7bae5c4bc476507c109a92010c93a3ef4d4",
+          "record_type": "article",
+          "source_locator": "$[0].법령.조문.조문단위[8]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": "2026-01-02",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "c03726d4d3da8c28efe5c4edc173725811128e995f07bfc8855409c4b74a4fe0",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 170,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "07897b20208f867e55e8d9a456d0ae14a45829f471ca63d76c6bf96e894e78c1",
+          "corpus_content_hash": "48bf876dc443ceff366478f6413fafd94d180ce8cbced399ced9890577382a35",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[8].항.호[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "2."
+        },
+        {
+          "corpus_record_id": "dd95a68755f1e462283848b4c4a56f68f9e47c6d9a61e07d02366a03a4e90bb9",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 104,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a824670d37a96bb4842944ff7805fe662f6d91c7a248c9cfb2ec53318b5ef89b",
+          "corpus_content_hash": "e7d0e5bbf3e1a533795f806a0f6170977dcfece617166cf6c1a0d72c7fbc78ef",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[8].항.호[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "1."
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-035:required_evidence:0",
+      "question_id": "LEGAL-EVAL-035",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "a113ec527796c5d6a36f454ab7d5a3e31b61a8a68c4d3cdbc58c8b538d856e77",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 64,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f66cc9c29298b33697d629de259edfb8c1c199f36c26bfca403034d138c28ebf",
+          "corpus_content_hash": "06a401e0862c5b06983739fd186248be44afbef22184f3a233c5157f5be98ef4",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:13",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 17,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "5e775a4a3dab9752329ae7963b5d33a0723cacf13a930d7387f513c8399f4eb1",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 138,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "2d46eb071dce4c684eb8f03d62fa0af2c520ba2250f33c940a1b5f6be32c80ec",
+          "corpus_content_hash": "5ed87b2752604a4e1236389bd04ff62585efe78ea684db934a6b0f6580dfd3d8",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:14",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 18,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-035:required_evidence:1",
+      "question_id": "LEGAL-EVAL-035",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "016315b72fd5da6ed00e1368b67a7dde359811246b4a73f987afb611b526697b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 90,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "369b3aebd9252a52fa9b07977152bae82f211bca095efc2173435cd14bc7e042",
+          "corpus_content_hash": "a3e7d9d9356367138952f3188a5c8e7b2fd795866e39fd237bf1eb6b06e23a01",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[6]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "7."
+        },
+        {
+          "corpus_record_id": "04039d301aa0a576b2f3be0c931b56c1e9ef5e9f7ccaf9f0e14039cf902ae519",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 77,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "0250a6648ecbcd470aa6435aa783333ef91fc2d3641459dc0be0b3a996368843",
+          "corpus_content_hash": "4738034632464c72113feeaf0008ae82d50b3cf2c7f844789d854a4e3e5e460a",
+          "record_type": "subitem",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[6].목[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "가."
+        },
+        {
+          "corpus_record_id": "0e36fb0406c3dfd44b8aeec8fcfb1920c2b09fdc597413f01a108d52abc17bb7",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 41,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "69c9bb745d4c39fe5dce0eaa52b97d7927f0adc1aa1f06e05090ccb8d24cfeb4",
+          "corpus_content_hash": "f546eade48a1b591f08fa2cd030f31fe42506953e328cd339f04ec414de53d41",
+          "record_type": "subitem",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[6].목[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "나."
+        },
+        {
+          "corpus_record_id": "275be5014db02311906646cc52818e2757a53687caeb0a1ae543ef5f54ad786e",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 45,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "194da001cfc30b21ac46aa840fd91aa20bfe7386fd7357784c48e19ed2997ebb",
+          "corpus_content_hash": "cdd6685cedc5a84ceef54c5d66801b1cf0e88eff82aafcf9bf21cc85365626c0",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[5]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "6."
+        },
+        {
+          "corpus_record_id": "3c2737bbd2d6973ecb8f0e9c9b6e45dc436193953f6ab5dc637450ddd5152895",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 113,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d1a85314b43934e4b9b5dd29ca003be209dc19eea85b437fe930400795d122b2",
+          "corpus_content_hash": "1faed179bbb5d558af92b997c94e9091c932f6d3f0cc8180b531ce4c5867bfad",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        },
+        {
+          "corpus_record_id": "42c583bb41e125e32b9fd4afb856cd26aaf3bcf081c587261dd4a4d926e3e948",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 48,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d7c682ef18252d6d0ea79f78c3e70c23850a29bace8f7ae1d423a3457792b0a0",
+          "corpus_content_hash": "78bbda2cdd74f9f4be7ff426864e279c0b99c8b4ccfdf090214aa3af7b94f59e",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "1."
+        },
+        {
+          "corpus_record_id": "4fef7cf28d2cca89f6b742b02ba3791608fbc49d84d67673571eca425ed3cb80",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 32,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "861a8bbd3bd76a38466f10d3bb9958b389f0c813f4237966558bfd4ca26a7720",
+          "corpus_content_hash": "997fb63dbaf41ea00500071436dc2eee074b3bcf04f57f92fed5cb2209492ab5",
+          "record_type": "subitem",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[6].목[2]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "다."
+        },
+        {
+          "corpus_record_id": "5d10418c03b543a7be554592798b338932301c767b3700a60f70a3bd90e8f043",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 33,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "9ac4d2a2bb4273025ba41d2f70d74b84cc79427069a96c3fe0e01e98a14e15ec",
+          "corpus_content_hash": "23c29a9412846b90b34ad903b40a1b06db427f1794bbe6da92a6b94f76582b8a",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "2."
+        },
+        {
+          "corpus_record_id": "74196c24eee845ffb0f5d9a898075cbdd4d41950deca1312156eb872e0038659",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 44,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "fc47be445430cb8dd89998c44159861b35e8b6fa5230486accbf4313d990ff39",
+          "corpus_content_hash": "0db0b5b61e40802ff501355acbbb71ecd6bff2686f6269dae0d8dcda7a957e95",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[4]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "5."
+        },
+        {
+          "corpus_record_id": "7c13c93e7391238800d423dda01c531c305f1ea0c2e9e9e92e05bb9a00af06dd",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 62,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a7dc2924949703a608fe1f47499444a3a5f2d2841e74d4e8e7ad65785cdef8a4",
+          "corpus_content_hash": "56e120bfbfb0c65ef37f6811e074df7ccbc64c13315357a477e47aa349164f56",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[8]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "9."
+        },
+        {
+          "corpus_record_id": "e6b66d70b6e996c20081d38f8e879006e9479da89a294916635078b58d9566e6",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 46,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "221a19eabb3a2b0aad9a1213399f83c80cf702312c8da2a019d046cab55c0874",
+          "corpus_content_hash": "b65621554eae22a6c4c39621007c3abd8fdfa35628c5f72b324802eb053bd03e",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[3]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "4."
+        },
+        {
+          "corpus_record_id": "e9aa6fd3331dcf7340c66b200775a55f805854368e67328f5c4ff259018bc64f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 36,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "a9cbba6f58850393cd75d7c0f9db0e9407b13c48fb7b75090d822505d0f16a4a",
+          "corpus_content_hash": "5f9160fbb8597651d132219ca9204d2aea144b8439f16641c88c2888a9112a71",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[2]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "3."
+        },
+        {
+          "corpus_record_id": "fed5902964613c48047420dacf9af8fcf47117591e7dd5cd2a3cfade561d76a6",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 48,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "3466e0e9959b12e769df2321812dded57b76f4bfe7a3a3b4bad65993a3d0690c",
+          "corpus_content_hash": "648e58a8fc9f46ee3af3ae574b0dd5805cf3cac8c6e33d75e50f5388e0e17bb5",
+          "record_type": "item",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[0].호[7]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "8."
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-035:required_evidence:2",
+      "question_id": "LEGAL-EVAL-035",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "de2c68f1931a81610fc1ff18ebde9518dff2d2c57e632de082acaa2982145f70",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 52,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "f776755ec25786a6de2a6b661a57b1fbfde9decfe1d936461129cec52d28771b",
+          "corpus_content_hash": "192d58c3520194803d229f0918948b368c2a17415ffd717b027a20c725de221e",
+          "record_type": "article",
+          "source_locator": "$[0].법령.조문.조문단위[19]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": "2026-01-02",
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-036:required_evidence:0",
+      "question_id": "LEGAL-EVAL-036",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "02b4b6a9c95023b06a99d166b11f33dd7d2ca51d08b0efca558242890ecc6816",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 118,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b612f7d0d42caf2cf5ab0cdb3c67690b8ff01565c3a4a1adc7386f89927ac059",
+          "corpus_content_hash": "64f41e9e48e30012101d2e8696454b690ef22f83a7f65baada2ace529c6f4c71",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[2].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-037:required_evidence:0",
+      "question_id": "LEGAL-EVAL-037",
+      "evidence_field": "required_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "ba3af3b2dd74cedbab8b240e0e8edd0eeac6bec69d808443048ef3d144eac99f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 167,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "4cfd3c236f1911dd22d8f7291c421a1cc7acd6cf10c27aad819fc2fa37f5ad9d",
+          "corpus_content_hash": "1b99c26e7f09a8c7619b019973ad3bcfadce93fd10a83fa548e1da0f29b33cf3",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[7].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-041:diagnostic_evidence:0",
+      "question_id": "LEGAL-EVAL-041",
+      "evidence_field": "diagnostic_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "4cbedbed4efcb5ac8e0ea4004a4ec5913de06daf245c49b9970287cae668faad",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 91,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "b6205a15b000d7a4ed0524e448c48a4e4e0a26b6dbe69b9de817330488cc7c79",
+          "corpus_content_hash": "6ae5ffc92595b97156505c277460754fa7978fb9f48bb9432bb2cdfe503d5b06",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[12].항[0]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "①"
+        },
+        {
+          "corpus_record_id": "7f7abcdaba20b1155de37ddae1f179e866603cae264d389636b7c6afc92fe81c",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 52,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "e91c1f9104fa95e7936ab842ae8ecdf846428b7955c423e567c7e1dbc4fe1824",
+          "corpus_content_hash": "481fe6de60d372d7713e9136a59f56d849c4eaa0a6633f143f546596b5154cf4",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[12].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-041:diagnostic_evidence:1",
+      "question_id": "LEGAL-EVAL-041",
+      "evidence_field": "diagnostic_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "e4890fbb6ce59e0da943a7d2f6ba9595d34f264070a347c92c47d74e1dd7329b",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 41,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "4450ed9c93581c964fa2f865926d45c5f5116979ce899f46cdb83d6327f5c07a",
+          "corpus_content_hash": "289aa281a9ee40103bfe9bf2f4de4ab5af952862171d6564d51c3aff8c5bc405",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[13].항[3]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "④"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-043:diagnostic_evidence:0",
+      "question_id": "LEGAL-EVAL-043",
+      "evidence_field": "diagnostic_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "be3d617ba06c549edf1180e45e85481c46b2ecb56efc9cf9d185e8c3bebe9fb1",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 56,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "6b22313a255d0a3a71337435bda1ed5956ddd467cef2a432202cd09c09a17281",
+          "corpus_content_hash": "7d68d1daf594655046deb1d3a9e4472bc490a66575eae61b9f95470de3285be1",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[9].항[1]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "②"
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-045:diagnostic_evidence:0",
+      "question_id": "LEGAL-EVAL-045",
+      "evidence_field": "diagnostic_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "2da493a2ec18950ca46c6253da655706006eae6cf1247b4bc8cb48c8a5a95e7f",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 64,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "d1b8862ea3b00e73e99fd669c17f4206ee4a89b7d3707e7538aa0618de4f27b7",
+          "corpus_content_hash": "32523e0bca3d193748a9f4056d222a81f4ecbef1732cc067e45f57e3fb329604",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:6",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 10,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "a5341d5c4e975e21dd393414e5117e6e7f572830d78607083a9519b0c0a364a1",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 41,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "dd489ca375fdd0b7e7f14792a7edbed662abf0984a89707416ab165e6e477a04",
+          "corpus_content_hash": "42b8e3d25a30d4fe00af668c681d8e272bfa62204c8bcb4f92385e57608bb17e",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:7",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 11,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-045:diagnostic_evidence:1",
+      "question_id": "LEGAL-EVAL-045",
+      "evidence_field": "diagnostic_evidence",
+      "assessment": "TEXT_CANDIDATE_SUPPORTED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "a58495d4341ef6938c463c28bfd1b1c2056ae57530b3827ecf604f747c7cb445",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 61,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "32c57f318262d5098c8ecd191bfe88c1830dad61e234e91342d4cffc802a9d60",
+          "corpus_content_hash": "af76400e4f8d9b4930dc3aca6856ff00d4ea2eae738b7eb1793461e535df1b72",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:8",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 12,
+          "node_number": null
+        },
+        {
+          "corpus_record_id": "97d07e876a1ca1fdea60779dfdf5defce19ed33a6739156b7de5483295499de1",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 102,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "4cd928bd0bd74816241613dfc8f1504f0c6c89a2eba16002abcfb964b26c0e4a",
+          "corpus_content_hash": "130fec6400cee72224b3bd8d9b568a4969932ea0d6f2f59d6088154411bb690e",
+          "record_type": "blocks",
+          "source_locator": "page:2/block:9",
+          "law_mst": null,
+          "law_edition_id": null,
+          "effective_from": null,
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": "9b514b8497bd2cde78969a1111718b1aea2bd9911c49710d7ac676e0683468d5",
+          "source_url": "https://www.moj.go.kr/bbs/moj/118/459550/download.do",
+          "page_number": 2,
+          "block_order": 13,
+          "node_number": null
+        }
+      ]
+    },
+    {
+      "review_id": "LEGAL-EVAL-050:fixture_excluded_evidence:0",
+      "question_id": "LEGAL-EVAL-050",
+      "evidence_field": "fixture_excluded_evidence",
+      "assessment": "FIXTURE_VALIDATION_REQUIRED",
+      "selected_spans": [
+        {
+          "corpus_record_id": "e1ec2b5969bb3384a1d6974b193c87fdd37dbc8ac0336cd6894d8a1556663c82",
+          "source_span": {
+            "field": "original_text",
+            "start": 0,
+            "end": 244,
+            "unit": "unicode_codepoint"
+          },
+          "original_text_sha256": "81cdcf6d42dc24b675cf619064205ec258a9351bcbbbf8d15026917761bf9545",
+          "corpus_content_hash": "4b617245876a9d1eff0e692fb6c5862e8ba2fb94cdce8a4e397e9e08d316e815",
+          "record_type": "paragraph",
+          "source_locator": "$[0].법령.조문.조문단위[4].항[4]",
+          "law_mst": "276291",
+          "law_edition_id": "0d421e8f367435e52647e0b26c6b7247dc9bdcc2a38112704eea40ccd26c8e34",
+          "effective_from": "2026-01-02",
+          "effective_to": null,
+          "article_effective_from": null,
+          "document_version": null,
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=276291",
+          "page_number": null,
+          "block_order": null,
+          "node_number": "⑤"
+        }
+      ]
+    }
+  ],
+  "split": "DEV",
+  "gold_verified": false,
+  "service_approved": false,
+  "evaluation_mode": "DRAFT_DIAGNOSTIC",
+  "split_audit": {
+    "dev_count": 33,
+    "holdout_count": 17,
+    "id_overlap": 0,
+    "scenario_group_overlap": 0,
+    "normalized_question_overlap": 0
+  },
+  "input_sha256": {
+    "corpus": "daa910b75afd4c8471dd001cf102610b63dc7ee73731275c56b3d8b1cfe1861e",
+    "dev": "a374d74c46a7dd4754af5a98abe6c41913e7acb9b646a5d53d14b88ddd7be733",
+    "holdout": "549c4a9ae6b1853e688b2e1c9ba2c25b0f8dcd34cb1d29fd54657b278837799f",
+    "mapping": "70f162a500e90d7279311fbf3bba280d91ce4dc54183cb6a9631857a86819988",
+    "packet": "c4f3e4540fec784d78236e580bf06e0ca0052635ee45b1852cbcf9322eaa5033",
+    "draft": "9ccd1fc53d75263470bd8a3021c71ec98f56b792e5de738f094b360089ae7016"
+  }
+}
