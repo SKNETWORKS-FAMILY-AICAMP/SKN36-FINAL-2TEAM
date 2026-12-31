@@ -127,8 +127,10 @@ class _Routes {
   }
 
   /// 두 정류장 사이. 첫 점만 좌표이고 나머지는 앞 점에서 움직인 만큼이다.
+  /// 움직임이 없는 구간은 좌표 뒤에 빈칸이 남아 있어 떼고 읽는다.
   Iterable<(double, double)> _stretch(int index) sync* {
     final numbers = ((_data['pairs'] as List)[index] as String)
+        .trim()
         .split(' ')
         .map(int.parse)
         .toList();
