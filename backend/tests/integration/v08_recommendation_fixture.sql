@@ -66,6 +66,7 @@ SELECT reco.publish(:'published_job',:'claim_id',jsonb_build_array(jsonb_build_o
  'dong','1111051500','evaluation_status','RANKED','total_rank',1,'total_score',50,
  'housing_score',50,'commute_score',50,'facility_score',50,'avg_minutes',20,'within_limits',true,
  'details',jsonb_build_object('sample_count',30,'sample_scope','ADMIN_DONG',
+ 'routes_by_point','{"1":[{"route_no":1,"duration_minutes":20,"segments":[{"mode":"WALK","duration_minutes":20,"coordinates":[{"longitude":126.98,"latitude":37.55}]}]}]}'::jsonb,
  'facilities',(SELECT jsonb_object_agg(code,jsonb_build_object('count',1,'score',50,'status','OK'))
   FROM ref.facility_catalog WHERE catalog_version='v08-api-200-mock'),
  'contributions',jsonb_build_object('housing',22.5,'commute',17.5,'facility',10)),

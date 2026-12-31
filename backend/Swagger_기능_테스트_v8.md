@@ -266,3 +266,152 @@ Swagger의 회원 토큰을 지우고, 모의 M-015와 검증용 출처 레지�
 
 **기대 결과:** 근거가 확인되면 `200`, `data.answer_status: ANSWERED`와 `data.citations`가 반환됩니다. 모의 M-015의 검색 자료 효력일을 등록 출처와 다르게 설정하면 `502 INVALID_LEGAL_EVIDENCE`입니다.
 
+## 27. 회원 정보·탈퇴 (#224)
+
+Swagger의 **Authorize**에 합성 회원의 액세스 토큰을 넣습니다. 탈퇴는 별도로 만든 테스트 회원으로 수행합니다. 아래의 설계·작업·후보 ID는 이전 응답에서 받은 실제 값으로 바꿉니다. 쓰기 요청은 #224 격리 V08 PostgreSQL을 사용합니다.
+
+### 27-1. 내 정보 조회 · `GET /api/v1/users/me` (API-005)
+
+**입력:** 본문 없음. **기대 결과:** `200`, `data.user`에 토큰 소유자만 반환됩니다. 토큰을 지우면 `401`입니다.
+
+### 27-2. 내 정보 수정 · `PATCH /api/v1/users/me` (API-006)
+
+**입력:** `{"age_band":"35_PLUS","employment_type":"EMPLOYED","household_size":2}`. **기대 결과:** `200`, 이어서 내 정보 조회에 변경값이 반영됩니다.
+
+### 27-3. 탈퇴 재인증 시작 · `POST /api/v1/users/me/deletion-reauth/start` (TBD-DELETION-START)
+
+**입력:** `redirect_uri`에 테스트 카카오 앱에 등록된 콜백을 넣습니다. **기대 결과:** `200`과 인가 URL·state. 다른 세션의 확인 요청에는 이 state를 사용할 수 없습니다.
+
+### 27-4. 탈퇴 재인증 확인 · `POST /api/v1/users/me/deletion-reauth` (TBD-DELETION-REAUTH)
+
+**입력:** 테스트 카카오 콜백의 코드를 `authorization_code`에 넣고, `state`·이전 응답의 `flow_token`·동일한 `redirect_uri`를 입력합니다. **기대 결과:** `200`, `reauth_token`과 만료 시간. 같은 인가 요청을 재사용하면 거절됩니다.
+
+### 27-5. 탈퇴 접수 · `DELETE /api/v1/users/me` (API-007)
+
+**입력:** `{"confirmation":true,"reauth_token":"<27-4 토큰>"}`. **기대 결과:** `202 ACCEPTED`. 접수 후 이전 액세스 토큰으로 내 정보를 조회하면 `401`입니다. 격리 테스트의 카카오 응답은 모의입니다.
+
+## 28. 독립생활 설계·예산 (#224)
+
+### 28-1. 설계 생성 · `POST /api/v1/designs` (API-008)
+
+**입력:** `{"title":"#224 합성 설계","assets":12000000,"monthly_income":3000000,"income_type":"EXPECTED"}`. **기대 결과:** `201`, `data.design.design_id`와 `version: 1`.
+
+### 28-2. 내 설계 목록 · `GET /api/v1/designs` (API-009)
+
+**입력:** `limit=10`. 다음 페이지가 있으면 반환된 `next_cursor`를 `cursor`로 넘깁니다. **기대 결과:** `200`, 내 설계만 표시됩니다.
+
+### 28-3. 설계 상세 · `GET /api/v1/designs/{design_id}` (API-010)
+
+**입력:** 28-1의 ID. **기대 결과:** `200`과 설계·지출·활성 확정판. 다른 회원 토큰은 `404`입니다.
+
+### 28-4. 소득·저축 목표 수정 · `PATCH /api/v1/designs/{design_id}` (API-011)
+
+**입력:** 최신 버전이 1이면 `{"version":1,"savings_goal_won":500000}`. **기대 결과:** `200`, 버전 증가. 이전 버전으로 수정하면 `409`입니다.
+
+### 28-5. 지출 저장 · `PUT /api/v1/designs/{design_id}/expenses` (API-012)
+
+**입력:** `{"version":2,"monthly_expenses_won":650000}`. **기대 결과:** `200`과 증가한 버전. 다음 쓰기에 반환 버전을 사용합니다.
+
+### 28-6. 희망지역·통근 조건 · `PUT /api/v1/designs/{design_id}/location` (API-013)
+
+**입력:** 최신 `version`과 `location`에 `region_selections: [{"region_level":"SIGUNGU","region_code":"11110"}]`, `destination: {"longitude":126.98,"latitude":37.55}`, `max_commute_minutes: 25`를 넣습니다. **기대 결과:** `200`과 저장된 통근 조건.
+
+### 28-7. 희망 주거 조건 · `PUT /api/v1/designs/{design_id}/housing-conditions` (API-014)
+
+**입력:** 최신 `version`과 `housing: {"max_deposit":10000000,"rent_limit_won":500000,"housing_types":["APARTMENT"],"min_area_m2":12.5}`. **기대 결과:** `200`과 저장된 조건.
+
+### 28-8. 참고 생활비 가이드 · `GET /api/v1/expense-guides` (API-015)
+
+**입력:** 예시 query `age_band=19-24&household_size=1`. 합성 `EXPENSE_GUIDE_CATALOG`에는 `data_version`과 `items`를 지정합니다. 각 항목에 `category`, `data_status`, `source`, `as_of`를 넣고 해당 집단의 연령대·가구원 수 및 금액을 기록합니다.
+
+**기대 결과:** `200`과 기준일·출처·자료 버전. 표본 부족 항목의 금액은 `null`로 설정하고 응답에서 그대로 확인합니다. 가이드가 없으면 `503 DATA_UNAVAILABLE`입니다. 가이드 조회 전후 28-3의 지출이 같습니다.
+
+### 28-9. 누락 지출 확인 · `POST /api/v1/designs/{design_id}/missing-expenses/check` (API-016)
+
+**입력:** 설계 ID, 본문 없음. **기대 결과:** `200`과 입력된 지출 기준의 점검 결과.
+
+### 28-10. 예산 계산 · `POST /api/v1/designs/{design_id}/calculate` (API-017)
+
+**입력:** 최신 `version`. **기대 결과:** `200`, `calculation_id`와 계산 결과. 같은 항목으로 비교할 때 최종 희망 월세와 가용 월세 상한을 구분합니다.
+
+### 28-11. 설계 확정 · `POST /api/v1/designs/{design_id}/revisions` (API-018)
+
+**입력:** 최신 `version`, 28-10의 `calculation_id`, 필요 시 `budget_overrun_confirmed: true`. **기대 결과:** `201`과 `revision_id`.
+
+### 28-12. 설계 확정판 목록 · `GET /api/v1/designs/{design_id}/revisions` (API-019)
+
+**입력:** 설계 ID. **기대 결과:** `200`과 최신 확정판, 페이지 커서. 이전 확정판은 당시 값을 반환합니다.
+
+### 28-13. 회원 시장 월세 비교 · `POST /api/v1/designs/{design_id}/budget/compare` (TBD-MEMBER-BUDGET-COMPARE)
+
+**입력:** 최신 `version`과 28-10에서 발급한 `calculation_id`를 입력합니다. 월세 상한·주거·통근 조건은 서버가 해당 계산과 설계에서 읽습니다. **기대 결과:** 승인 릴리스와 표본을 준비하면 `200`과 Q2·표본 수. 승인 릴리스 없음은 `503`, 표본 부족이면 상태는 미확인입니다. 공용 트랜잭션에 테스트 데이터를 넣지 않습니다.
+
+## 29. 라이프스타일·가중치 (#224)
+
+### 29-1. 생활유형 질문 · `POST /api/v1/designs/{design_id}/lifestyle/questions` (API-105)
+
+**입력:** 최신 `version`, `mode: "draft_preferences"`, `max_questions: 1`. **기대 결과:** `200`과 `question_set_id`, 질문과 선택지.
+
+### 29-2. 생활유형 분석 · `POST /api/v1/designs/{design_id}/lifestyle/analyze` (API-106)
+
+**입력:** 29-1의 `mode`, `version`, `question_set_id`와 해당 `question_id`·선택 답변으로 구성한 `answers`. **기대 결과:** 모의 분석 응답으로 `200`과 생활유형 제안. 제안 응답과 저장된 사용자 가중치는 별도입니다.
+
+### 29-3. 가중치 저장 · `PUT /api/v1/designs/{design_id}/weights` (API-027)
+
+**입력:** 최신 `version`, 확정 `revision_id`, `weights: {"housing_cost_weight":0.45,"commute_weight":0.35,"facility_weight":0.20,"facility_weights":{"hospital":1}}`. **기대 결과:** `200`과 API `weight_id`. 추천 실행용 확정 가중치가 없는 신규 회원의 연결은 #200 후속 작업에 남아 있습니다.
+
+### 29-4. 최근 가중치 · `GET /api/v1/users/me/weights/latest` (TBD-WEIGHTS-LAST)
+
+**입력:** 본문 없음. **기대 결과:** 기존 저장 응답에서 동일한 가중치와 일시가 확인됩니다. 처음 이용한 회원의 `latest`는 `null`이며 저장 시각을 알 수 없는 과거 값은 `LEGACY_UNKNOWN`입니다.
+
+## 30. 추천 실행·결과 (#224)
+
+### 30-1. 후보 조회 · `POST /api/v1/recommendations/candidates` (API-026)
+
+**입력:** `{"revision_id":"<28-11 확정판>"}`. **기대 결과:** 승인 릴리스가 있을 때 `200`, 총 후보와 선택 후보 수. 타인의 확정판은 `422`입니다.
+
+### 30-2. 추천 접수 · `POST /api/v1/recommendations` (API-028)
+
+**입력:** `revision_id`, `weight_id`, 선택 헤더 `Idempotency-Key`. **기대 결과:** 실행용 확정 가중치와 승인 릴리스가 있으면 `202 QUEUED`. 같은 키·같은 본문은 같은 작업을 반환합니다.
+
+### 30-3. 추천 작업 조회 · `GET /api/v1/recommendations/{job_id}` (API-029)
+
+**입력:** 30-2의 작업 ID. **기대 결과:** `200`과 상태·진행률·오류 정보. 다른 회원은 `404`입니다.
+
+### 30-4. 추천 목록 · `GET /api/v1/recommendations/{job_id}/items` (API-030)
+
+**입력:** 완료된 작업 ID. **기대 결과:** `200`과 영역·목록 유형별 상위 결과. 완료 전에는 `409`입니다.
+
+### 30-5. 추천 상세 · `GET /api/v1/recommendations/{job_id}/items/{item_id}` (API-031)
+
+**입력:** 30-4의 행정동 항목 ID. **기대 결과:** `200`과 점수·표본·대표점의 당시 기록.
+
+### 30-6. 추천 재시도 · `POST /api/v1/recommendations/{job_id}/retry` (API-032)
+
+**입력:** 재시도 가능한 실패 작업 ID, 선택 헤더 `Idempotency-Key`. **기대 결과:** `202`와 새 작업 ID. 이미 성공한 작업은 `409`입니다.
+
+### 30-7. 4위 이하 조회 · `GET /api/v1/recommendations/{job_id}/other-items` (TBD-REC-OTHER-RANKS)
+
+**입력:** `region_scope=SEOUL&limit=20`, 필요 시 이전 응답의 `next_cursor`. **기대 결과:** `200`과 정상 순위 4위 이하 스냅샷. `SELECTED`는 당시 지역 선택으로 범위를 제한합니다. 다른 범위의 커서를 넘기면 `400`, 다른 회원은 `404`입니다.
+
+### 30-8. 대표점 경로 · `GET /api/v1/recommendations/{job_id}/items/{item_id}/points/{point_no}/routes` (TBD-REC-ROUTES)
+
+**입력:** 30-5의 대표점 번호. **기대 결과:** `200`, 계산 당시 저장된 최대 3개 경로와 기준 시각·통근 계산 버전. 저장된 경로가 없으면 빈 배열과 `ROUTE_UNAVAILABLE`입니다. 다른 회원 또는 존재하지 않는 대표점은 `404`입니다.
+
+## 31. 추천 기록·고정 (#224)
+
+### 31-1. 추천 기록 목록 · `GET /api/v1/users/me/recommendations` (TBD-REC-HISTORY)
+
+**입력:** 본문 없음. **기대 결과:** `200`, 최근 완료 추천 최대 10개와 고정 추천 최대 5개. 같은 추천은 각 목록에 한 번만 나오며 두 목록에 모두 포함될 수 있습니다.
+
+### 31-2. 과거 추천 상세 · `GET /api/v1/users/me/recommendations/{job_id}` (TBD-REC-HISTORY-DETAIL)
+
+**입력:** 31-1의 작업 ID. **기대 결과:** `200`과 해당 목록 원소와 동일한 조건·예산·가중치·생활유형·상위 결과 및 판본. 다른 회원은 `404`입니다.
+
+### 31-3. 추천 고정 · `PUT /api/v1/users/me/recommendations/{job_id}/pin` (TBD-REC-PIN)
+
+**입력:** 완료된 작업 ID, 본문 없음. **기대 결과:** `200`과 `pinned: true`. 같은 요청을 반복해도 고정 개수가 늘지 않으며 여섯 번째 고정은 `409`입니다.
+
+### 31-4. 추천 고정 해제 · `DELETE /api/v1/users/me/recommendations/{job_id}/pin` (TBD-REC-UNPIN)
+
+**입력:** 같은 작업 ID. **기대 결과:** `200`과 `pinned: false`. 반복 해제 후에도 과거 추천 상세를 조회할 수 있습니다.

@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, field_serializer, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, field_serializer, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 
@@ -94,6 +94,29 @@ class ProfileFields(AuthInput):
 
 class ProfileUpdate(ProfileFields):
     nickname: Nickname | SkipJsonSchema[None] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_v08_age_labels(cls, value):
+        if not isinstance(value, dict):
+            return value
+        aliases = {
+            "19-24": ("20_24", None),
+            "25-29": ("25_29", None),
+            "30-34": ("30_34", None),
+            "35-39": ("35_PLUS", "35_39"),
+            "40+": ("35_PLUS", "40_PLUS"),
+        }
+        age_band = value.get("age_band")
+        if not isinstance(age_band, str) or age_band not in aliases:
+            return value
+        band, detail = aliases[age_band]
+        updated = value | {"age_band": band}
+        if "age_band_detail" in value and value["age_band_detail"] != detail:
+            raise ValueError("age_band and age_band_detail are inconsistent")
+        if detail is not None:
+            updated["age_band_detail"] = detail
+        return updated
 
     @field_validator("nickname")
     @classmethod

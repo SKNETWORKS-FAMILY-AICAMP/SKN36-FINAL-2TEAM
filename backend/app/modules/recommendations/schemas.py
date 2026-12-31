@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..designs.schemas import Coordinate, DesignInput
 
@@ -44,6 +44,7 @@ class Job(BaseModel):
     error_code: str | None = None
     created_at: datetime
     finished_at: datetime | None = None
+    commute_reference_time: datetime | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class JobResponse(BaseModel):
