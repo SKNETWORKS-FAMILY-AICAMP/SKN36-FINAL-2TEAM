@@ -10,7 +10,8 @@ import httpx
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import event, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import sessionmaker
 
@@ -55,6 +56,45 @@ def v08_client(signing_key):
             client.app.state.kakao = KakaoClient(settings, provider)
             client.app.state.kakao_stub = stub
             yield client
+
+
+@pytest.fixture
+def v08_admin(v08_client):
+    admin_url = environ.get("V08_TEST_ADMIN_URL")
+    if not admin_url:
+        pytest.skip("requires administrator access to the isolated V08 test database")
+    api = make_url(v08_client.app.state.settings.database_url)
+    admin = make_url(admin_url)
+    assert (admin.host, admin.port, admin.database) == (api.host, api.port, api.database)
+    engine = build_engine(admin_url)
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+@pytest.fixture
+def reset_worker_pulses(v08_admin):
+    def reset(*services):
+        with v08_admin.begin() as db:
+            db.execute(text("DELETE FROM ops.api_worker_heartbeat WHERE service=ANY(:services)"),
+                       {"services": list(services)})
+
+    return reset
+
+
+@pytest.fixture
+def seoul_db_session(v08_client):
+    engine = v08_client.app.state.session_factory.kw["bind"]
+
+    def set_timezone(connection):
+        connection.exec_driver_sql("SET LOCAL TIME ZONE 'Asia/Seoul'")
+
+    event.listen(engine, "begin", set_timezone)
+    try:
+        yield
+    finally:
+        event.remove(engine, "begin", set_timezone)
 
 
 def test_v08_login_draft_and_rls(v08_client, tmp_path):
@@ -293,14 +333,7 @@ def test_v08_login_draft_and_rls(v08_client, tmp_path):
     assert client.get(path, headers=bearer(tokens)).status_code == 401
 
 
-def test_v08_report_workflow(v08_client):
-    client = v08_client
-    settings = client.app.state.settings
-    if not settings.database_report_url:
-        pytest.skip("requires the isolated V08 report worker role")
-    suffix = str(uuid4().int % 10**12)
-    owner = bearer(login(client, "21" + suffix)["tokens"])
-    other = bearer(login(client, "22" + suffix)["tokens"])
+def _confirm_recommendable_design(client, owner):
     result = client.post("/api/v1/designs", headers=owner, json={
         "title": "보고서 설계", "assets": 12000000, "monthly_income": 3000000, "income_type": "EXPECTED",
     })
@@ -327,6 +360,18 @@ def test_v08_report_workflow(v08_client):
     })
     assert result.status_code == 201, result.text
     revision = result.json()["data"]["revision"]["revision_id"]
+    return path, revision
+
+
+def test_v08_report_workflow(v08_client):
+    client = v08_client
+    settings = client.app.state.settings
+    if not settings.database_report_url:
+        pytest.skip("requires the isolated V08 report worker role")
+    suffix = str(uuid4().int % 10**12)
+    owner = bearer(login(client, "21" + suffix)["tokens"])
+    other = bearer(login(client, "22" + suffix)["tokens"])
+    _, revision = _confirm_recommendable_design(client, owner)
     candidates = "/api/v1/recommendations/candidates"
     assert client.post(candidates, json={"revision_id": revision}).status_code == 401
     assert client.post(candidates, headers=other, json={"revision_id": revision}).status_code == 422
@@ -492,7 +537,7 @@ def test_v08_recommendation_retry(v08_client):
     assert client.post(f"/api/v1/recommendations/{retry['job_id']}/retry", headers=owner).status_code == 409
 
 
-def test_v08_recommendation_create(v08_client):
+def test_v08_recommendation_create(v08_client, reset_worker_pulses):
     subject = environ.get("V08_TEST_PUBLISHED_RECOMMENDATION_SUBJECT")
     revision = environ.get("V08_TEST_PUBLISHED_RECOMMENDATION_REVISION")
     if not subject or not revision:
@@ -547,6 +592,7 @@ def test_v08_recommendation_create(v08_client):
     worker_url = client.app.state.settings.database_report_url
     client.app.state.settings = replace(client.app.state.settings, database_recommendation_url=worker_url)
     engine = build_engine(worker_url)
+    reset_worker_pulses("recommendation")
     assert client.get("/api/v1/health/ready").status_code == 503
     assert client.get("/api/v1/health/live").status_code == 200
     job = created.json()["data"]["job"]["job_id"]
@@ -595,13 +641,77 @@ def test_v08_recommendation_create(v08_client):
     assert detail.json()["data"]["representative_points"][0]["trade_count"] == 30
 
 
-def test_v08_readiness_requires_each_declared_worker(v08_client):
+def _install_manual_weight_test_preset(admin):
+    from backend.app.modules.designs.lifestyle_group_presets import LIFESTYLE_GROUP_PRESETS
+
+    facilities = {
+        "education": ("study_cafe", "bookstore", "academy"), "health": ("hospital", "pharmacy", "fitness"),
+        "convenience": ("mart", "laundry", "convenience_store"), "leisure": ("entertainment",),
+        "food": ("restaurant", "cafe"), "pet": ("animal_hospital",), "vehicle": ("gas_station",),
+    }
+    version = "v08-manual-mock"
+    with admin.begin() as db:
+        if db.scalar(text("SELECT EXISTS(SELECT FROM ref.lifestyle_presets WHERE preset_version=:version)"),
+                     {"version": version}):
+            return
+        db.execute(text("INSERT INTO ref.facility_catalog(catalog_version,code,group_code) VALUES (:version,:code,:group)"),
+                   [{"version": version, "group": group, "code": code}
+                    for group, codes in facilities.items() for code in codes])
+        db.execute(text("""
+            INSERT INTO ref.lifestyle_presets(preset_version,lifestyle_type,catalog_version,rule_version,
+                source_mode,group_weights,facility_weights)
+            VALUES (:version,:kind,:version,:version,'MOCK',CAST(:groups AS jsonb),CAST(:facilities AS jsonb))
+        """), [{"version": version, "kind": kind, "groups": json.dumps(weights),
+                "facilities": json.dumps({code: weights[group] if code == codes[0] else 0
+                                          for group, codes in facilities.items() for code in codes})}
+               for kind, weights in LIFESTYLE_GROUP_PRESETS.items()])
+
+
+def test_v08_new_member_recommendation_uses_saved_manual_weights(v08_client, v08_admin):
+    if not environ.get("V08_TEST_ACTIVE_RECOMMENDATION_RELEASE"):
+        pytest.skip("requires the isolated recommendation release")
+    _install_manual_weight_test_preset(v08_admin)
+    client = v08_client
+    suffix = str(uuid4().int % 10**12)
+    owner = bearer(login(client, "32" + suffix)["tokens"])
+    other = bearer(login(client, "33" + suffix)["tokens"])
+    path, revision = _confirm_recommendable_design(client, owner)
+    payload = {"revision_id": revision}
+    assert client.post("/api/v1/recommendations/candidates", headers=owner, json=payload).status_code == 200
+    saved = client.put(path + "/weights", headers=owner, json=payload | {"version": 5, "weights": {
+        "housing_cost_weight": 0.45, "commute_weight": 0.35, "facility_weight": 0.20,
+        "facility_weights": {"hospital": 0.6, "mart": 0.4},
+    }})
+    assert saved.status_code == 200, saved.text
+    weight_id = saved.json()["data"]["weight_id"]
+    payload["weight_id"] = weight_id
+    url = "/api/v1/recommendations"
+    assert client.post(url, headers=other, json=payload).status_code == 422
+    headers = owner | {"Idempotency-Key": str(uuid4())}
+    created = client.post(url, headers=headers, json=payload)
+    assert created.status_code == 202, created.text
+    assert created.json()["data"]["job"]["status"] == "QUEUED"
+    assert client.post(url, headers=headers, json=payload).json()["data"] == created.json()["data"]
+    with v08_admin.begin() as db:
+        row = db.execute(text("""
+            SELECT w.input_id,w.facility_weights,r.api_requested_weight_id=r.weight_id AS linked
+            FROM design.preference_weights w JOIN reco.runs r USING(weight_id)
+            WHERE w.weight_id=:weight
+        """), {"weight": weight_id}).one()
+        db.execute(text("UPDATE ops.jobs SET status='CANCELLED',completed_at=clock_timestamp() WHERE job_id=:job"),
+                   {"job": created.json()["data"]["job"]["job_id"]})
+        assert row.input_id is None and row.linked
+        assert row.facility_weights == {"hospital": 0.6, "mart": 0.4}
+
+
+def test_v08_readiness_requires_each_declared_worker(v08_client, reset_worker_pulses):
     client = v08_client
     report_url = client.app.state.settings.database_report_url
     document_url = environ.get("V08_TEST_DOCUMENT_URL")
     if not report_url or not document_url:
         pytest.skip("requires isolated report and document service roles")
     client.app.state.settings = replace(client.app.state.settings, v08_required_workers=("report", "document"))
+    reset_worker_pulses("report", "document")
     assert client.get("/api/v1/health/ready").status_code == 503
     assert client.get("/api/v1/health/live").status_code == 200
     report = build_engine(report_url)
@@ -625,7 +735,7 @@ def test_v08_readiness_requires_each_declared_worker(v08_client):
         document.dispose()
 
 
-def test_v08_chat_turn_replay_and_history(v08_client):
+def test_v08_chat_turn_replay_and_history(v08_client, seoul_db_session):
     suffix = str(uuid4().int % 10**12)
     owner = bearer(login(v08_client, "27" + suffix)["tokens"])
     other = bearer(login(v08_client, "28" + suffix)["tokens"])
@@ -641,6 +751,7 @@ def test_v08_chat_turn_replay_and_history(v08_client):
     assert v08_client.post(url, headers=other, json=message).status_code == 404
     response = v08_client.post(url, headers=owner, json=message)
     assert response.status_code == 200, response.text
+    assert response.json()["data"]["user_message"]["created_at"].endswith("Z")
     assert v08_client.post(url, headers=owner, json=message).json()["data"] == response.json()["data"]
     assert v08_client.post(url, headers=owner, json=message | {"content": "수정 요청"}).status_code == 409
     assert v08_client.get(url, headers=owner).json()["data"]["items"] == [
