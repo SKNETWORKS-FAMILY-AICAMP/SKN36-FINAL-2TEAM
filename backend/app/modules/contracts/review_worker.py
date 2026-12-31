@@ -9,6 +9,7 @@ from ...api.errors import ApiError
 from ...config import Settings
 from ...integrations.assistant_tools import call_assistant
 from ...integrations.model_http import ModelHttpClient
+from ..chats.privacy import mask_personal_text
 from .analysis import target_version
 from .management_models import ClauseAnalysisJob, LeaseContract
 from .management_schemas import (
@@ -40,14 +41,17 @@ class ContractReviewer:
         warnings = [AnalysisWarning(code="DISCLAIMER", message="분석은 참고용입니다. 필요한 경우 전문가와 상담해 주세요.")]
         if any(isinstance(clause, str) for clause in fields.clauses):
             warnings.append(AnalysisWarning(code="FREE_TEXT_OMITTED", message="직접 입력한 자유문 특약은 분석에 포함되지 않았습니다."))
+        has_review = result.status != "NO_DATA" and result.data.review_status != "UNKNOWN"
         for finding in result.data.findings:
             ids = list(dict.fromkeys(finding.evidence_ids))
-            verified = bool(ids) and all(key in self.evidence for key in ids)
+            verified = has_review and bool(ids) and all(key in self.evidence for key in ids)
             findings.append(ClauseExplanation(
-                title=finding.title if verified else "추가 확인이 필요한 특약",
-                explanation=finding.explanation if verified else "검증된 출처가 부족합니다. 계약 조건을 별도로 확인해 주세요.",
-                check_points=finding.check_points if verified else [],
-                standard_difference=finding.standard_difference if verified else None,
+                title=mask_personal_text(finding.title) if verified else "추가 확인이 필요한 특약",
+                explanation=(mask_personal_text(finding.explanation) if verified else
+                             "검증된 출처가 부족합니다. 계약 조건을 별도로 확인해 주세요."),
+                check_points=[mask_personal_text(point) for point in finding.check_points] if verified else [],
+                standard_difference=(mask_personal_text(finding.standard_difference)
+                                     if verified and finding.standard_difference else None),
                 citations=[self.evidence[key] for key in ids] if verified else [],
                 data_status="AVAILABLE" if verified else "NOT_VERIFIED",
             ))

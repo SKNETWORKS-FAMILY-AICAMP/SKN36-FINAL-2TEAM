@@ -63,7 +63,7 @@ def _configure(client, root):
     return settings
 
 
-def _analyze(client, settings, *, fail=False):
+def _analyze(client, settings, *, fail=False, review_status="COMPLETE"):
     def response(request):
         assert request.url.path == "/internal/v1/contracts/review"
         data = json.loads(request.content)
@@ -80,7 +80,7 @@ def _analyze(client, settings, *, fail=False):
              "standard_difference": "검증되지 않은 차이", "evidence_ids": ["unknown"]},
         ]
         return httpx.Response(200, json={
-            "status": "OK", "data": {"findings": findings, "missing_fields": [], "review_status": "COMPLETE",
+            "status": "OK", "data": {"findings": findings, "missing_fields": [], "review_status": review_status,
                                      "disclaimer": "전문가 확인이 필요합니다."},
             "warnings": [], "error": None,
             "meta": {"request_id": context["request_id"], "trace_id": context["trace_id"],
@@ -92,6 +92,22 @@ def _analyze(client, settings, *, fail=False):
         reviewer = ContractReviewer(model, settings, local_processor_base(settings))
         with client.app.state.session_factory() as db:
             return process_next_analysis(db, reviewer)
+
+
+def test_m011_unknown_review_is_not_presented_as_verified(client, tmp_path):
+    settings = _configure(client, tmp_path)
+    auth = bearer(login(client)["tokens"])
+    created = client.post(ROOT, headers=auth, json={"fields": FIELDS})
+    assert created.status_code == 201, created.text
+    contract_id = created.json()["data"]["contract"]["contract_id"]
+    path = f"{ROOT}/{contract_id}/clause-analysis"
+    assert client.post(path, headers=auth, json={"version": 1}).status_code == 202
+    assert _analyze(client, settings, review_status="UNKNOWN")
+    response = client.get(path, headers=auth)
+    assert response.status_code == 200, response.text
+    for clause in response.json()["data"]["analysis"]["clauses"]:
+        assert clause["data_status"] == "NOT_VERIFIED"
+        assert not clause["citations"] and clause["standard_difference"] is None
 
 
 def _document(client, auth, settings):
