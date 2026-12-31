@@ -1,0 +1,212 @@
+[
+  {
+    "issue_id": "DEPOSIT_RETURN",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "TENANT_REGISTRATION_ORDER",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "OPPOSABILITY",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "PREFERENTIAL_PAYMENT",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "SMALL_DEPOSIT",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "FIXED_DATE",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "RENEWAL_REQUEST",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "RENEWAL_REFUSAL",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "SILENT_RENEWAL",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "EARLY_TERMINATION",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "EXPIRY_NOTICE",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "RENT_INCREASE",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "RENT_DECREASE",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "RENT_ARREARS",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "RENT_CONVERSION",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "MAINTENANCE_FEE",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "REPAIR",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "RESTORATION",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "EXPENSE_REIMBURSEMENT",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "SPECIAL_CLAUSE",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "AGENT_AUTHORITY",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "TITLE_CHECK",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "MORTGAGE_RISK",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "AUCTION_DISTRIBUTION",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "TRUST_PROPERTY",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "BUILDING_STATUS",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "BROKERAGE",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "LEASE_REPORT",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "GUARANTEE",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  },
+  {
+    "issue_id": "DISPUTE_REMEDIES",
+    "required_evidence": [],
+    "optional_evidence": [],
+    "status": "PENDING_SOURCE_REVIEW",
+    "coverage_gate_enabled": false
+  }
+]

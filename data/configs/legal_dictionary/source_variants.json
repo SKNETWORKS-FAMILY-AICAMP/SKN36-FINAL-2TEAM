@@ -1,0 +1,208 @@
+[
+  {
+    "term_id": "TERM_015",
+    "canonical": "공동임대인",
+    "phrase_candidates": [
+      "공동 임대인",
+      "복수 임대인"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "공유",
+        "임대"
+      ],
+      [
+        "공동",
+        "임대인"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_017",
+    "canonical": "임대차보증금 반환",
+    "phrase_candidates": [
+      "임대차보증금의 반환",
+      "보증금의 반환",
+      "보증금을 반환",
+      "보증금이 반환"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "보증금",
+        "반환"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_039",
+    "canonical": "중도해지",
+    "phrase_candidates": [
+      "임대차의 해지",
+      "기간 중 해지",
+      "기간 만료 전 해지"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "기간",
+        "해지"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_048",
+    "canonical": "보증금 증액",
+    "phrase_candidates": [
+      "보증금의 증액",
+      "보증금 증액청구",
+      "차임이나 보증금의 증액"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "보증금",
+        "증액"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_049",
+    "canonical": "전월세전환율",
+    "phrase_candidates": [
+      "월차임으로 전환",
+      "월차임 전환",
+      "월차임으로 전환하는 경우의 산정률"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "보증금",
+        "월차임",
+        "전환"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_062",
+    "canonical": "지연손해금",
+    "phrase_candidates": [
+      "지연손해",
+      "지연이자",
+      "지연 배상"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "금전채무",
+        "불이행"
+      ],
+      [
+        "이행",
+        "지체",
+        "손해"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_070",
+    "canonical": "선순위임차인",
+    "phrase_candidates": [
+      "선순위 임차인",
+      "선순위 임대차"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "임차인",
+        "선순위"
+      ],
+      [
+        "임대차",
+        "선순위"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_075",
+    "canonical": "배당요구",
+    "phrase_candidates": [
+      "배당의 요구",
+      "배당을 요구",
+      "배당 신청"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "배당",
+        "요구"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_076",
+    "canonical": "배당순위",
+    "phrase_candidates": [
+      "배당의 순위",
+      "변제 순위",
+      "배당 우선순위"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "배당",
+        "순위"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_077",
+    "canonical": "배당요구종기",
+    "phrase_candidates": [
+      "배당요구의 종기",
+      "배당 요구 기한",
+      "배당 신청 기한"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "배당",
+        "종기"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_085",
+    "canonical": "중개대상물 확인·설명서",
+    "phrase_candidates": [
+      "중개대상물 확인ㆍ설명서",
+      "중개대상물 확인 설명서",
+      "중개대상물의 확인ㆍ설명"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "중개대상물",
+        "확인",
+        "설명"
+      ]
+    ],
+    "status": "PENDING"
+  },
+  {
+    "term_id": "TERM_089",
+    "canonical": "신고기한",
+    "phrase_candidates": [
+      "신고의 기한",
+      "신고 기간",
+      "신고하여야 한다"
+    ],
+    "cooccurrence_candidates": [
+      [
+        "신고",
+        "이내"
+      ]
+    ],
+    "status": "PENDING"
+  }
+]
