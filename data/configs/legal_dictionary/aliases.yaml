@@ -1,0 +1,3516 @@
+[
+  {
+    "alias_id": "ALIAS_0001",
+    "term_id": "TERM_001",
+    "text": "집주인",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0002",
+    "term_id": "TERM_001",
+    "text": "세를 놓은 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0003",
+    "term_id": "TERM_001",
+    "text": "임대해 주는 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0004",
+    "term_id": "TERM_001",
+    "text": "집을 빌려주는 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0005",
+    "term_id": "TERM_001",
+    "text": "건물 주인",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0006",
+    "term_id": "TERM_002",
+    "text": "세입자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0007",
+    "term_id": "TERM_002",
+    "text": "임차하는 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0008",
+    "term_id": "TERM_002",
+    "text": "집을 빌리는 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0009",
+    "term_id": "TERM_002",
+    "text": "집 빌린 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0010",
+    "term_id": "TERM_002",
+    "text": "세 사는 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0011",
+    "term_id": "TERM_003",
+    "text": "집 빌리기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0012",
+    "term_id": "TERM_003",
+    "text": "세놓기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0013",
+    "term_id": "TERM_003",
+    "text": "임대 계약 관계",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0014",
+    "term_id": "TERM_003",
+    "text": "전월세 관계",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0015",
+    "term_id": "TERM_003",
+    "text": "집을 빌려 쓰는 관계",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0016",
+    "term_id": "TERM_004",
+    "text": "전월세 계약",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0017",
+    "term_id": "TERM_004",
+    "text": "집 계약",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0018",
+    "term_id": "TERM_004",
+    "text": "셋집 계약",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0019",
+    "term_id": "TERM_004",
+    "text": "월세 계약서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0020",
+    "term_id": "TERM_004",
+    "text": "전세 계약서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0021",
+    "term_id": "TERM_005",
+    "text": "주거용 임대차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0022",
+    "term_id": "TERM_005",
+    "text": "주택 전월세",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0023",
+    "term_id": "TERM_005",
+    "text": "거주용 집 임대",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0024",
+    "term_id": "TERM_005",
+    "text": "주택을 빌리는 계약",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0025",
+    "term_id": "TERM_005",
+    "text": "살 집 임대차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0026",
+    "term_id": "TERM_006",
+    "text": "계약 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0027",
+    "term_id": "TERM_006",
+    "text": "거주 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0028",
+    "term_id": "TERM_006",
+    "text": "집을 빌리는 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0029",
+    "term_id": "TERM_006",
+    "text": "전세 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0030",
+    "term_id": "TERM_006",
+    "text": "월세 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0031",
+    "term_id": "TERM_007",
+    "text": "계약할 때 내는 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0032",
+    "term_id": "TERM_007",
+    "text": "계약 시 일부 지급금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0033",
+    "term_id": "TERM_007",
+    "text": "계약 먼저 거는 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0034",
+    "term_id": "TERM_007",
+    "text": "첫 계약금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0035",
+    "term_id": "TERM_007",
+    "text": "계약 체결 시 지급금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0036",
+    "term_id": "TERM_008",
+    "text": "중간에 내는 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0037",
+    "term_id": "TERM_008",
+    "text": "계약 중간 지급금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0038",
+    "term_id": "TERM_008",
+    "text": "중간 납부금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0039",
+    "term_id": "TERM_008",
+    "text": "잔금 전 지급금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0040",
+    "term_id": "TERM_008",
+    "text": "중도 납입금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0041",
+    "term_id": "TERM_009",
+    "text": "남은 계약금액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0042",
+    "term_id": "TERM_009",
+    "text": "마지막 납부금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0043",
+    "term_id": "TERM_009",
+    "text": "나머지 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0044",
+    "term_id": "TERM_009",
+    "text": "입주 시 남은 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0045",
+    "term_id": "TERM_009",
+    "text": "최종 지급금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0046",
+    "term_id": "TERM_010",
+    "text": "추가 약속",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0047",
+    "term_id": "TERM_010",
+    "text": "별도 계약 조건",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0048",
+    "term_id": "TERM_010",
+    "text": "특별 약정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0049",
+    "term_id": "TERM_010",
+    "text": "계약서 추가 문구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0050",
+    "term_id": "TERM_010",
+    "text": "추가 조항",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0051",
+    "term_id": "TERM_011",
+    "text": "계약 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0052",
+    "term_id": "TERM_011",
+    "text": "계약 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0053",
+    "term_id": "TERM_011",
+    "text": "임대 계약 종이",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0054",
+    "term_id": "TERM_011",
+    "text": "집 계약 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0055",
+    "term_id": "TERM_011",
+    "text": "전월세 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0056",
+    "term_id": "TERM_012",
+    "text": "계약 맺기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0057",
+    "term_id": "TERM_012",
+    "text": "계약에 서명하기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0058",
+    "term_id": "TERM_012",
+    "text": "계약 성립",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0059",
+    "term_id": "TERM_012",
+    "text": "집 계약하기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0060",
+    "term_id": "TERM_012",
+    "text": "계약서 작성 후 합의",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0061",
+    "term_id": "TERM_013",
+    "text": "대신 계약하는 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0062",
+    "term_id": "TERM_013",
+    "text": "대리 계약자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0063",
+    "term_id": "TERM_013",
+    "text": "집주인 대신 온 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0064",
+    "term_id": "TERM_013",
+    "text": "위임받은 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0065",
+    "term_id": "TERM_013",
+    "text": "대신 서명하는 사람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0066",
+    "term_id": "TERM_014",
+    "text": "대리 권한 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0067",
+    "term_id": "TERM_014",
+    "text": "대신 계약하라는 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0068",
+    "term_id": "TERM_014",
+    "text": "권한 위임 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0069",
+    "term_id": "TERM_014",
+    "text": "위임 증명 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0070",
+    "term_id": "TERM_014",
+    "text": "대리 계약 확인서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0071",
+    "term_id": "TERM_015",
+    "text": "여러 집주인",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0072",
+    "term_id": "TERM_015",
+    "text": "복수 임대인",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0073",
+    "term_id": "TERM_015",
+    "text": "집주인이 두 명",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0074",
+    "term_id": "TERM_015",
+    "text": "공동 소유자와 계약",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0075",
+    "term_id": "TERM_015",
+    "text": "여러 명이 임대",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0076",
+    "term_id": "TERM_016",
+    "text": "맡겨 둔 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0077",
+    "term_id": "TERM_016",
+    "text": "전월세 맡긴 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0078",
+    "term_id": "TERM_016",
+    "text": "임대 보증금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0079",
+    "term_id": "TERM_016",
+    "text": "집 보증금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0080",
+    "term_id": "TERM_016",
+    "text": "임차 보증금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0081",
+    "term_id": "TERM_017",
+    "text": "보증금을 돌려받기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0082",
+    "term_id": "TERM_017",
+    "text": "맡긴 돈 돌려받기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0083",
+    "term_id": "TERM_017",
+    "text": "전세금 회수",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0084",
+    "term_id": "TERM_017",
+    "text": "보증금 미반환",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0085",
+    "term_id": "TERM_017",
+    "text": "보증금을 못 받음",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0086",
+    "term_id": "TERM_018",
+    "text": "전세권 설정 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0087",
+    "term_id": "TERM_018",
+    "text": "등기된 전세권",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0088",
+    "term_id": "TERM_018",
+    "text": "전세권자 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0089",
+    "term_id": "TERM_018",
+    "text": "전세권 등기 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0090",
+    "term_id": "TERM_018",
+    "text": "전세권 설정 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0091",
+    "term_id": "TERM_019",
+    "text": "새 집주인에게 권리 주장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0092",
+    "term_id": "TERM_019",
+    "text": "소유자가 바뀌어도 보호",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0093",
+    "term_id": "TERM_019",
+    "text": "제삼자에 대한 임차권 주장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0094",
+    "term_id": "TERM_019",
+    "text": "임대인 변경 시 보호",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0095",
+    "term_id": "TERM_019",
+    "text": "임차권을 제3자에게 주장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0096",
+    "term_id": "TERM_020",
+    "text": "경매 때 우선 배당받는 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0097",
+    "term_id": "TERM_020",
+    "text": "보증금 우선 회수",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0098",
+    "term_id": "TERM_020",
+    "text": "우선하여 변제받는 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0099",
+    "term_id": "TERM_020",
+    "text": "후순위보다 먼저 변제",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0100",
+    "term_id": "TERM_020",
+    "text": "보증금 배당 순위 보호",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0101",
+    "term_id": "TERM_021",
+    "text": "소액 보증금 일정액 우선 보호",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0102",
+    "term_id": "TERM_021",
+    "text": "보증금 일부 먼저 받기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0103",
+    "term_id": "TERM_021",
+    "text": "소액임차인 우선 보호",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0104",
+    "term_id": "TERM_021",
+    "text": "일정액 우선 변제",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0105",
+    "term_id": "TERM_021",
+    "text": "소액 보증금 배당 보호",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0106",
+    "term_id": "TERM_022",
+    "text": "보증금 적은 세입자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0107",
+    "term_id": "TERM_022",
+    "text": "소액 보증금 세입자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0108",
+    "term_id": "TERM_022",
+    "text": "소액 임차인 기준",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0109",
+    "term_id": "TERM_022",
+    "text": "소액임차인 해당 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0110",
+    "term_id": "TERM_022",
+    "text": "소액 보증금 보호 대상",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0111",
+    "term_id": "TERM_023",
+    "text": "확정 날짜",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0112",
+    "term_id": "TERM_023",
+    "text": "계약서 확정 날짜 도장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0113",
+    "term_id": "TERM_023",
+    "text": "확정일자 받기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0114",
+    "term_id": "TERM_023",
+    "text": "임대차 확정일자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0115",
+    "term_id": "TERM_023",
+    "text": "계약일 증명 제도",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0116",
+    "term_id": "TERM_024",
+    "text": "주소 옮기기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0117",
+    "term_id": "TERM_024",
+    "text": "전입 등록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0118",
+    "term_id": "TERM_024",
+    "text": "이사 주소 신고",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0119",
+    "term_id": "TERM_024",
+    "text": "주민센터 전입 신고",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0120",
+    "term_id": "TERM_024",
+    "text": "새 집 주소 등록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0121",
+    "term_id": "TERM_025",
+    "text": "주민등록 주소",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0122",
+    "term_id": "TERM_025",
+    "text": "주민등록지",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0123",
+    "term_id": "TERM_025",
+    "text": "주소 등록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0124",
+    "term_id": "TERM_025",
+    "text": "주민등록 이전",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0125",
+    "term_id": "TERM_025",
+    "text": "등록된 거주 주소",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0126",
+    "term_id": "TERM_026",
+    "text": "집 넘겨받기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0127",
+    "term_id": "TERM_026",
+    "text": "집 열쇠 받기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0128",
+    "term_id": "TERM_026",
+    "text": "집을 인계받기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0129",
+    "term_id": "TERM_026",
+    "text": "입주 인도",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0130",
+    "term_id": "TERM_026",
+    "text": "주택 점유 이전",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0131",
+    "term_id": "TERM_027",
+    "text": "임차권을 등기하기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0132",
+    "term_id": "TERM_027",
+    "text": "세입자 권리 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0133",
+    "term_id": "TERM_027",
+    "text": "임차권 등기 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0134",
+    "term_id": "TERM_027",
+    "text": "임차권 등기 기록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0135",
+    "term_id": "TERM_027",
+    "text": "임차권 등재",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0136",
+    "term_id": "TERM_028",
+    "text": "법원 임차권 등기 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0137",
+    "term_id": "TERM_028",
+    "text": "임차권 등기 명령 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0138",
+    "term_id": "TERM_028",
+    "text": "보증금 미반환 이사 대비 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0139",
+    "term_id": "TERM_028",
+    "text": "임차권 등기 법원 절차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0140",
+    "term_id": "TERM_028",
+    "text": "임차권등기명령 절차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0141",
+    "term_id": "TERM_029",
+    "text": "전세 보증금 보증",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0142",
+    "term_id": "TERM_029",
+    "text": "보증금 반환 보험",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0143",
+    "term_id": "TERM_029",
+    "text": "전세금 반환 보증",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0144",
+    "term_id": "TERM_029",
+    "text": "전세 보증보험",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0145",
+    "term_id": "TERM_029",
+    "text": "보증금 돌려받는 보증상품",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0146",
+    "term_id": "TERM_030",
+    "text": "보증 제공 기관",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0147",
+    "term_id": "TERM_030",
+    "text": "전세 보증 기관",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0148",
+    "term_id": "TERM_030",
+    "text": "보증 업무 기관",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0149",
+    "term_id": "TERM_030",
+    "text": "보증상품 운영 기관",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0150",
+    "term_id": "TERM_030",
+    "text": "보증 사고 접수 기관",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0151",
+    "term_id": "TERM_031",
+    "text": "재계약",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0152",
+    "term_id": "TERM_031",
+    "text": "계약 연장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0153",
+    "term_id": "TERM_031",
+    "text": "계약 이어가기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0154",
+    "term_id": "TERM_031",
+    "text": "전월세 연장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0155",
+    "term_id": "TERM_031",
+    "text": "계약 기간 늘리기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0156",
+    "term_id": "TERM_032",
+    "text": "갱신요구권",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0157",
+    "term_id": "TERM_032",
+    "text": "갱신청구권",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0158",
+    "term_id": "TERM_032",
+    "text": "계약 갱신 요구권",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0159",
+    "term_id": "TERM_032",
+    "text": "계약 연장 요구 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0160",
+    "term_id": "TERM_032",
+    "text": "재계약 요구 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0161",
+    "term_id": "TERM_033",
+    "text": "묵시의 갱신",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0162",
+    "term_id": "TERM_033",
+    "text": "말 없이 연장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0163",
+    "term_id": "TERM_033",
+    "text": "자동 연장 가능 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0164",
+    "term_id": "TERM_033",
+    "text": "통보 없이 갱신",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0165",
+    "term_id": "TERM_033",
+    "text": "아무 말 없이 계약 유지",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0166",
+    "term_id": "TERM_034",
+    "text": "재계약 거절",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0167",
+    "term_id": "TERM_034",
+    "text": "연장 거부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0168",
+    "term_id": "TERM_034",
+    "text": "갱신 안 해 줌",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0169",
+    "term_id": "TERM_034",
+    "text": "다음 계약 거절",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0170",
+    "term_id": "TERM_034",
+    "text": "계약 연장 거절",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0171",
+    "term_id": "TERM_035",
+    "text": "직접 거주",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0172",
+    "term_id": "TERM_035",
+    "text": "본인이 살 예정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0173",
+    "term_id": "TERM_035",
+    "text": "임대인 본인 입주",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0174",
+    "term_id": "TERM_035",
+    "text": "집주인이 들어와 살기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0175",
+    "term_id": "TERM_035",
+    "text": "실제 거주",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0176",
+    "term_id": "TERM_036",
+    "text": "계약 끝남",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0177",
+    "term_id": "TERM_036",
+    "text": "임대차 종료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0178",
+    "term_id": "TERM_036",
+    "text": "전월세 종료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0179",
+    "term_id": "TERM_036",
+    "text": "계약 마무리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0180",
+    "term_id": "TERM_036",
+    "text": "임대차 관계 종료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0181",
+    "term_id": "TERM_037",
+    "text": "계약 만기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0182",
+    "term_id": "TERM_037",
+    "text": "계약기간 끝",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0183",
+    "term_id": "TERM_037",
+    "text": "만료일 도래",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0184",
+    "term_id": "TERM_037",
+    "text": "약정 기간 종료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0185",
+    "term_id": "TERM_037",
+    "text": "임대차 만기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0186",
+    "term_id": "TERM_038",
+    "text": "계약 끊기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0187",
+    "term_id": "TERM_038",
+    "text": "임대차 해지",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0188",
+    "term_id": "TERM_038",
+    "text": "계약 해지 통보",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0189",
+    "term_id": "TERM_038",
+    "text": "임대 관계 끝내기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0190",
+    "term_id": "TERM_038",
+    "text": "해지 의사 표시",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0191",
+    "term_id": "TERM_039",
+    "text": "만기 전 해지",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0192",
+    "term_id": "TERM_039",
+    "text": "계약 중간 종료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0193",
+    "term_id": "TERM_039",
+    "text": "기간 도중 계약 끝내기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0194",
+    "term_id": "TERM_039",
+    "text": "계약기간 중 해지",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0195",
+    "term_id": "TERM_039",
+    "text": "중간에 퇴거하기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0196",
+    "term_id": "TERM_040",
+    "text": "계약을 없던 일로",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0197",
+    "term_id": "TERM_040",
+    "text": "계약 해제 통지",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0198",
+    "term_id": "TERM_040",
+    "text": "계약 원상 반환 문제",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0199",
+    "term_id": "TERM_040",
+    "text": "계약 체결 후 해제",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0200",
+    "term_id": "TERM_040",
+    "text": "해제 의사 표시",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0201",
+    "term_id": "TERM_041",
+    "text": "해지 통지",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0202",
+    "term_id": "TERM_041",
+    "text": "계약 끝낸다고 알리기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0203",
+    "term_id": "TERM_041",
+    "text": "계약 해지 연락",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0204",
+    "term_id": "TERM_041",
+    "text": "해지 의사 전달",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0205",
+    "term_id": "TERM_041",
+    "text": "퇴거 예정 통보",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0206",
+    "term_id": "TERM_042",
+    "text": "집에서 나가기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0207",
+    "term_id": "TERM_042",
+    "text": "이사 나가기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0208",
+    "term_id": "TERM_042",
+    "text": "집 비워 주기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0209",
+    "term_id": "TERM_042",
+    "text": "거주지에서 나옴",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0210",
+    "term_id": "TERM_042",
+    "text": "퇴실",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0211",
+    "term_id": "TERM_043",
+    "text": "임대한 집 돌려주기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0212",
+    "term_id": "TERM_043",
+    "text": "집 인도하기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0213",
+    "term_id": "TERM_043",
+    "text": "열쇠 돌려주기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0214",
+    "term_id": "TERM_043",
+    "text": "임차 주택 반환",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0215",
+    "term_id": "TERM_043",
+    "text": "집 비워 넘겨주기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0216",
+    "term_id": "TERM_044",
+    "text": "월세 납부금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0217",
+    "term_id": "TERM_044",
+    "text": "임대료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0218",
+    "term_id": "TERM_044",
+    "text": "집 사용료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0219",
+    "term_id": "TERM_044",
+    "text": "매달 내는 집세",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0220",
+    "term_id": "TERM_044",
+    "text": "차임 지급액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0221",
+    "term_id": "TERM_045",
+    "text": "월세 인상",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0222",
+    "term_id": "TERM_045",
+    "text": "임대료 올리기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0223",
+    "term_id": "TERM_045",
+    "text": "집세 올리기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0224",
+    "term_id": "TERM_045",
+    "text": "차임 인상",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0225",
+    "term_id": "TERM_045",
+    "text": "월 임대료 증액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0226",
+    "term_id": "TERM_046",
+    "text": "월세 인하",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0227",
+    "term_id": "TERM_046",
+    "text": "임대료 깎기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0228",
+    "term_id": "TERM_046",
+    "text": "집세 줄이기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0229",
+    "term_id": "TERM_046",
+    "text": "차임 인하",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0230",
+    "term_id": "TERM_046",
+    "text": "월 임대료 감액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0231",
+    "term_id": "TERM_047",
+    "text": "월세 밀림",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0232",
+    "term_id": "TERM_047",
+    "text": "집세 미납",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0233",
+    "term_id": "TERM_047",
+    "text": "임대료 체납",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0234",
+    "term_id": "TERM_047",
+    "text": "월세 연체",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0235",
+    "term_id": "TERM_047",
+    "text": "차임 미지급",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0236",
+    "term_id": "TERM_048",
+    "text": "전세금 올리기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0237",
+    "term_id": "TERM_048",
+    "text": "보증금 인상",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0238",
+    "term_id": "TERM_048",
+    "text": "임대보증금 증액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0239",
+    "term_id": "TERM_048",
+    "text": "보증금 추가 요구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0240",
+    "term_id": "TERM_048",
+    "text": "맡긴 돈 증액 요구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0241",
+    "term_id": "TERM_049",
+    "text": "전세에서 월세로 바꾸는 비율",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0242",
+    "term_id": "TERM_049",
+    "text": "전세 월세 환산율",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0243",
+    "term_id": "TERM_049",
+    "text": "보증금 월세 전환 비율",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0244",
+    "term_id": "TERM_049",
+    "text": "월세 전환 기준",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0245",
+    "term_id": "TERM_049",
+    "text": "전월세 전환 비율",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0246",
+    "term_id": "TERM_050",
+    "text": "공용 관리 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0247",
+    "term_id": "TERM_050",
+    "text": "주택 관리비",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0248",
+    "term_id": "TERM_050",
+    "text": "월 관리 요금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0249",
+    "term_id": "TERM_050",
+    "text": "건물 관리 요금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0250",
+    "term_id": "TERM_050",
+    "text": "관리 명목 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0251",
+    "term_id": "TERM_051",
+    "text": "수도 전기 가스 요금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0252",
+    "term_id": "TERM_051",
+    "text": "사용 요금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0253",
+    "term_id": "TERM_051",
+    "text": "전기료 수도료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0254",
+    "term_id": "TERM_051",
+    "text": "가스비 전기비",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0255",
+    "term_id": "TERM_051",
+    "text": "공공요금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0256",
+    "term_id": "TERM_052",
+    "text": "집 고치기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0257",
+    "term_id": "TERM_052",
+    "text": "시설 수리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0258",
+    "term_id": "TERM_052",
+    "text": "고장 수리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0259",
+    "term_id": "TERM_052",
+    "text": "주택 보수",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0260",
+    "term_id": "TERM_052",
+    "text": "설비 고치기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0261",
+    "term_id": "TERM_053",
+    "text": "수리할 의무",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0262",
+    "term_id": "TERM_053",
+    "text": "고장 고쳐줄 책임",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0263",
+    "term_id": "TERM_053",
+    "text": "임대인 수리 책임",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0264",
+    "term_id": "TERM_053",
+    "text": "시설 보수 의무",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0265",
+    "term_id": "TERM_053",
+    "text": "집 수선 책임",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0266",
+    "term_id": "TERM_054",
+    "text": "집 결함",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0267",
+    "term_id": "TERM_054",
+    "text": "시설 불량",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0268",
+    "term_id": "TERM_054",
+    "text": "주택 문제점",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0269",
+    "term_id": "TERM_054",
+    "text": "건물 결함",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0270",
+    "term_id": "TERM_054",
+    "text": "설비 하자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0271",
+    "term_id": "TERM_055",
+    "text": "원래 상태로 복구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0272",
+    "term_id": "TERM_055",
+    "text": "처음 상태로 돌리기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0273",
+    "term_id": "TERM_055",
+    "text": "퇴거 복구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0274",
+    "term_id": "TERM_055",
+    "text": "원상 복구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0275",
+    "term_id": "TERM_055",
+    "text": "집 복구 요구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0276",
+    "term_id": "TERM_056",
+    "text": "필수 수리 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0277",
+    "term_id": "TERM_056",
+    "text": "보존에 필요한 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0278",
+    "term_id": "TERM_056",
+    "text": "필수 유지 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0279",
+    "term_id": "TERM_056",
+    "text": "물건 보존 지출",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0280",
+    "term_id": "TERM_056",
+    "text": "필요한 보수 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0281",
+    "term_id": "TERM_057",
+    "text": "가치 개선 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0282",
+    "term_id": "TERM_057",
+    "text": "가치 높이는 지출",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0283",
+    "term_id": "TERM_057",
+    "text": "시설 개선에 든 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0284",
+    "term_id": "TERM_057",
+    "text": "목적물 가치 증가 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0285",
+    "term_id": "TERM_057",
+    "text": "개량 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0286",
+    "term_id": "TERM_058",
+    "text": "피해 보상 요구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0287",
+    "term_id": "TERM_058",
+    "text": "손해 갚기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0288",
+    "term_id": "TERM_058",
+    "text": "피해 금액 청구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0289",
+    "term_id": "TERM_058",
+    "text": "손해액 보전",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0290",
+    "term_id": "TERM_058",
+    "text": "배상 청구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0291",
+    "term_id": "TERM_059",
+    "text": "약속한 의무 미이행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0292",
+    "term_id": "TERM_059",
+    "text": "계약 의무 위반",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0293",
+    "term_id": "TERM_059",
+    "text": "지급 의무 미이행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0294",
+    "term_id": "TERM_059",
+    "text": "약정 불이행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0295",
+    "term_id": "TERM_059",
+    "text": "채무 미이행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0296",
+    "term_id": "TERM_060",
+    "text": "서로 동시에 이행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0297",
+    "term_id": "TERM_060",
+    "text": "돈과 집 반환 동시 처리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0298",
+    "term_id": "TERM_060",
+    "text": "서로 맞바꿔 이행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0299",
+    "term_id": "TERM_060",
+    "text": "동시 이행 항변",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0300",
+    "term_id": "TERM_060",
+    "text": "상대방 이행과 동시 지급",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0301",
+    "term_id": "TERM_061",
+    "text": "계약 위반 시 돈",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0302",
+    "term_id": "TERM_061",
+    "text": "약정 위반 금액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0303",
+    "term_id": "TERM_061",
+    "text": "위약 시 지급금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0304",
+    "term_id": "TERM_061",
+    "text": "계약 위반 배상 약정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0305",
+    "term_id": "TERM_061",
+    "text": "위약금 조항",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0306",
+    "term_id": "TERM_062",
+    "text": "늦게 지급한 손해금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0307",
+    "term_id": "TERM_062",
+    "text": "지급 지연 배상",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0308",
+    "term_id": "TERM_062",
+    "text": "연체 손해금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0309",
+    "term_id": "TERM_062",
+    "text": "지급 지체 손해",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0310",
+    "term_id": "TERM_062",
+    "text": "돈을 늦게 줘서 생긴 손해금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0311",
+    "term_id": "TERM_063",
+    "text": "권리 등록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0312",
+    "term_id": "TERM_063",
+    "text": "부동산 등재",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0313",
+    "term_id": "TERM_063",
+    "text": "등기 기록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0314",
+    "term_id": "TERM_063",
+    "text": "등기 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0315",
+    "term_id": "TERM_063",
+    "text": "부동산 권리 등록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0316",
+    "term_id": "TERM_064",
+    "text": "등기부등본",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0317",
+    "term_id": "TERM_064",
+    "text": "등기 증명서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0318",
+    "term_id": "TERM_064",
+    "text": "집 등기 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0319",
+    "term_id": "TERM_064",
+    "text": "부동산 등기부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0320",
+    "term_id": "TERM_064",
+    "text": "부동산 권리 확인 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0321",
+    "term_id": "TERM_065",
+    "text": "집 소유 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0322",
+    "term_id": "TERM_065",
+    "text": "집 주인 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0323",
+    "term_id": "TERM_065",
+    "text": "부동산 소유 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0324",
+    "term_id": "TERM_065",
+    "text": "소유 명의",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0325",
+    "term_id": "TERM_065",
+    "text": "주택 소유권",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0326",
+    "term_id": "TERM_066",
+    "text": "저당 설정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0327",
+    "term_id": "TERM_066",
+    "text": "부동산 담보권",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0328",
+    "term_id": "TERM_066",
+    "text": "저당 잡힌 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0329",
+    "term_id": "TERM_066",
+    "text": "저당권 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0330",
+    "term_id": "TERM_066",
+    "text": "저당권 설정 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0331",
+    "term_id": "TERM_067",
+    "text": "근저당",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0332",
+    "term_id": "TERM_067",
+    "text": "근저당 설정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0333",
+    "term_id": "TERM_067",
+    "text": "근저당 잡힘",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0334",
+    "term_id": "TERM_067",
+    "text": "근저당권 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0335",
+    "term_id": "TERM_067",
+    "text": "근저당권 설정 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0336",
+    "term_id": "TERM_068",
+    "text": "최고 담보 한도",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0337",
+    "term_id": "TERM_068",
+    "text": "근저당 채권 한도",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0338",
+    "term_id": "TERM_068",
+    "text": "등기상 채권 최고 금액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0339",
+    "term_id": "TERM_068",
+    "text": "근저당 최고액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0340",
+    "term_id": "TERM_068",
+    "text": "최고 채권액",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0341",
+    "term_id": "TERM_069",
+    "text": "앞선 순위 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0342",
+    "term_id": "TERM_069",
+    "text": "먼저 설정된 권리",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0343",
+    "term_id": "TERM_069",
+    "text": "우선순위 담보",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0344",
+    "term_id": "TERM_069",
+    "text": "선순위 담보",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0345",
+    "term_id": "TERM_069",
+    "text": "앞순위 채권",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0346",
+    "term_id": "TERM_070",
+    "text": "먼저 들어온 세입자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0347",
+    "term_id": "TERM_070",
+    "text": "앞 순위 세입자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0348",
+    "term_id": "TERM_070",
+    "text": "선순위 세입자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0349",
+    "term_id": "TERM_070",
+    "text": "먼저 보호되는 임차인 후보",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0350",
+    "term_id": "TERM_070",
+    "text": "기존 임차인 순위",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0351",
+    "term_id": "TERM_071",
+    "text": "임시 압류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0352",
+    "term_id": "TERM_071",
+    "text": "재산 보전 가압류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0353",
+    "term_id": "TERM_071",
+    "text": "가압류 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0354",
+    "term_id": "TERM_071",
+    "text": "가압류 걸림",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0355",
+    "term_id": "TERM_071",
+    "text": "채권 보전 조치",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0356",
+    "term_id": "TERM_072",
+    "text": "재산 압류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0357",
+    "term_id": "TERM_072",
+    "text": "집 압류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0358",
+    "term_id": "TERM_072",
+    "text": "부동산 압류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0359",
+    "term_id": "TERM_072",
+    "text": "압류 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0360",
+    "term_id": "TERM_072",
+    "text": "압류 걸림",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0361",
+    "term_id": "TERM_073",
+    "text": "법원 경매",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0362",
+    "term_id": "TERM_073",
+    "text": "경매로 나온 집",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0363",
+    "term_id": "TERM_073",
+    "text": "집 경매 절차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0364",
+    "term_id": "TERM_073",
+    "text": "부동산 경매",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0365",
+    "term_id": "TERM_073",
+    "text": "경매 매각",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0366",
+    "term_id": "TERM_074",
+    "text": "공매 처분",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0367",
+    "term_id": "TERM_074",
+    "text": "공매 나온 집",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0368",
+    "term_id": "TERM_074",
+    "text": "공매 매각",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0369",
+    "term_id": "TERM_074",
+    "text": "부동산 공매",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0370",
+    "term_id": "TERM_074",
+    "text": "공매 절차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0371",
+    "term_id": "TERM_075",
+    "text": "배당 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0372",
+    "term_id": "TERM_075",
+    "text": "경매 배당을 요구",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0373",
+    "term_id": "TERM_075",
+    "text": "배당요구 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0374",
+    "term_id": "TERM_075",
+    "text": "배당 참여 요청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0375",
+    "term_id": "TERM_075",
+    "text": "경매 배당 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0376",
+    "term_id": "TERM_076",
+    "text": "배당 받는 순서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0377",
+    "term_id": "TERM_076",
+    "text": "경매 배당 순번",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0378",
+    "term_id": "TERM_076",
+    "text": "변제 순서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0379",
+    "term_id": "TERM_076",
+    "text": "배당 우선순위",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0380",
+    "term_id": "TERM_076",
+    "text": "채권 배당 순위",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0381",
+    "term_id": "TERM_077",
+    "text": "배당 신청 마감",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0382",
+    "term_id": "TERM_077",
+    "text": "배당 요구 기한",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0383",
+    "term_id": "TERM_077",
+    "text": "배당요구 마감일",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0384",
+    "term_id": "TERM_077",
+    "text": "배당 신청 마지막 날",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0385",
+    "term_id": "TERM_077",
+    "text": "경매 배당 신청 기한",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0386",
+    "term_id": "TERM_078",
+    "text": "신탁된 집 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0387",
+    "term_id": "TERM_078",
+    "text": "부동산 신탁 기록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0388",
+    "term_id": "TERM_078",
+    "text": "신탁 등재",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0389",
+    "term_id": "TERM_078",
+    "text": "신탁부동산 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0390",
+    "term_id": "TERM_078",
+    "text": "신탁 명의 등기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0391",
+    "term_id": "TERM_079",
+    "text": "신탁 내용 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0392",
+    "term_id": "TERM_079",
+    "text": "신탁 조건 확인 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0393",
+    "term_id": "TERM_079",
+    "text": "신탁원부 열람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0394",
+    "term_id": "TERM_079",
+    "text": "신탁 원본 기록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0395",
+    "term_id": "TERM_079",
+    "text": "신탁 관련 등기 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0396",
+    "term_id": "TERM_080",
+    "text": "건물 대장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0397",
+    "term_id": "TERM_080",
+    "text": "건축물 기록",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0398",
+    "term_id": "TERM_080",
+    "text": "건물 용도 확인 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0399",
+    "term_id": "TERM_080",
+    "text": "건축물 현황 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0400",
+    "term_id": "TERM_080",
+    "text": "건축물대장 열람",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0401",
+    "term_id": "TERM_081",
+    "text": "불법 증축 의심 건물",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0402",
+    "term_id": "TERM_081",
+    "text": "건축법 위반 건물",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0403",
+    "term_id": "TERM_081",
+    "text": "위반 표시 건물",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0404",
+    "term_id": "TERM_081",
+    "text": "무단 용도 변경 의심",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0405",
+    "term_id": "TERM_081",
+    "text": "위반건축물 표시",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0406",
+    "term_id": "TERM_082",
+    "text": "부동산 중개사",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0407",
+    "term_id": "TERM_082",
+    "text": "부동산 중개인",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0408",
+    "term_id": "TERM_082",
+    "text": "공인 중개사",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0409",
+    "term_id": "TERM_082",
+    "text": "중개업자 확인",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0410",
+    "term_id": "TERM_082",
+    "text": "집 소개하는 중개사",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0411",
+    "term_id": "TERM_083",
+    "text": "중개하는 매물",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0412",
+    "term_id": "TERM_083",
+    "text": "중개할 집",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0413",
+    "term_id": "TERM_083",
+    "text": "부동산 매물",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0414",
+    "term_id": "TERM_083",
+    "text": "계약 대상 주택",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0415",
+    "term_id": "TERM_083",
+    "text": "중개 대상 부동산",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0416",
+    "term_id": "TERM_084",
+    "text": "복비",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0417",
+    "term_id": "TERM_084",
+    "text": "부동산 수수료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0418",
+    "term_id": "TERM_084",
+    "text": "중개 수수료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0419",
+    "term_id": "TERM_084",
+    "text": "중개료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0420",
+    "term_id": "TERM_084",
+    "text": "중개 비용",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0421",
+    "term_id": "TERM_085",
+    "text": "매물 확인 설명서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0422",
+    "term_id": "TERM_085",
+    "text": "중개 확인서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0423",
+    "term_id": "TERM_085",
+    "text": "매물 설명 서류",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0424",
+    "term_id": "TERM_085",
+    "text": "중개대상물 설명서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0425",
+    "term_id": "TERM_085",
+    "text": "부동산 확인 설명 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0426",
+    "term_id": "TERM_086",
+    "text": "중개 과정 피해",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0427",
+    "term_id": "TERM_086",
+    "text": "부동산 중개 피해",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0428",
+    "term_id": "TERM_086",
+    "text": "중개업무 사고",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0429",
+    "term_id": "TERM_086",
+    "text": "중개 관련 손해",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0430",
+    "term_id": "TERM_086",
+    "text": "중개 과정 분쟁",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0431",
+    "term_id": "TERM_087",
+    "text": "중개 사고 보상 제도",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0432",
+    "term_id": "TERM_087",
+    "text": "중개사 공제",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0433",
+    "term_id": "TERM_087",
+    "text": "중개 배상 보장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0434",
+    "term_id": "TERM_087",
+    "text": "중개 피해 보장",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0435",
+    "term_id": "TERM_087",
+    "text": "중개사 배상책임 보험",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0436",
+    "term_id": "TERM_088",
+    "text": "전월세 신고",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0437",
+    "term_id": "TERM_088",
+    "text": "임대차 신고",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0438",
+    "term_id": "TERM_088",
+    "text": "월세 신고",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0439",
+    "term_id": "TERM_088",
+    "text": "전세 계약 신고",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0440",
+    "term_id": "TERM_088",
+    "text": "주택 계약 신고",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0441",
+    "term_id": "TERM_089",
+    "text": "신고 마감",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0442",
+    "term_id": "TERM_089",
+    "text": "신고해야 하는 날짜",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0443",
+    "term_id": "TERM_089",
+    "text": "신고 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0444",
+    "term_id": "TERM_089",
+    "text": "신고 마지막 날",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0445",
+    "term_id": "TERM_089",
+    "text": "신고 가능한 기한",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0446",
+    "term_id": "TERM_090",
+    "text": "행정상 제재금",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0447",
+    "term_id": "TERM_090",
+    "text": "신고 지연 과태료",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0448",
+    "term_id": "TERM_090",
+    "text": "과태료 부과",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0449",
+    "term_id": "TERM_090",
+    "text": "신고 누락 제재",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0450",
+    "term_id": "TERM_090",
+    "text": "과태료 납부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0451",
+    "term_id": "TERM_091",
+    "text": "등록 임대업자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0452",
+    "term_id": "TERM_091",
+    "text": "임대주택 사업자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0453",
+    "term_id": "TERM_091",
+    "text": "임대업 등록자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0454",
+    "term_id": "TERM_091",
+    "text": "임대사업 등록 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0455",
+    "term_id": "TERM_091",
+    "text": "집 임대 사업자",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0456",
+    "term_id": "TERM_092",
+    "text": "민간 임대주택",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0457",
+    "term_id": "TERM_092",
+    "text": "민간 임대 아파트",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0458",
+    "term_id": "TERM_092",
+    "text": "민간 등록임대주택",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0459",
+    "term_id": "TERM_092",
+    "text": "민간 임대사업 주택",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0460",
+    "term_id": "TERM_092",
+    "text": "민간 임대 공급 주택",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0461",
+    "term_id": "TERM_093",
+    "text": "의무 임대 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0462",
+    "term_id": "TERM_093",
+    "text": "임대해야 하는 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0463",
+    "term_id": "TERM_093",
+    "text": "등록 임대 의무기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0464",
+    "term_id": "TERM_093",
+    "text": "임대 유지 의무 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0465",
+    "term_id": "TERM_093",
+    "text": "의무 임대 종료일",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0466",
+    "term_id": "TERM_094",
+    "text": "내용 증명 우편",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0467",
+    "term_id": "TERM_094",
+    "text": "우체국 내용증명",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0468",
+    "term_id": "TERM_094",
+    "text": "요구 사항을 기록한 우편",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0469",
+    "term_id": "TERM_094",
+    "text": "통지 내용 증명",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0470",
+    "term_id": "TERM_094",
+    "text": "내용증명 보내기",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0471",
+    "term_id": "TERM_095",
+    "text": "법원 지급 명령",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0472",
+    "term_id": "TERM_095",
+    "text": "지급명령 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0473",
+    "term_id": "TERM_095",
+    "text": "독촉 절차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0474",
+    "term_id": "TERM_095",
+    "text": "돈 지급 명령 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0475",
+    "term_id": "TERM_095",
+    "text": "법원 독촉 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0476",
+    "term_id": "TERM_096",
+    "text": "보증금 돌려달라는 소송",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0477",
+    "term_id": "TERM_096",
+    "text": "전세금 반환 소송",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0478",
+    "term_id": "TERM_096",
+    "text": "보증금 반환 소송",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0479",
+    "term_id": "TERM_096",
+    "text": "임대보증금 청구 소송",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0480",
+    "term_id": "TERM_096",
+    "text": "보증금 민사소송",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0481",
+    "term_id": "TERM_097",
+    "text": "임대차 조정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0482",
+    "term_id": "TERM_097",
+    "text": "분쟁 합의 조정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0483",
+    "term_id": "TERM_097",
+    "text": "전월세 분쟁 조정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0484",
+    "term_id": "TERM_097",
+    "text": "조정 신청",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0485",
+    "term_id": "TERM_097",
+    "text": "임대인 임차인 분쟁 조정",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0486",
+    "term_id": "TERM_098",
+    "text": "강제 이행 절차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0487",
+    "term_id": "TERM_098",
+    "text": "법원 집행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0488",
+    "term_id": "TERM_098",
+    "text": "재산 강제 집행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0489",
+    "term_id": "TERM_098",
+    "text": "판결 후 강제 절차",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0490",
+    "term_id": "TERM_098",
+    "text": "채권 집행",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0491",
+    "term_id": "TERM_099",
+    "text": "강제집행 근거 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0492",
+    "term_id": "TERM_099",
+    "text": "집행 가능한 법적 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0493",
+    "term_id": "TERM_099",
+    "text": "집행 근거",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0494",
+    "term_id": "TERM_099",
+    "text": "집행권원 확보",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0495",
+    "term_id": "TERM_099",
+    "text": "법적 집행 근거 문서",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0496",
+    "term_id": "TERM_100",
+    "text": "청구권 시효",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0497",
+    "term_id": "TERM_100",
+    "text": "권리 행사 시효",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0498",
+    "term_id": "TERM_100",
+    "text": "시효 기간",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0499",
+    "term_id": "TERM_100",
+    "text": "권리 소멸 시점",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0500",
+    "term_id": "TERM_100",
+    "text": "시효 완성 여부",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0501",
+    "term_id": "TERM_044",
+    "text": "월세",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  },
+  {
+    "alias_id": "ALIAS_0502",
+    "term_id": "TERM_052",
+    "text": "수리비",
+    "relation": "QUERY_HINT",
+    "review_status": "PENDING"
+  }
+]
