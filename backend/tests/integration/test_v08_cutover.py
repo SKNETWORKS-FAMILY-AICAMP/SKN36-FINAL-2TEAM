@@ -1,4 +1,6 @@
 from dataclasses import replace
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import json
 from os import environ
 from types import SimpleNamespace
@@ -66,6 +68,9 @@ def test_v08_login_draft_and_rls(v08_client, tmp_path):
     headers_a = bearer(login_a["tokens"])
     headers_b = bearer(login(client, "18" + suffix)["tokens"])
     assert client.get("/api/v1/users/me", headers=headers_a).json()["data"]["user"]["user_id"] == login_a["user"]["user_id"]
+    age_update = client.patch("/api/v1/users/me", headers=headers_a, json={"age_band": "19-24"})
+    assert age_update.status_code == 200, age_update.text
+    assert age_update.json()["data"]["user"]["age_band"] == "20_24"
     profile = client.patch("/api/v1/users/me", headers=headers_a,
                            json={"age_band":"35_PLUS","employment_type":"EMPLOYED","household_size":2})
     assert profile.status_code == 200, profile.text
@@ -412,6 +417,58 @@ def test_v08_published_recommendation_and_report(v08_client):
     assert response.json()["data"]["content"]["recommendations"][0]["items"][0]["item_id"] == item
 
 
+def test_v08_member_recommendation_snapshots(v08_client):
+    subject = environ.get("V08_TEST_PUBLISHED_RECOMMENDATION_SUBJECT")
+    job_id = environ.get("V08_TEST_PUBLISHED_RECOMMENDATION_JOB")
+    if not subject or not job_id:
+        pytest.skip("requires an isolated published recommendation")
+    client = v08_client
+    owner = bearer(login(client, subject)["tokens"])
+    other = bearer(login(client, "62" + str(uuid4().int % 10**12))["tokens"])
+    root = "/api/v1/recommendations/" + job_id
+    item_id = client.get(root + "/items", headers=owner).json()["data"]["lists"][0]["items"][0]["item_id"]
+    routes_path = f"{root}/items/{item_id}/points/1/routes"
+    assert client.get(routes_path, headers=other).status_code == 404
+    assert client.get(f"{root}/items/{item_id}/points/2/routes", headers=owner).status_code == 404
+    routes = client.get(routes_path, headers=owner)
+    assert routes.status_code == 200, routes.text
+    assert routes.json()["data"]["data_status"] == "ESTIMATED"
+    assert routes.json()["data"]["routes"][0]["duration_minutes"] == 20
+
+    other_path = root + "/other-items"
+    assert client.get(other_path, params={"region_scope": "SEOUL"}, headers=other).status_code == 404
+    assert client.get(other_path, params={"region_scope": "SEOUL", "cursor": "invalid"}, headers=owner).status_code == 400
+    rest = client.get(other_path, params={"region_scope": "SEOUL"}, headers=owner)
+    assert rest.status_code == 200, rest.text
+    assert rest.json()["data"]["items"] == []
+
+    base = "/api/v1/users/me/recommendations"
+    detail = f"{base}/{job_id}"
+    pin = detail + "/pin"
+    pending = environ.get("V08_TEST_FAILED_RECOMMENDATION_JOB")
+    assert client.get(base).status_code == 401
+    assert client.get(detail, headers=other).status_code == 404
+    assert client.put(pin, headers=other).status_code == 404
+    if pending:
+        assert client.put(f"{base}/{pending}/pin", headers=owner).status_code == 409
+    before = client.get(detail, headers=owner)
+    assert before.status_code == 200, before.text
+    snapshot = before.json()["data"]["recommendation"]
+    assert snapshot["top_items"][0]["item_id"] == item_id
+    assert snapshot["conditions"]["monthly_income"] == 3000000
+    for _ in range(2):
+        response = client.put(pin, headers=owner)
+        assert response.status_code == 200, response.text
+        assert response.json()["data"] == {"job_id": job_id, "pinned": True}
+    listing = client.get(base, headers=owner).json()["data"]
+    pinned = snapshot | {"pinned": True}
+    assert pinned in listing["recent"] and pinned in listing["pinned"]
+    assert client.get(base, headers=other).json()["data"]["recent"] == []
+    for _ in range(2):
+        assert client.delete(pin, headers=owner).json()["data"] == {"job_id": job_id, "pinned": False}
+    assert client.get(detail, headers=owner).json()["data"]["recommendation"] == snapshot
+
+
 def test_v08_recommendation_retry(v08_client):
     subject = environ.get("V08_TEST_PUBLISHED_RECOMMENDATION_SUBJECT")
     failed_job = environ.get("V08_TEST_FAILED_RECOMMENDATION_JOB")
@@ -480,6 +537,8 @@ def test_v08_recommendation_create(v08_client):
     created = client.post(path, headers=owner | key, json=payload)
     assert created.status_code == 202, created.text
     assert created.json()["data"]["job"]["status"] == "QUEUED"
+    departure = datetime.fromisoformat(created.json()["data"]["job"]["commute_reference_time"]).astimezone(ZoneInfo("Asia/Seoul"))
+    assert departure.weekday() < 5 and (departure.hour, departure.minute) == (8, 30)
     assert client.post(path, headers=owner | key, json=payload).json()["data"] == created.json()["data"]
     assert client.post(path, headers=owner | key, json={"revision_id": revision}).status_code == 409
     from backend.app.modules.designs.weights import FACILITY_CODES

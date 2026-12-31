@@ -1,5 +1,7 @@
 """Integration tests: member designs."""
 
+import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 import pytest
@@ -407,3 +409,29 @@ def test_active_revision_is_owned_and_draft_edits_do_not_change_snapshot(client)
     assert client.patch(path, headers=owner, json={"version": 1, "assets": 2_000_000}).status_code == 200
     data = client.get(path, headers=owner).json()["data"]
     assert data["design"]["assets"] == 2_000_000 and data["active_revision"] == snapshot
+
+
+def test_expense_guides_require_member_and_read_versioned_reference_data(client):
+    settings = client.app.state.settings
+    headers = bearer(login(client, "42415")["tokens"])
+    path = "/api/v1/expense-guides"
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=headers).status_code == 503
+    client.app.state.settings = replace(settings, expense_guide_catalog=json.dumps({
+        "data_version": "test-reference",
+        "items": [
+            {"age_band": "19-24", "household_size": 1, "category": "FOOD", "data_status": "AVAILABLE",
+             "source": "test", "as_of": "2026-12-29", "monthly_amount_won": 220000},
+            {"age_band": "19-24", "household_size": 1, "category": "TRANSPORT",
+             "data_status": "INSUFFICIENT_SAMPLE", "source": "test", "as_of": "2026-12-29"},
+            {"age_band": "30-34", "household_size": 2, "category": "FOOD", "data_status": "AVAILABLE",
+             "source": "test", "as_of": "2026-12-29", "monthly_amount_won": 420000},
+        ],
+    }))
+    result = client.get(path, params={"age_band": "19-24", "household_size": 1}, headers=headers)
+    assert result.status_code == 200, result.text
+    assert result.json()["data"]["data_version"] == "test-reference"
+    items = result.json()["data"]["items"]
+    assert [(item["category"], item["monthly_amount_won"]) for item in items] == [("FOOD", 220000), ("TRANSPORT", None)]
+    assert items[1]["data_status"] == "INSUFFICIENT_SAMPLE"
+    assert client.get(path, params={"household_size": 0}, headers=headers).status_code == 422

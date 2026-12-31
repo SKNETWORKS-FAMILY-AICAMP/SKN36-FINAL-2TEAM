@@ -1,4 +1,6 @@
 from collections import defaultdict
+from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
@@ -45,6 +47,12 @@ def create_recommendation(db: Session, owner: UUID, body: RecommendationRequest,
         raise ApiError(409, "JOB_CONFLICT", "추천 조건이 변경되었습니다. 다시 시도해 주세요.") from None
 
 
+def _commute_reference_time(now: datetime) -> datetime:
+    local = now.astimezone(ZoneInfo("Asia/Seoul"))
+    days_to_weekday = 7 - local.weekday() if local.weekday() >= 5 else 0
+    return datetime.combine(local.date() + timedelta(days=days_to_weekday), time(8, 30), local.tzinfo)
+
+
 def _enqueue_native(db: Session, params: dict) -> Job:
     revision = db.execute(text("""
         SELECT d.design_id,r.rent_limit_won,r.longitude,r.latitude,r.commute_limit_min
@@ -71,10 +79,11 @@ def _enqueue_native(db: Session, params: dict) -> Job:
             score_version,representative_method_version,commute_method_version,commute_reference_time,source_mode,
             api_created,api_requested_weight_id)
         VALUES (:owner,:design,:revision,:native,:release,:key,:model_version,:score_version,
-                :representative_method_version,:commute_method_version,clock_timestamp(),:mode,true,:weight)
+                :representative_method_version,:commute_method_version,:reference_time,:mode,true,:weight)
         RETURNING run_id
     """), params | {field: runtime[field] for field in required} | {"design": revision.design_id, "native": weight_id,
-                             "release": release.release_id, "mode": release.mode})
+                             "release": release.release_id, "mode": release.mode,
+                             "reference_time": _commute_reference_time(datetime.now(timezone.utc))})
     job = get_job(db, params["owner"], db.scalar(text("SELECT ops.enqueue(:run)"), {"run": run}))
     db.commit()
     return job
@@ -137,7 +146,7 @@ def preview_candidates(db: Session, owner: UUID, revision_id: UUID) -> Candidate
 
 def get_job(db: Session, owner: UUID, job_id: UUID) -> Job:
     row = db.execute(text("""
-        SELECT j.job_id,j.status,j.progress,j.stage,j.error_code,j.created_at,j.completed_at
+        SELECT j.job_id,j.status,j.progress,j.stage,j.error_code,j.created_at,j.completed_at,r.commute_reference_time
         FROM ops.jobs j JOIN reco.runs r USING(run_id)
         WHERE r.user_id=:owner AND j.job_type='RECOMMEND' AND j.job_id=:id
     """), {"owner": owner, "id": job_id}).one_or_none()
@@ -147,7 +156,7 @@ def get_job(db: Session, owner: UUID, job_id: UUID) -> Job:
                progress=0 if row.status == "QUEUED" and row.progress is None else row.progress,
                stage=row.stage or ("COMPUTING" if row.status == "RUNNING" else None),
                error_code=row.error_code, created_at=row.created_at,
-               finished_at=row.completed_at)
+               finished_at=row.completed_at, commute_reference_time=row.commute_reference_time.astimezone(timezone.utc))
 
 
 def retry_recommendation(db: Session, owner: UUID, job_id: UUID, key: str | None) -> Job:

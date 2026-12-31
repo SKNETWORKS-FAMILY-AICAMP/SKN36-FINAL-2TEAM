@@ -80,6 +80,7 @@ class Settings:
     guest_market_min_samples: int | None = None
     guest_recommendation_endpoint: str = field(default="", repr=False)
     guest_lifestyle_presets: str = field(default="", repr=False)
+    expense_guide_catalog: str = field(default="", repr=False)
     public_policy_model_endpoint: str = field(default="", repr=False)
     guest_legal_model_endpoint: str = field(default="", repr=False)
     guest_legal_source_registry: str = field(default="", repr=False)
@@ -173,6 +174,7 @@ class Settings:
             guest_lifestyle_presets=environ.get("GUEST_LIFESTYLE_PRESETS", "").strip(),
             public_policy_model_endpoint=environ.get("PUBLIC_POLICY_MODEL_ENDPOINT", "").strip(),
             guest_legal_model_endpoint=environ.get("GUEST_LEGAL_MODEL_ENDPOINT", "").strip(),
+            expense_guide_catalog=environ.get("EXPENSE_GUIDE_CATALOG", "").strip(),
             guest_legal_source_registry=environ.get("GUEST_LEGAL_SOURCE_REGISTRY", "").strip(),
             contract_quarantine_dir=environ.get("CONTRACT_QUARANTINE_DIR", "").strip(),
             contract_processor_url=environ.get("CONTRACT_PROCESSOR_URL", "").strip(),
