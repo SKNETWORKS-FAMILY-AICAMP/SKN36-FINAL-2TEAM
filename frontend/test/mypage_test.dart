@@ -111,7 +111,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(currentPainter().shouldRepaint(first), isFalse);
 
+    camera.zoomBy(1.25, const Offset(120, 120));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(currentPainter().shouldRepaint(first), isFalse);
+
+    camera.zoomBy(0.75, const Offset(120, 120));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(currentPainter().shouldRepaint(first), isFalse);
+
+    // 멈추면 새 그림을 한 장면에 한 조각씩 만든 뒤 바꾼다.
     await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
     final settled = currentPainter();
     expect(settled.shouldRepaint(first), isTrue);
 
