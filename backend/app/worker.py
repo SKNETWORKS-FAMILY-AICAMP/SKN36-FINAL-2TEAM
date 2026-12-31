@@ -27,6 +27,7 @@ from .modules.recommendations.runtime import (
 )
 from .modules.recommendations.service import process_next_recommendation
 from .modules.recommendations.v08_worker import process_next as process_v08_recommendation
+from .modules.reports.pdf import process_next_pdf
 from .modules.reports.worker import process_next_report
 from .modules.reports.v08 import process_next as process_v08_report
 
@@ -89,10 +90,11 @@ def run_v08_workers(settings: Settings) -> None:
                 unlinked = _run_v08_queue("identity_unlink", identity, unlink_pending, kakao)
                 erased = _run_v08_queue("eraser", eraser, erase_next)
                 reported = _run_v08_queue("report", reports, process_v08_report)
+                rendered = _run_v08_queue("report", reports, process_next_pdf)
                 recommended = _run_v08_queue("recommendation", recommendations, process_v08_recommendation,
                                              evaluator, settings.v08_recommendation_endpoint,
                                              settings.model_service_token, worker_id)
-                if not (processed or analyzed or unlinked or erased or reported or recommended):
+                if not (processed or analyzed or unlinked or erased or reported or rendered or recommended):
                     sleep(2)
     except KeyboardInterrupt:
         return
