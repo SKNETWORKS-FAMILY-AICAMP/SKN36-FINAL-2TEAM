@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..designs.schemas import Budget, DesignInput, Title
 from ..recommendations.schemas import JobStatus, RecommendationList, RecommendationListResponse, Warning
@@ -48,7 +48,7 @@ class ReportList(BaseModel):
 
 
 class ReportContent(BaseModel):
-    version: Literal[1] = 1
+    version: int = Field(default=1, ge=1)
     revision_id: UUID
     job_id: UUID | None = None
     calculation: Budget
