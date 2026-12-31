@@ -48,6 +48,33 @@ abstract final class AppColors {
   static const accent = Color(0xFFF59E20);
   static const warning = Color(0xFFB45309);
   static const error = Color(0xFFB42318);
+
+  // 넓은 화면 왼쪽 메뉴(추천·도우미·마이페이지 공통).
+  static const railBorder = Color(0xFFAFC3AD);
+  static const railTitle = Color(0xFF0F2A1D);
+  static const mypageRailTitle = Color(0xFF133E28);
+  static const railRule = Color(0xFFA8C3A0);
+  static const railBottomRule = Color(0xFFB9CDB5);
+  static const railBottomText = Color(0xFF195D35);
+  static const railShadow = Color(0xFFD9E8D2);
+  static const railRay = Color(0xFFF2A91D);
+  static const railScope = Color(0xFF195C38);
+  static const railNote = Color(0xFF536356);
+  static const railProgressText = Color(0xFF405947);
+  static const railProgressTrack = Color(0xFFD8E5D2);
+  static const railMenuText = Color(0xFF2C4A35);
+  static const railMenuHover = Color(0xFFEAF3E4);
+  static const railMenuSelected = Color(0xFFDCEBD8);
+  static const railMenuSelectedText = Color(0xFF0F5B33);
+  static const mypageRailLine = Color(0xFFC7D6C1);
+  static const mypageMenuSelectedText = Color(0xFF135F38);
+  static const mypageBadge = Color(0xFFC64B13);
+  static const recentHeading = Color(0xFF5C7260);
+  static const recentMeta = Color(0xFF62765F);
+  static const recentPin = Color(0xFF6B806B);
+  static const recentThumb = Color(0xFFB9CBB4);
+  static const recentHoverFill = Color(0x0D047857);
+  static const recentSelectedFill = Color(0x14047857);
 }
 
 /// 화면 폭 기준. 화면 배치는 이 값으로만 나눈다.
