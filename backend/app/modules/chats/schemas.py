@@ -52,6 +52,8 @@ class DraftInput(DesignInput):
     # 경제 및 사용자 정보
     assets: Won | None = None
     monthly_income: Won | None = None
+    monthly_support_won: Won | None = Field(default=None, exclude_if=lambda value: value is None)
+    one_time_support_won: Won | None = Field(default=None, exclude_if=lambda value: value is None)
     income_type: IncomeType | None = None
     age_band: AgeBand | None = None
 

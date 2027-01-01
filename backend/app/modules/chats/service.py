@@ -375,6 +375,7 @@ def _send_model_message(
     )
 
     entries_before = chat.context_entries.copy()
+    workflow_model = getattr(provider, "contract_version", None) == "3.0"
 
     verified_budget = load_verified_budget(
         db,
@@ -403,7 +404,7 @@ def _send_model_message(
 
     scope = (
         confirmed_market_scope(entries_before)
-        if plan.action == "COMPARE_MARKET"
+        if plan.action == "COMPARE_MARKET" and not workflow_model
         else None
     )
 
@@ -431,6 +432,13 @@ def _send_model_message(
         ),
     )
 
+    if workflow_model:
+        from .workflow import supervisor_context, workflow_version
+
+        payload.workflow_context = supervisor_context(db, chat, payload)
+        missing_fields = payload.workflow_context["required_fields"]
+        payload.current_question_key = next((key for key in missing_fields if key in ITEM_KEYS), None)
+
     # 시장 조회 및 모델 호출 전에 기존 챗봇 Row Lock을 해제한다.
     db.rollback()
 
@@ -440,7 +448,7 @@ def _send_model_message(
 
     market = None
 
-    if plan.action == "COMPARE_MARKET":
+    if plan.action == "COMPARE_MARKET" and not workflow_model:
         try:
             if uses_v08(db):
                 bind_actor(db, user_id)
@@ -541,6 +549,9 @@ def _send_model_message(
             "대화 내용이 변경되었습니다. 다시 시도해 주세요.",
         )
 
+    if workflow_model and workflow_version(db, chat_id) != payload.workflow_context["workflow_version"]:
+        raise ApiError(409, "CONTEXT_CONFLICT", "추천 단계가 변경되었습니다. 다시 시도해 주세요.")
+
     latest_budget = load_verified_budget(
         db,
         user_id,
@@ -573,7 +584,7 @@ def _send_model_message(
     # 시장 비교가 준비되지 않았는데 희망 월세 확정 단계로
     # 진행하도록 모델이 요청하면 차단한다.
     if (
-        not market_ready
+        not market_ready and not workflow_model
         and result.next_question_key
         == "housing.rent_limit_won"
     ):

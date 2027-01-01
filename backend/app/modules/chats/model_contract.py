@@ -96,6 +96,8 @@ class SupervisorRequest(DesignInput):
         Field(max_length=10),
     ] = Field(default_factory=list)
 
+    workflow_context: dict[str, JsonValue] | None = Field(default=None, exclude=True)
+
 
 class SupervisorResponse(DesignInput):
     """추천 Supervisor 응답 계약."""

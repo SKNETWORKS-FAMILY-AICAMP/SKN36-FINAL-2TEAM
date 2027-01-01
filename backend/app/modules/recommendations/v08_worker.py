@@ -9,6 +9,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from ...db.v08 import ensure_service_role
+from ...api.errors import ApiError
 
 
 logger = getLogger(__name__)
@@ -20,6 +21,7 @@ class Evaluation(BaseModel):
     partial: bool = False
     warning_code: str | None = None
     missing_reason: str | None = None
+    low_cost_list: list[str] = Field(default_factory=list, max_length=3)
 
 
 def _ranked_rows(rows: list[dict], revision: dict, api_created: bool) -> list[dict]:
@@ -31,13 +33,7 @@ def _ranked_rows(rows: list[dict], revision: dict, api_created: bool) -> list[di
     districts = set(revision.get("selected_gu_codes") or [])
     selected = [row for row in ranked if row["dong"] in dongs or row["dong"][:5] in districts]
     for row in ranked:
-        details = row["details"]
-        counts = details["housing_type_counts"]
-        samples = [details["area_excluded_count"], *(point["trade_count"] for point in row["points"])]
-        if not isinstance(counts, dict) or any(type(value) is not int or value < 0 for value in [
-            *samples, *counts.values(),
-        ]):
-            raise ValueError("Missing or invalid recommendation sample evidence")
+        _validate_sample_evidence(row)
     for scope, candidates in (("SEOUL", ranked), ("SELECTED", selected if api_created else [])):
         within = [row for row in candidates if row.get("within_limits") is True]
         for kind, ranked_list in (("DEFAULT", candidates), ("WITHIN_LIMITS", within)):
@@ -46,8 +42,16 @@ def _ranked_rows(rows: list[dict], revision: dict, api_created: bool) -> list[di
     return result
 
 
+def _validate_sample_evidence(row: dict) -> None:
+    details = row["details"]
+    counts = details["housing_type_counts"]
+    samples = [details["area_excluded_count"], *(point["trade_count"] for point in row["points"])]
+    if not isinstance(counts, dict) or any(type(value) is not int or value < 0 for value in [*samples, *counts.values()]):
+        raise ValueError("Missing or invalid recommendation sample evidence")
+
+
 def _evaluation_input(work: dict) -> dict:
-    return {
+    payload = {
         "run": {key: work["run"][key] for key in (
             "release_id", "model_version", "score_version", "representative_method_version",
             "commute_method_version", "commute_reference_time", "source_mode",
@@ -61,9 +65,38 @@ def _evaluation_input(work: dict) -> dict:
             "facility_weights", "catalog_version", "rule_version", "preset_version",
         )},
     }
+    if "recommendation_workflow" in work:
+        payload["recommendation_workflow"] = {key: value for key, value in work["recommendation_workflow"].items()
+                                              if key != "inference_metadata"}
+        if work.get("low_cost_policy_version"):
+            payload["recommendation_workflow"] = payload["recommendation_workflow"] | {
+                "low_cost_policy_version": work["low_cost_policy_version"],
+            }
+    return payload
 
 
-def process_next(db: Session, http: httpx.Client, endpoint: str, token: str, worker_id: str) -> bool:
+def _attach_low_cost_list(rows: list[dict], codes: list[str], work: dict) -> None:
+    for row in rows:
+        row.get("details", {}).pop("api_low_cost", None)
+    if not codes:
+        return
+    policy = work.get("low_cost_policy_version")
+    if not policy or not work.get("recommendation_workflow", {}).get("low_cost_search_requested"):
+        raise ValueError("Price list was not approved for this recommendation")
+    candidates = {row["dong"]: row["details"] for row in rows if row["evaluation_status"] == "RANKED"}
+    if len(set(codes)) != len(codes) or set(codes) - candidates.keys():
+        raise ValueError("Invalid price list candidates")
+    for rank, code in enumerate(codes, 1):
+        details = candidates[code]
+        rent, count = details.get("market_monthly_rent_q2_won"), details.get("sample_count")
+        if type(rent) is not int or rent < 0 or type(count) is not int or count < 1:
+            raise ValueError("Missing price list evidence")
+        details["api_low_cost"] = {"rank": rank, "monthly_rent_q2_won": rent, "sample_count": count,
+                                   "policy_version": policy}
+
+
+def process_next(db: Session, http: httpx.Client, endpoint: str, token: str, worker_id: str,
+                 spatial_provider=None) -> bool:
     with db.begin():
         ensure_service_role(db, "eh_r3_worker")
         db.execute(text("SELECT ops.api_worker_pulse('recommendation')"))
@@ -76,16 +109,20 @@ def process_next(db: Session, http: httpx.Client, endpoint: str, token: str, wor
         work = db.scalar(text("SELECT ops.work_input(:job,:claim)"), params)
     if work is None:
         return True
+    if work.get("workflow_current") is False:
+        _fail(db, params, "STALE_CONTEXT")
+        return True
     try:
-        response = http.post(endpoint, json=_evaluation_input(work), follow_redirects=False,
+        payload = _evaluation_input(work)
+        if spatial_provider is not None and "recommendation_workflow" in work:
+            payload["spatial_evidence"] = spatial_provider.recommendation_evidence(work)
+        response = http.post(endpoint, json=payload, follow_redirects=False,
                              headers={"Authorization": f"Bearer {token}"})
         response.raise_for_status()
         result = Evaluation.model_validate(response.json())
         rows = _ranked_rows(result.rows, work["revision"], work["run"]["api_created"])
-        with db.begin():
-            db.execute(text("SELECT reco.publish(:job,:claim,CAST(:rows AS jsonb),:partial,:warning,:reason)"),
-                       params | {"rows": dumps(rows, allow_nan=False), "partial": result.partial,
-                                 "warning": result.warning_code, "reason": result.missing_reason})
+        _attach_low_cost_list(rows, result.low_cost_list, work)
+        _publish(db, params, rows, result, check_workflow="recommendation_workflow" in work)
     except httpx.TimeoutException:
         _fail(db, params, "TIMEOUT")
     except httpx.HTTPStatusError as exc:
@@ -93,6 +130,8 @@ def process_next(db: Session, http: httpx.Client, endpoint: str, token: str, wor
         _fail(db, params, "RATE_LIMITED" if status == 429 else "TRANSIENT" if status >= 500 else "INVALID_RESPONSE")
     except httpx.RequestError:
         _fail(db, params, "TRANSIENT")
+    except ApiError as exc:
+        _fail(db, params, "TIMEOUT" if exc.status == 504 else "INVALID_RESPONSE" if exc.status == 502 else "TRANSIENT")
     except (ValidationError, ValueError, KeyError, TypeError):
         _fail(db, params, "INVALID_RESPONSE")
     except DBAPIError as exc:
@@ -101,6 +140,18 @@ def process_next(db: Session, http: httpx.Client, endpoint: str, token: str, wor
         logger.warning("V08 recommendation publication rejected")
         _fail(db, params, "INVALID_RESPONSE")
     return True
+
+
+def _publish(db: Session, params: dict[str, UUID], rows: list[dict], result: Evaluation, *, check_workflow: bool) -> None:
+    with db.begin():
+        if check_workflow:
+            current = db.scalar(text("SELECT ops.api_recommendation_workflow_current(:job,:claim)"), params)
+            if not current:
+                db.execute(text("SELECT ops.fail(:job,:claim,'STALE_CONTEXT')"), params)
+                return
+        db.execute(text("SELECT reco.publish(:job,:claim,CAST(:rows AS jsonb),:partial,:warning,:reason)"),
+                   params | {"rows": dumps(rows, allow_nan=False), "partial": result.partial,
+                             "warning": result.warning_code, "reason": result.missing_reason})
 
 
 def _fail(db: Session, params: dict[str, UUID], code: str) -> None:

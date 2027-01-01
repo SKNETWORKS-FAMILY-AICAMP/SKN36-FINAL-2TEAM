@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ...api.errors import ApiError
 from ..designs.lifestyle_group_presets import LIFESTYLE_GROUP_PRESETS
 from ..designs.lifestyle_schemas import Weights
-from .schemas import (CandidateResponse, Job, RecommendationDetail, RecommendationItem, RecommendationList, RecommendationListResponse,
+from .schemas import (CandidateResponse, Job, LowCostRegion, RecommendationDetail, RecommendationItem, RecommendationList, RecommendationListResponse,
                       RecommendationRequest, RepresentativePoint, ScoreBreakdown, Warning)
 
 
@@ -59,6 +59,7 @@ def _enqueue_native(db: Session, params: dict) -> Job:
     design_id = _lock_recommendation_design(db, params)
     release, runtime = _recommendation_release(db)
     weight_id = _native_weight(db, params, release)
+    _verify_workflow_weight(db, weight_id, release.release_id)
     run = db.scalar(text("""
         INSERT INTO reco.runs(user_id,design_id,revision_id,weight_id,release_id,idempotency_key,model_version,
             score_version,representative_method_version,commute_method_version,commute_reference_time,source_mode,
@@ -71,6 +72,18 @@ def _enqueue_native(db: Session, params: dict) -> Job:
     job = get_job(db, params["owner"], db.scalar(text("SELECT ops.enqueue(:run)"), {"run": run}))
     db.commit()
     return job
+
+
+def _verify_workflow_weight(db: Session, weight_id: UUID, release_id: int) -> None:
+    current = db.scalar(text("""
+        SELECT coalesce(s.context_version=a.context_version AND f.version=a.workflow_version
+          AND a.release_id=:release AND a.evidence_seq=(SELECT coalesce(max(seq),0) FROM chat.messages m
+             WHERE m.session_id=a.session_id AND m.user_id=s.user_id),false)
+        FROM design.api_workflow_weights a LEFT JOIN chat.sessions s USING(session_id)
+        LEFT JOIN chat.api_recommendation_workflows f USING(session_id) WHERE a.weight_id=:weight
+    """), {"weight": weight_id, "release": release_id})
+    if current is False:
+        raise ApiError(409, "CONTEXT_CONFLICT", "추천 조건이 변경되었습니다. 가중치를 다시 확정해 주세요.")
 
 
 def _lock_recommendation_design(db: Session, params: dict) -> UUID:
@@ -297,6 +310,16 @@ def _item(row):
     )
 
 
+def _published_low_cost_items(db: Session, owner: UUID, job_id: UUID) -> list[LowCostRegion]:
+    rows = db.execute(text("""
+        SELECT c.dong,c.details->'api_low_cost' AS summary
+        FROM reco.candidates c JOIN reco.runs r USING(run_id) JOIN design.api_workflow_weights w USING(weight_id)
+        WHERE c.job_id=:job AND r.user_id=:owner AND c.details ? 'api_low_cost'
+        ORDER BY (c.details->'api_low_cost'->>'rank')::integer LIMIT 3
+    """), {"owner": owner, "job": job_id}).all()
+    return [LowCostRegion(admin_dong_id=row.dong, **row.summary) for row in rows]
+
+
 def get_items(db: Session, owner: UUID, job_id: UUID) -> RecommendationListResponse:
     rows = _published(db, owner, job_id)
     groups = defaultdict(list)
@@ -312,6 +335,7 @@ def get_items(db: Session, owner: UUID, job_id: UUID) -> RecommendationListRespo
                for (scope, kind), items in groups.items()],
         within_limits_count=counts.within_limits, commute_unknown_count=counts.unknown,
         warnings=_warnings(rows[0]) if rows else [],
+        low_cost_list=_published_low_cost_items(db, owner, job_id) or None,
     )
 
 

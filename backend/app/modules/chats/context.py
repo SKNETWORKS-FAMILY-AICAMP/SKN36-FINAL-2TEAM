@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from ...api.errors import ApiError
 from ..designs.condition_extraction import extract_conditions
 from ..designs.location import validate_location
-from ..designs.schemas import Location
+from ..designs.schemas import Location, MAX_WON
 from ..regions.fixtures import DISTRICTS
 from .privacy import mask_personal_text
 from .schemas import ChatContext, ContextPatch, DraftHousing, DraftInput, ItemStatus
@@ -90,6 +90,10 @@ def _validate_values(
         raise _invalid_context() from None
 
     # 생활비 직접 입력과 세부 지출의 중복 사용 방지
+    if ((values.monthly_income or 0) + (values.monthly_support_won or 0) > MAX_WON
+            or (values.assets or 0) + (values.one_time_support_won or 0) > MAX_WON):
+        raise _invalid_context()
+
     if (
         values.monthly_expenses_won is not None
         and values.expenses

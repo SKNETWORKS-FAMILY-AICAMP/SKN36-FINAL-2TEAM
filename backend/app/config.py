@@ -29,6 +29,7 @@ class Settings:
 
     # 내부 AI 모델 서버 설정
     recommendation_chat_mode: str = "LEGACY"
+    recommendation_model_contract_version: str = "legacy"
 
     recommendation_model_endpoint: str = field(
         default="",
@@ -78,6 +79,7 @@ class Settings:
     guest_assist_model_endpoint: str = field(default="", repr=False)
     guest_market_commute_endpoint: str = field(default="", repr=False)
     guest_market_min_samples: int | None = None
+    market_comparison_min_samples: int | None = None
     guest_recommendation_endpoint: str = field(default="", repr=False)
     guest_lifestyle_presets: str = field(default="", repr=False)
     expense_guide_catalog: str = field(default="", repr=False)
@@ -97,6 +99,15 @@ class Settings:
     database_report_url: str = field(default="", repr=False)
     database_recommendation_url: str = field(default="", repr=False)
     v08_recommendation_endpoint: str = field(default="", repr=False)
+    spatial_candidates_endpoint: str = field(default="", repr=False)
+    spatial_points_endpoint: str = field(default="", repr=False)
+    spatial_commute_endpoint: str = field(default="", repr=False)
+    spatial_departure_local: str = ""
+    spatial_routing_mode: str = ""
+    spatial_network_version: str = ""
+    spatial_representative_method_version: str = ""
+    model_health_live_endpoint: str = field(default="", repr=False)
+    model_health_ready_endpoint: str = field(default="", repr=False)
     v08_required_workers: tuple[str, ...] = ()
     database_auth_state_key: str = field(default="", repr=False)
     database_push_token_key: str = field(default="", repr=False)
@@ -140,6 +151,8 @@ class Settings:
             raise ValueError(
                 "RECOMMENDATION_CHAT_MODE must be LEGACY or MODEL"
             )
+        if self.recommendation_model_contract_version not in {"legacy", "3.0"}:
+            raise ValueError("RECOMMENDATION_MODEL_CONTRACT_VERSION must be legacy or 3.0")
 
         if (
             isinstance(self.model_timeout_seconds, bool)
@@ -166,10 +179,12 @@ class Settings:
     def from_env(cls) -> "Settings":
         load_dotenv(Path(__file__).resolve().parents[2] / ".env")
         guest_market_min_samples = environ.get("GUEST_MARKET_MIN_SAMPLES", "").strip()
+        market_comparison_min_samples = environ.get("MARKET_COMPARISON_MIN_SAMPLES", "").strip()
         return cls(
             guest_assist_model_endpoint=environ.get("GUEST_ASSIST_MODEL_ENDPOINT", "").strip(),
             guest_market_commute_endpoint=environ.get("GUEST_MARKET_COMMUTE_ENDPOINT", "").strip(),
             guest_market_min_samples=int(guest_market_min_samples) if guest_market_min_samples else None,
+            market_comparison_min_samples=int(market_comparison_min_samples) if market_comparison_min_samples else None,
             guest_recommendation_endpoint=environ.get("GUEST_RECOMMENDATION_ENDPOINT", "").strip(),
             guest_lifestyle_presets=environ.get("GUEST_LIFESTYLE_PRESETS", "").strip(),
             public_policy_model_endpoint=environ.get("PUBLIC_POLICY_MODEL_ENDPOINT", "").strip(),
@@ -186,6 +201,15 @@ class Settings:
             database_report_url=environ.get("DATABASE_REPORT_URL", "").strip(),
             database_recommendation_url=environ.get("DATABASE_RECOMMENDATION_URL", "").strip(),
             v08_recommendation_endpoint=environ.get("V08_RECOMMENDATION_ENDPOINT", "").strip(),
+            spatial_candidates_endpoint=environ.get("SPATIAL_CANDIDATES_ENDPOINT", "").strip(),
+            spatial_points_endpoint=environ.get("SPATIAL_POINTS_ENDPOINT", "").strip(),
+            spatial_commute_endpoint=environ.get("SPATIAL_COMMUTE_ENDPOINT", "").strip(),
+            spatial_departure_local=environ.get("SPATIAL_DEPARTURE_LOCAL", "").strip(),
+            spatial_routing_mode=environ.get("SPATIAL_ROUTING_MODE", "").strip(),
+            spatial_network_version=environ.get("SPATIAL_NETWORK_VERSION", "").strip(),
+            spatial_representative_method_version=environ.get("SPATIAL_REPRESENTATIVE_METHOD_VERSION", "").strip(),
+            model_health_live_endpoint=environ.get("MODEL_HEALTH_LIVE_ENDPOINT", "").strip(),
+            model_health_ready_endpoint=environ.get("MODEL_HEALTH_READY_ENDPOINT", "").strip(),
             v08_required_workers=tuple(
                 name.strip() for name in environ.get("V08_REQUIRED_WORKERS", "").split(",") if name.strip()
             ),
@@ -217,6 +241,9 @@ class Settings:
                 "RECOMMENDATION_CHAT_MODE",
                 "LEGACY",
             ).strip().upper(),
+            recommendation_model_contract_version=environ.get(
+                "RECOMMENDATION_MODEL_CONTRACT_VERSION", "legacy",
+            ).strip().lower(),
 
             recommendation_model_endpoint=environ.get(
                 "RECOMMENDATION_MODEL_ENDPOINT",

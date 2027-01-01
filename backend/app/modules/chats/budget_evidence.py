@@ -45,6 +45,7 @@ class VerifiedBudget:
     calculation_id: UUID
     calculation_version: int
     result: BudgetLimitResult
+    calculation_input: BudgetLimitInput | None = None
 
     @property
     def is_current_version(self) -> bool:
@@ -102,9 +103,9 @@ def confirmed_budget_input(
     }
 
     return build_budget_limit_input(
-        monthly_income=values.monthly_income,
+        monthly_income=values.monthly_income + (values.monthly_support_won or 0),
         savings_goal_won=values.savings_goal_won,
-        assets=values.assets,
+        assets=values.assets + (values.one_time_support_won or 0) if values.assets is not None else None,
         emergency_reserve_won=(
             values.emergency_reserve_won
         ),
@@ -237,6 +238,7 @@ def verify_budget_snapshot(
         calculation_id=snapshot.calculation_id,
         calculation_version=snapshot.draft_version,
         result=result,
+        calculation_input=stored_input,
     )
 
 
@@ -265,6 +267,7 @@ def load_verified_budget(
         row = db.execute(text("""
             SELECT calculation_id,draft_version,formula_version,api_snapshot
               FROM design.design_results WHERE design_id=:id AND draft_version<=:version
+                AND api_snapshot->'input'->>'mode'='LIMITS'
              ORDER BY draft_version DESC,created_at DESC,calculation_id DESC LIMIT 1
         """), {"id": draft.design_id, "version": draft.version}).one_or_none()
         if row is None or row.api_snapshot is None:
@@ -295,6 +298,7 @@ def load_verified_budget(
 
             DesignCalculation.draft_version
             <= draft.version,
+            DesignCalculation.input["mode"].as_string() == "LIMITS",
         )
         .order_by(
             DesignCalculation.draft_version.desc()

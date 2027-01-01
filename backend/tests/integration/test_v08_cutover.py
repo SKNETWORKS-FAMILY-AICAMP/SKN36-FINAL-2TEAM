@@ -1016,3 +1016,178 @@ def test_v08_document_file_workflow(v08_client, tmp_path):
         assert not list(tmp_path.iterdir())
     finally:
         engine.dispose()
+
+
+def test_v08_v3_recommendation_workflow(v08_client, v08_admin):
+    if not environ.get("V08_TEST_APPROVED_MARKET_RELEASE"):
+        pytest.skip("requires approved synthetic trades in isolated V08 PostgreSQL")
+    from backend.app.integrations.model_http import ModelHttpClient
+    from backend.app.integrations.recommendation_model import RecommendationModelClient
+
+    _install_manual_weight_test_preset(v08_admin)
+    client = v08_client
+    client.app.state.budget_limit_provider = IntegrationBudgetLimitProvider()
+    client.app.state.market_comparison_min_samples = 30
+    client.app.state.market_commute_provider = SimpleNamespace(evaluate=lambda destination, dongs, *, data_version: {
+        "minutes_by_dong": dict.fromkeys(dongs, 20), "method_version": "isolated-v08", "data_version": data_version,
+    })
+    suffix = str(uuid4().int % 10**12)
+    owner = bearer(login(client, "53" + suffix)["tokens"])
+    other = bearer(login(client, "54" + suffix)["tokens"])
+    created = client.post("/api/v1/designs", headers=owner, json={"title": "Workflow", "monthly_income": 3000000,
+                                                               "income_type": "EXPECTED"})
+    assert created.status_code == 201, created.text
+    design_id = created.json()["data"]["design"]["design_id"]
+    path = f"/api/v1/designs/{design_id}"
+    housing = {"max_deposit": 10000000, "housing_types": ["APARTMENT"], "rent_limit_won": 350000}
+    location = {"destination": {"longitude": 126.98, "latitude": 37.55}, "max_commute_minutes": 25,
+                "destination_name": "테스트 목적지"}
+    for method, endpoint, version, fields in (
+        ("PATCH", "", 1, {"savings_goal_won": 600000}),
+        ("PUT", "/expenses", 2, {"monthly_expenses_won": 1400000}),
+        ("PUT", "/housing-conditions", 3, {"housing": housing}),
+        ("PUT", "/location", 4, {"location": location}),
+    ):
+        changed = client.request(method, path+endpoint, headers=owner, json={"version": version, **fields})
+        assert changed.status_code == 200, changed.text
+
+    made = client.post("/api/v1/chats", headers=owner, json={"chat_type": "RECOMMENDATION", "design_id": design_id})
+    assert made.status_code == 201, made.text
+    chat = "/api/v1/chats/" + made.json()["data"]["chat"]["chat_id"]
+    endpoint = chat + "/recommendation-workflow"
+    assert client.get(endpoint).status_code == 401
+    assert client.get(endpoint, headers=other).status_code == 404
+    assert client.get(endpoint, headers=owner).json()["data"]["current_step"] == 1
+    keys = ["monthly_income", "monthly_expenses_won", "savings_goal_won", "housing.max_deposit",
+            "housing.housing_types", "housing.rent_limit_won", "location.destination", "location.max_commute_minutes"]
+    patched = client.patch(chat + "/context", headers=owner, json={"version": 1, "values": {
+        "monthly_income": 3000000, "monthly_expenses_won": 1400000, "savings_goal_won": 600000,
+        "housing": housing, "location": location,
+    }, "item_statuses": dict.fromkeys(keys, "CONFIRMED")})
+    assert patched.status_code == 200, patched.text
+    context_version = patched.json()["data"]["context"]["version"]
+    calc = client.post(path + "/calculate", headers=owner, json={"version": 5, "mode": "LIMITS"})
+    assert calc.status_code == 200, calc.text
+
+    live = client.get(endpoint, headers=owner).json()["data"]
+
+    def submit(name, expected_step, **fields):
+        nonlocal live
+        reply = client.post(endpoint + "/actions", headers=owner, json={
+            "action": name, "context_version": live["context_version"], "workflow_version": live["workflow_version"], **fields,
+        })
+        assert reply.status_code == 200, reply.text
+        live = reply.json()["data"]
+        assert live["current_step"] == expected_step
+
+    submit("COMPARE_MARKET", 2)
+    assert live["market"]["sample_count"] == 35
+    assert live["market"]["monthly_rent_q1_won"] == live["market"]["monthly_rent_q3_won"] == 400000
+    assert live["market"]["monthly_rent_q2_won"] == 400000  # Higher than the desired 350,000.
+    assert client.post(endpoint+"/actions", headers=owner, json={
+        "action": "SET_PRIORITY", "workflow_version": 0, "context_version": context_version,
+        "priority_order": ["commute", "life", "housing"],
+    }).status_code == 409
+    submit("CONFIRM_HOUSING", 3)
+    calc = client.post(path + "/calculate", headers=owner, json={"version": 5})
+    assert calc.status_code == 200, calc.text
+    confirmed = client.post(path+"/revisions", headers=owner, json={
+        "version": 5, "calculation_id": calc.json()["data"]["calculation_id"], "budget_overrun_confirmed": True,
+    })
+    assert confirmed.status_code == 201, confirmed.text
+    submit("SET_PRIORITY", 4, priority_order=["commute", "life", "housing"])
+
+    def supervisor(request):
+        payload = json.loads(request.content)
+        assert payload["current_step"] == 4 and set(payload["user_context"]) == {"context_version", "lifestyle"}
+        return httpx.Response(200, json={"message": "운동 습관을 확인했습니다.", "extracted_values": {},
+            "missing_fields": [], "updated_fields": [], "actions": [], "requested_tool_calls": [],
+            "next_step_proposal": 7, "requires_confirmation": False})
+
+    with httpx.Client(transport=httpx.MockTransport(supervisor)) as mock:
+        client.app.state.recommendation_model_provider = RecommendationModelClient(
+            mock, "https://model.test/chat", "test", contract_version="3.0",
+        )
+        turn = client.post(chat+"/messages", headers=owner, json={"content": "매일 운동합니다.",
+                                                                "client_message_id": str(uuid4())})
+    assert turn.status_code == 200, turn.text
+    evidence = turn.json()["data"]["user_message"]["message_id"]
+    live = client.get(endpoint, headers=owner).json()["data"]
+    submit("CONFIRM_SIGNALS", 5, lifestyle_keywords=["운동"], evidence_message_ids=[evidence])
+    submit("CONFIRM_INPUTS", 6)
+
+    def classify(request):
+        assert request.headers["X-Contract-Version"] == "3.0"
+        payload = json.loads(request.content)
+        assert [row["id"] for row in payload["messages"]] == [evidence]
+        return httpx.Response(200, json={"status": "OK", "data": {
+            "inferred_lifestyle_type": "TYPE_02", "rationale": "운동 발화", "description": "건강형 설명",
+            "evidence_message_ids": [evidence], "inference_method": "FINE_TUNED", "model_id": "test",
+            "model_version": "workflow-test-1", "prompt_version": None,
+        }, "warnings": [], "error": None})
+
+    with httpx.Client(transport=httpx.MockTransport(classify)) as mock:
+        client.app.state.recommendation_v3_classifier = ModelHttpClient(mock, "https://model.test/classify", "test")
+        submit("CLASSIFY", 6)
+    assert live["classification"]["inferred_lifestyle_type"] == "health"
+    submit("CONFIRM_LIFESTYLE", 7, final_lifestyle_type="growth", override_description="자기계발을 더 선호합니다.")
+    assert live["weights"]["upper_weights"] == {"housing": 0.2, "commute": 0.5, "life": 0.3}
+    assert live["weights"]["infra_group_weights"]["education"] == 0.5
+    assert live["recommendation_ready"]
+    recommendation = {key: live["weights"][key] for key in ("weight_id", "revision_id")}
+    queued = client.post("/api/v1/recommendations", headers=owner, json=recommendation)
+    assert queued.status_code == 202, queued.text
+    from backend.app.modules.designs.weights import FACILITY_CODES
+    from backend.app.modules.recommendations.v08_worker import process_next
+
+    def evaluate(request):
+        payload = json.loads(request.content)
+        assert payload["recommendation_workflow"]["priority_order"] == ["commute", "life", "housing"]
+        assert payload["recommendation_workflow"]["infra_group_weights"]["education"] == 0.5
+        return httpx.Response(200, json={"rows": [{
+            "dong": "1111051500", "evaluation_status": "RANKED", "total_rank": 1, "total_score": 50,
+            "housing_score": 50, "commute_score": 50, "facility_score": 50, "avg_minutes": 20, "within_limits": True,
+            "details": {"sample_count": 35, "sample_scope": "ADMIN_DONG", "housing_type_counts": {"APARTMENT": 35},
+                        "area_excluded_count": 0, "contributions": {"housing": 10, "commute": 25, "facility": 15},
+                        "facilities": {code: {"count": 1, "score": 50, "status": "OK"} for code in FACILITY_CODES}},
+            "points": [{"point_no": 1, "longitude": 126.98, "latitude": 37.55, "point_weight": 1,
+                        "trade_count": 35, "access_method": "WALK", "commute_minutes": 20,
+                        "calculation_status": "OK", "data_status": "OK"}],
+        }]})
+
+    worker = build_engine(client.app.state.settings.database_report_url)
+    job = "/api/v1/recommendations/" + queued.json()["data"]["job"]["job_id"]
+    try:
+        with httpx.Client(transport=httpx.MockTransport(evaluate)) as mock, sessionmaker(worker)() as db:
+            for _ in range(8):
+                assert process_next(db, mock, "https://model.test/evaluate", "test", "workflow-test")
+                if client.get(job, headers=owner).json()["data"]["job"]["status"] != "QUEUED":
+                    break
+        listed = client.get(job + "/items", headers=owner)
+        assert listed.status_code == 200, listed.text
+        assert listed.json()["data"]["lists"][0]["items"][0]["average_commute_minutes"] == 20
+    finally:
+        worker.dispose()
+
+    queued_again = client.post("/api/v1/recommendations", headers=owner, json=recommendation)
+    assert queued_again.status_code == 202, queued_again.text
+    stale_job = "/api/v1/recommendations/" + queued_again.json()["data"]["job"]["job_id"]
+
+    def change_during_evaluation(request):
+        patched = client.patch(chat+"/context", headers=owner, json={
+            "version": live["context_version"], "values": {"housing": {"rent_limit_won": 340000}},
+            "item_statuses": {"housing.rent_limit_won": "CONFIRMED"},
+        })
+        assert patched.status_code == 200, patched.text
+        return evaluate(request)
+
+    worker = build_engine(client.app.state.settings.database_report_url)
+    try:
+        with httpx.Client(transport=httpx.MockTransport(change_during_evaluation)) as mock, sessionmaker(worker)() as db:
+            assert process_next(db, mock, "https://model.test/evaluate", "test", "workflow-stale-test")
+    finally:
+        worker.dispose()
+    assert client.get(stale_job, headers=owner).json()["data"]["job"]["error_code"] == "STALE_CONTEXT"
+    assert client.get(stale_job + "/items", headers=owner).status_code == 409
+    assert client.post("/api/v1/recommendations", headers=owner, json=recommendation).status_code == 409
+    assert not client.get(endpoint, headers=owner).json()["data"]["recommendation_ready"]

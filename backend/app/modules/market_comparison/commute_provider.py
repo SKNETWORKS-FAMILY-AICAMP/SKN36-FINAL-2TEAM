@@ -85,11 +85,9 @@ def request_commute_evaluation(
     """외부 통근 조회 결과의 형식과 버전을 검증한다."""
 
     try:
-        raw = provider.evaluate(
-            scope.destination,
-            dong_codes,
-            data_version=data_version,
-        )
+        evaluate_scope = getattr(type(provider), "evaluate_scope", None)
+        raw = (evaluate_scope(provider, scope, dong_codes, data_version=data_version) if evaluate_scope is not None
+               else provider.evaluate(scope.destination, dong_codes, data_version=data_version))
 
         result = CommuteEvaluation.model_validate(raw)
 

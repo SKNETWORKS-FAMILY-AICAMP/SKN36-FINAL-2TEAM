@@ -559,3 +559,33 @@ Swagger의 **Authorize**에 합성 회원의 액세스 토큰을 넣습니다. �
 ### 35-6. 공통 작업 상태 · `GET /api/v1/jobs/{job_id}` (API-098)
 
 **입력:** 회원 추천·보고서·PDF·계약 분석 작업 ID 또는 계약서 업로드의 문서 ID. 운영 토큰으로는 운영 작업 ID도 조회할 수 있습니다. **기대 결과:** `200`과 종류·상태·시각. 타인 또는 권한 없는 운영 작업은 `404`입니다.
+
+## #230 추천 챗봇 개정 계약
+
+### 7단계 상태와 사용자 확인
+
+1. 회원 토큰으로 추천 채팅을 만들고 소유한 설계 ID를 연결합니다. `GET /api/v1/chats/{chat_id}/recommendation-workflow`에서 단계, 누락 필드와 서버가 허용한 액션을 조회합니다.
+2. 기존 채팅 컨텍스트 API로 경제·주거·통근 조건을 확인하고, 같은 값을 설계에 반영한 뒤 `POST /api/v1/designs/{design_id}/calculate`의 `LIMITS` 모드로 예산 상한을 저장합니다. 정기·일시 지원은 채팅 입력에서 원래 값과 구분하고 설계에서 각각의 합산값으로 검증합니다.
+3. `POST /api/v1/chats/{chat_id}/recommendation-workflow/actions`에 조회한 `context_version`, `workflow_version`과 `action`을 보냅니다. `COMPARE_MARKET`은 월세 상한으로 제한하지 않은 표본에서 Q1·Q2·Q3를 산출합니다. 시장 상태가 `SHORT`이면 `CHOOSE_BUDGET_RESPONSE`에 안내된 `budget_choice`를 보낸 후 계속합니다.
+4. 희망 월세를 확인한 뒤 `CONFIRM_HOUSING`, `SET_PRIORITY`를 실행합니다. 우선순위는 `housing`, `commute`, `life`를 한 번씩 지정합니다. 채팅의 사용자 발화 ID와 키워드로 `CONFIRM_SIGNALS`를 실행하고 `CONFIRM_INPUTS`로 입력을 확인합니다.
+5. 실제 서버 대신 모의 V3.0 모델의 `OK` 분류 응답을 사용해 `CLASSIFY`를 실행합니다. 허위 발화 ID는 `502`, `NEEDS_INPUT`은 4단계 재수집으로 처리되는지 확인합니다.
+6. 기존 설계 확정 API에서 FINAL 계산을 확정한 뒤 `CONFIRM_LIFESTYLE`를 실행합니다. 분류와 다른 유형을 선택하면 `override_description`을 함께 보냅니다. 승인 프리셋이 있는 격리 DB에서는 고정 50/30/20 가중치와 `revision_id`, `weight_id`가 반환됩니다.
+7. 두 ID를 기존 `POST /api/v1/recommendations`로 보내 `202 QUEUED`를 확인합니다. 컨텍스트를 변경하고 같은 가중치로 신규 접수를 시도하면 `409 CONTEXT_CONFLICT`가 반환됩니다.
+
+예시 액션 요청
+
+```json
+{
+  "action": "SET_PRIORITY",
+  "context_version": 2,
+  "workflow_version": 2,
+  "priority_order": ["commute", "housing", "life"]
+}
+```
+
+### 모델·공용 Tool 모의 검증
+
+- M-001은 `RECOMMENDATION_CHAT_MODE=MODEL` 및 `RECOMMENDATION_MODEL_CONTRACT_VERSION=3.0` 설정에서 V3.0 Supervisor 요청을 사용합니다. 모델의 다음 단계와 Tool 제안은 백엔드 상태를 직접 변경할 수 없습니다.
+- S-T01~03은 동일한 계약으로 시장·추천 모드를 처리합니다. 모의 응답에서는 대표점과 통근 지표의 식별자·가중치·판본을 검증합니다. 후보·대표점·통근 주소와 출발 시각·라우팅 모드·판본은 `.env.example`의 `SPATIAL_` 설정을 사용합니다.
+- 저장된 추천 결과는 기존 목록과 대표점 경로 조회를 사용합니다. 가격 중심 목록은 회원이 선택하고 활성 판본에 가격 순위 정책 버전이 있으며 모델 출력에 확인된 표본 근거가 있을 때 별도 필드에 표시합니다.
+- 모델 헬스 주소는 `MODEL_HEALTH_LIVE_ENDPOINT`, `MODEL_HEALTH_READY_ENDPOINT`입니다. readiness 주소가 설정된 환경에서 모의 `503`은 백엔드 준비 상태에 반영되고, 백엔드 자체 liveness에는 영향을 주지 않습니다.

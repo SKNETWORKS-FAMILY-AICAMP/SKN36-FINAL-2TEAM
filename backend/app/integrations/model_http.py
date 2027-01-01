@@ -97,11 +97,21 @@ class ModelHttpClient:
     ) -> T:
         """모델 서버를 호출하고 응답 스키마를 검증한다."""
 
-        url = self._validate_configuration()
-
+        response = self._request("POST", contract_headers, payload.model_dump(mode="json", exclude_unset=exclude_unset))
         try:
-            response = self._client.post(
-                url,
+            return response_model.model_validate_json(response.content)
+        except (ValidationError, ValueError):
+            raise ApiError(502, "INVALID_MODEL_RESPONSE", "모델 응답 형식을 확인할 수 없습니다.") from None
+
+    def probe(self) -> None:
+        """Check the configured internal GET endpoint using its HTTP status."""
+        self._request("GET", None)
+
+    def _request(self, method: str, contract_headers: dict[str, str] | None, body: dict | None = None) -> httpx.Response:
+        url = self._validate_configuration()
+        try:
+            response = self._client.request(
+                method, url,
                 headers={
                     "Authorization": (
                         f"Bearer {self._service_token}"
@@ -109,10 +119,7 @@ class ModelHttpClient:
                     "Accept": "application/json",
                     **(contract_headers or {}),
                 },
-                json=payload.model_dump(
-                    mode="json",
-                    exclude_unset=exclude_unset,
-                ),
+                **({"json": body} if body is not None else {}),
                 timeout=self._timeout_seconds,
                 follow_redirects=False,
             )
@@ -151,14 +158,4 @@ class ModelHttpClient:
                 "모델 서버에 연결할 수 없습니다.",
             ) from None
 
-        try:
-            return response_model.model_validate_json(
-                response.content
-            )
-
-        except (ValidationError, ValueError):
-            raise ApiError(
-                502,
-                "INVALID_MODEL_RESPONSE",
-                "모델 응답 형식을 확인할 수 없습니다.",
-            ) from None
+        return response

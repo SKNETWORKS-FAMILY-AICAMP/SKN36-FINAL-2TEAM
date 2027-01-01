@@ -173,13 +173,15 @@ def build_market_warnings(
 def collect_market_comparison(
     db: Session, scope: MarketScope, as_of_date: date, *,
     provider: CommuteProvider | None, rent_limit_won: int | None, min_sample_count: int,
+    include_quartiles: bool = False,
 ) -> tuple[TradeBatch, CommuteSelection, MarketStatistics]:
     batch = load_trade_groups(db, scope, as_of_date)
     selection = select_commute_regions(provider, scope, batch)
     histogram = load_rent_histogram(
         db, scope, batch, selection.within_dongs, include_estimated=False, include_unknown_cancellation=False,
     )
-    statistics = compare_budget_to_market(histogram, rent_limit_won, min_sample_count=min_sample_count)
+    statistics = compare_budget_to_market(histogram, rent_limit_won, min_sample_count=min_sample_count,
+                                          include_quartiles=include_quartiles)
     return batch, selection, statistics
 
 
@@ -198,6 +200,7 @@ def compare_member_budget(
     provider: CommuteProvider | None,
     min_sample_count: int | None,
     as_of_date: date,
+    include_quartiles: bool = False,
 ) -> MarketCompareResponse:
     """회원의 가용 예산과 시장 월세를 비교한다."""
 
@@ -216,6 +219,7 @@ def compare_member_budget(
     batch, selection, statistics = collect_market_comparison(
         db, context.market_scope, as_of_date, provider=provider,
         rent_limit_won=context.calculated_rent_limit_won, min_sample_count=sample_limit,
+        include_quartiles=include_quartiles,
     )
 
     # 비교 중 설계 변경 여부 재확인
@@ -268,6 +272,8 @@ def compare_member_budget(
         monthly_rent_q2_won=(
             statistics.monthly_rent_q2_won
         ),
+        monthly_rent_q1_won=statistics.monthly_rent_q1_won,
+        monthly_rent_q3_won=statistics.monthly_rent_q3_won,
         comparison_rent_won=(
             context.calculated_rent_limit_won
         ),

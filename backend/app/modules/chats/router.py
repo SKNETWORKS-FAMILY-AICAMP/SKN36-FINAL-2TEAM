@@ -6,7 +6,8 @@ from fastapi import APIRouter, Query, Request, Response
 from ...api.dependencies import CurrentUser, DatabaseSession
 from ...api.errors import ErrorResponse, SuccessResponse, response_meta
 from ...db.v08 import uses_v08
-from . import service, v08
+from . import service, v08, workflow
+from .workflow_schemas import WorkflowAction, WorkflowResponse
 from .schemas import (
     Chat, ChatCreate, ChatResponse, ChatType, ContextPatch, ContextResponse, Message, MessageRequest, MessageResponse, Page,
 )
@@ -140,4 +141,26 @@ def update_context(chat_id: UUID, body: ContextPatch, request: Request, response
     response.headers["Cache-Control"] = "no-store"
     adapter = v08 if uses_v08(db) else service
     data = ContextResponse(context=adapter.update_context(db, user.user_id, chat_id, body))
+    return SuccessResponse(data=data, meta=response_meta(request))
+
+
+@router.get("/{chat_id}/recommendation-workflow", operation_id="getRecommendationWorkflow",
+            response_model_exclude_none=True)
+def get_recommendation_workflow(chat_id: UUID, request: Request, response: Response, db: DatabaseSession,
+                                user: CurrentUser) -> SuccessResponse[WorkflowResponse]:
+    response.headers["Cache-Control"] = "no-store"
+    return SuccessResponse(data=workflow.get_workflow(db, user.user_id, chat_id), meta=response_meta(request))
+
+
+@router.post("/{chat_id}/recommendation-workflow/actions", operation_id="applyRecommendationWorkflowAction",
+             response_model_exclude_none=True, responses={code: {"model": ErrorResponse} for code in (409, 502, 503, 504)})
+def apply_recommendation_workflow_action(chat_id: UUID, body: WorkflowAction, request: Request, response: Response,
+                                         db: DatabaseSession, user: CurrentUser) -> SuccessResponse[WorkflowResponse]:
+    response.headers["Cache-Control"] = "no-store"
+    state = request.app.state
+    data = workflow.apply_action(db, user.user_id, chat_id, body,
+                                 classifier=getattr(state, "recommendation_v3_classifier", None),
+                                 commute_provider=(getattr(state, "recommendation_spatial_provider", None)
+                                                   or getattr(state, "market_commute_provider", None)),
+                                 min_samples=getattr(state, "market_comparison_min_samples", None))
     return SuccessResponse(data=data, meta=response_meta(request))
