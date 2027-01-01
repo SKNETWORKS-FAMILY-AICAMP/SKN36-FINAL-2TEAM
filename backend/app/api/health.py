@@ -107,6 +107,9 @@ def _probe_dependencies(request: Request) -> bool:
             if not all(source.path.is_file() for source in sources):
                 logger.warning("Readiness recommendation data is unavailable")
                 return False
+        model_readiness = getattr(state, "model_health_ready", None)
+        if model_readiness is not None:
+            model_readiness.probe()
         return True
     except (ApiError, OSError, SQLAlchemyError) as exc:
         logger.warning("Readiness dependency check failed (%s)", type(exc).__name__)

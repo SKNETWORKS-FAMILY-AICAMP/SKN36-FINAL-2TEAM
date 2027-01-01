@@ -13,6 +13,8 @@ class MarketStatistics:
     sample_count: int
     monthly_rent_q2_won: int | None
     comparison_status: ComparisonStatus | None
+    monthly_rent_q1_won: int | None = None
+    monthly_rent_q3_won: int | None = None
 
 
 def rent_at_index(
@@ -37,9 +39,11 @@ def calculate_market_q2(
 ) -> int | None:
     """거래 빈도를 반영한 정확한 월세 중앙값 계산."""
 
-    if not histogram:
-        return None
+    ordered = _ordered_histogram(histogram)
+    return _percentile(ordered, 1, 2) if ordered else None
 
+
+def _ordered_histogram(histogram: tuple[RentBin, ...]) -> tuple[RentBin, ...]:
     for item in histogram:
         if (
             type(item.monthly_rent_won) is not int
@@ -49,30 +53,16 @@ def calculate_market_q2(
         ):
             raise ValueError("유효하지 않은 거래 집계입니다.")
 
-    ordered = tuple(
-        sorted(
-            histogram,
-            key=lambda item: item.monthly_rent_won,
-        )
-    )
+    return tuple(sorted(histogram, key=lambda item: item.monthly_rent_won))
 
-    total = sum(
-        item.sample_count
-        for item in ordered
-    )
 
-    left = rent_at_index(
-        ordered,
-        (total - 1) // 2,
-    )
-
-    right = rent_at_index(
-        ordered,
-        total // 2,
-    )
-
-    # 원 단위 정수 반환: 0.5원은 올림 처리한다.
-    return (left + right + 1) // 2
+def _percentile(ordered: tuple[RentBin, ...], numerator: int, denominator: int) -> int:
+    """Interpolate in frequency order using the existing median's won rounding rule."""
+    total = sum(item.sample_count for item in ordered)
+    index, fraction = divmod((total - 1) * numerator, denominator)
+    left = rent_at_index(ordered, index)
+    right = rent_at_index(ordered, index + 1) if fraction else left
+    return (left * (denominator - fraction) + right * fraction + denominator // 2) // denominator
 
 
 def compare_budget_to_market(
@@ -80,6 +70,7 @@ def compare_budget_to_market(
     calculated_rent_limit_won: int | None,
     *,
     min_sample_count: int,
+    include_quartiles: bool = False,
 ) -> MarketStatistics:
     """유효한 거래 표본을 사용하여 가용 예산과 Q2를 비교한다."""
 
@@ -95,7 +86,8 @@ def compare_budget_to_market(
     ):
         raise ValueError("가용 월세 상한이 올바르지 않습니다.")
 
-    q2 = calculate_market_q2(histogram)
+    ordered = _ordered_histogram(histogram)
+    q2 = _percentile(ordered, 1, 2) if ordered else None
 
     sample_count = sum(
         item.sample_count
@@ -122,4 +114,6 @@ def compare_budget_to_market(
         sample_count=sample_count,
         monthly_rent_q2_won=q2,
         comparison_status=status,
+        monthly_rent_q1_won=_percentile(ordered, 1, 4) if include_quartiles else None,
+        monthly_rent_q3_won=_percentile(ordered, 3, 4) if include_quartiles else None,
     )

@@ -72,11 +72,20 @@ class RecommendationList(BaseModel):
     items: list[RecommendationItem]
 
 
+class LowCostRegion(BaseModel):
+    admin_dong_id: str
+    rank: int
+    monthly_rent_q2_won: int
+    sample_count: int
+    policy_version: str
+
+
 class RecommendationListResponse(BaseModel):
     lists: list[RecommendationList]
     within_limits_count: int
     commute_unknown_count: int
     warnings: list[Warning]
+    low_cost_list: list[LowCostRegion] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class RepresentativePoint(BaseModel):

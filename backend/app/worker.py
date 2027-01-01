@@ -2,6 +2,7 @@ from argparse import ArgumentParser
 from contextlib import ExitStack
 from logging import basicConfig, getLogger
 from time import sleep
+from .modules.recommendations.shared_spatial import configured_spatial_provider
 from uuid import uuid4
 
 import httpx
@@ -78,6 +79,7 @@ def run_v08_workers(settings: Settings) -> None:
             recommendations = _worker_sessions(stack, settings.database_recommendation_url)
             http = stack.enter_context(httpx.Client(timeout=settings.model_timeout_seconds, trust_env=False))
             evaluator = stack.enter_context(httpx.Client(timeout=min(settings.model_timeout_seconds, 40), trust_env=False))
+            spatial_provider = configured_spatial_provider(evaluator, settings)
             worker_id = str(uuid4())
             base = local_processor_base(settings)
             processor = LocalContractProcessor(http, settings, base) if base else None
@@ -93,7 +95,7 @@ def run_v08_workers(settings: Settings) -> None:
                 rendered = _run_v08_queue("report", reports, process_next_pdf)
                 recommended = _run_v08_queue("recommendation", recommendations, process_v08_recommendation,
                                              evaluator, settings.v08_recommendation_endpoint,
-                                             settings.model_service_token, worker_id)
+                                             settings.model_service_token, worker_id, spatial_provider)
                 if not (processed or analyzed or unlinked or erased or reported or rendered or recommended):
                     sleep(2)
     except KeyboardInterrupt:

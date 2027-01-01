@@ -141,6 +141,7 @@ def load_verified_market(
     provider: CommuteProvider | None,
     min_sample_count: int | None,
     as_of_date: date,
+    include_quartiles: bool = False,
 ) -> VerifiedMarket | None:
     """현재 확인 조건에 일치하는 시장 비교를 수행한다."""
 
@@ -205,6 +206,7 @@ def load_verified_market(
         provider=provider,
         min_sample_count=min_sample_count,
         as_of_date=as_of_date,
+        **({"include_quartiles": True} if include_quartiles else {}),
     )
 
     if (

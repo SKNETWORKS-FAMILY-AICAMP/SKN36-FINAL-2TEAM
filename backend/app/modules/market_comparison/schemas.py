@@ -146,6 +146,8 @@ class MarketCompareResponse(MarketCompareResult):
     design_id: UUID
     version: Annotated[int, Field(strict=True, ge=1)]
     calculation_id: UUID
+    monthly_rent_q1_won: Won | None = Field(default=None, exclude_if=lambda value: value is None)
+    monthly_rent_q3_won: Won | None = Field(default=None, exclude_if=lambda value: value is None)
 
     status: Literal[
         "OK",
