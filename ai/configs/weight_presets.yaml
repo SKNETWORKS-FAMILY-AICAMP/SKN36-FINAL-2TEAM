@@ -1,0 +1,98 @@
+preset_version: "lifestyle-v1.0.0"
+weight_rule_version: "rank-50-30-20-v1"
+
+rank_weights:
+  - 0.50
+  - 0.30
+  - 0.20
+
+group_presets:
+  growth:
+    education: 0.50
+    health: 0.05
+    convenience: 0.10
+    leisure: 0.05
+    food: 0.20
+    pet: 0.05
+    vehicle: 0.05
+
+  health:
+    education: 0.05
+    health: 0.50
+    convenience: 0.15
+    leisure: 0.10
+    food: 0.10
+    pet: 0.05
+    vehicle: 0.05
+
+  convenience:
+    education: 0.05
+    health: 0.10
+    convenience: 0.50
+    leisure: 0.05
+    food: 0.20
+    pet: 0.05
+    vehicle: 0.05
+
+  leisure:
+    education: 0.05
+    health: 0.05
+    convenience: 0.10
+    leisure: 0.50
+    food: 0.20
+    pet: 0.05
+    vehicle: 0.05
+
+  food:
+    education: 0.05
+    health: 0.05
+    convenience: 0.15
+    leisure: 0.15
+    food: 0.50
+    pet: 0.05
+    vehicle: 0.05
+
+  pet:
+    education: 0.05
+    health: 0.10
+    convenience: 0.15
+    leisure: 0.05
+    food: 0.10
+    pet: 0.50
+    vehicle: 0.05
+
+  vehicle:
+    education: 0.05
+    health: 0.10
+    convenience: 0.15
+    leisure: 0.05
+    food: 0.10
+    pet: 0.05
+    vehicle: 0.50
+
+  balanced:
+    education: 0.14285714285714285
+    health: 0.14285714285714285
+    convenience: 0.14285714285714285
+    leisure: 0.14285714285714285
+    food: 0.14285714285714285
+    pet: 0.14285714285714285
+    vehicle: 0.14285714285714285
+
+  home:
+    education: 0.05
+    health: 0.10
+    convenience: 0.55
+    leisure: 0.05
+    food: 0.15
+    pet: 0.05
+    vehicle: 0.05
+
+  rest:
+    education: 0.05
+    health: 0.10
+    convenience: 0.35
+    leisure: 0.05
+    food: 0.35
+    pet: 0.05
+    vehicle: 0.05

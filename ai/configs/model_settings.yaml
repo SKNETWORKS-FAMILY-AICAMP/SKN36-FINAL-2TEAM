@@ -1,0 +1,31 @@
+formula_version: "2.7"
+
+housing:
+  min_samples: 30
+  lookback_months: 12
+  expansion_radii_m:
+    - 500
+    - 1000
+  min_within_dong_matches: 10
+
+commute:
+  penalty_coefficient: 50.0
+  min_route_coverage: 0.80
+  departure_local: "08:30"
+
+infrastructure:
+  walking_speed_m_per_min: 72.0
+  full_score_minutes: 3.0
+  zero_score_minutes: 15.0
+
+  # 임시 개발 기준
+  min_route_coverage: 0.80
+
+market:
+  lookback_months: 12
+
+  # 임시 개발 기준
+  min_samples: 30
+
+ranking:
+  top_k: 3
