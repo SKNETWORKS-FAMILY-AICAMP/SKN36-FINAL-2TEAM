@@ -1,0 +1,49 @@
+catalog_version: "amenity-v0.1.0"
+
+active_group_codes:
+  - education
+  - health
+  - convenience
+  - leisure
+  - food
+  - pet
+  - vehicle
+
+facility_to_group:
+  STUDY: education
+  BOOKSTORE: education
+  ACADEMY: education
+
+  HOSPITAL: health
+  PHARMACY: health
+  FITNESS: health
+
+  GROCERY: convenience
+  LAUNDRY: convenience
+  CONVENIENCE: convenience
+
+  ENTERTAINMENT: leisure
+  SHOPPING: leisure
+
+  RESTAURANT: food
+  CAFE: food
+
+  VET: pet
+
+  FUEL: vehicle
+
+active_facility_codes:
+  - STUDY
+  - BOOKSTORE
+  - ACADEMY
+  - HOSPITAL
+  - PHARMACY
+  - FITNESS
+  - GROCERY
+  - LAUNDRY
+  - CONVENIENCE
+  - ENTERTAINMENT
+  - RESTAURANT
+  - CAFE
+  - VET
+  - FUEL
