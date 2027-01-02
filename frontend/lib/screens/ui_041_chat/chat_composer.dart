@@ -52,6 +52,7 @@ class _ChatComposerState extends State<ChatComposer> {
     listenable: chat,
     builder: (context, _) {
       final showHelper =
+          !chat.inBudgetLab &&
           (!chat.questionsDone || chat.isAskingExtraLife) &&
           !chat.manual &&
           !chat.asksToResume;

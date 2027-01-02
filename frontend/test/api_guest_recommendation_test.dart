@@ -80,6 +80,29 @@ ApiGuestRecommendationRepository _repository(
 }
 
 void main() {
+  test('비회원 최종 요청은 우선순위 6가지 모두 50·30·20으로 보낸다', () async {
+    const keys = {
+      ScoreKind.housing: 'housing_cost_weight',
+      ScoreKind.commute: 'commute_weight',
+      ScoreKind.infrastructure: 'facility_weight',
+    };
+    for (final first in keys.keys) {
+      for (final second in keys.keys.where((key) => key != first)) {
+        final third = keys.keys.singleWhere((k) => k != first && k != second);
+        final order = [first, second, third];
+        final body = await guestRecommendationBody(
+          _request,
+          Weights.fromPriorities(order),
+          const FakePlaceRepository(),
+        );
+        expect(
+          [for (final k in order) body['weights'][keys[k]]],
+          [0.5, 0.3, 0.2],
+        );
+      }
+    }
+  });
+
   test('조건이 서버 요청 모양으로 바뀌고 쇼핑은 빠진다', () async {
     late Map<String, dynamic> sent;
     final repository = _repository(
@@ -116,8 +139,9 @@ void main() {
     expect(weights['facility_weight'], 0.2);
     final facilities = weights['facility_weights'] as Map<String, dynamic>;
     expect(facilities.containsKey('shopping'), isFalse);
-    expect(facilities['study_cafe'], closeTo(0.10 / 3, 1e-9));
-    expect(facilities['hospital'], closeTo(0.40 / 3, 1e-9));
+    // TYPE_02의 교육 5%, 건강 50%를 기존 요청 변환기가 직렬화하는지 확인한다.
+    expect(facilities['study_cafe'], closeTo(0.05 / 3, 1e-9));
+    expect(facilities['hospital'], closeTo(0.50 / 3, 1e-9));
     expect(facilities['entertainment'], closeTo(0.10, 1e-9));
     expect(facilities['animal_hospital'], closeTo(0.05, 1e-9));
     expect(facilities['gas_station'], closeTo(0.05, 1e-9));

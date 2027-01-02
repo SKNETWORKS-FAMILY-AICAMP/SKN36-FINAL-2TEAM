@@ -15,6 +15,8 @@ import 'models/visit.dart';
 /// 가짜 데이터와 실제 API는 `main.dart`에서 갈아 끼운다.
 class AppRepositories {
   const AppRepositories({
+    this.budgetLab,
+    this.memberWorkflow,
     required this.auth,
     required this.chat,
     required this.contract,
@@ -31,6 +33,8 @@ class AppRepositories {
   });
 
   final AuthRepository auth;
+  final BudgetLabRepository? budgetLab;
+  final MemberWorkflowRepository? memberWorkflow;
   final ChatRepository chat;
   final ContractRepository contract;
   final LegalRepository legal;
@@ -43,6 +47,46 @@ class AppRepositories {
   final RecommendationRepository recommendation;
   final RecordRepository records;
   final VisitRepository visits;
+}
+
+typedef MemberData = Map<String, dynamic>;
+
+/// 회원의 단계와 권한은 서버가 결정한다. 비회원 저장소와 분리한다.
+abstract interface class MemberWorkflowRepository {
+  bool get lab;
+  Future<MemberData> start();
+  Future<MemberData> refresh();
+  Future<MemberData> message(String text);
+  Future<void> confirmFinance(MemberData values);
+  Future<void> confirmHome(MemberData housing, MemberData location);
+  Future<MemberData> action(String name, [MemberData fields = const {}]);
+  Future<void> revision(bool allowOverrun);
+  Future<MemberData> results();
+  void clear();
+}
+
+/// 개발 모드에서만 연결한다. 후보값은 메모리에만 두고, 확정 후에만 계산한다.
+abstract interface class BudgetLabRepository {
+  Future<BudgetTurn> send(
+    String text,
+    Map<String, int> values, {
+    bool confirm = false,
+  });
+}
+
+class BudgetTurn {
+  const BudgetTurn(
+    this.message,
+    this.values,
+    this.summary,
+    this.canConfirm,
+    this.result,
+  );
+  final String message;
+  final Map<String, int> values;
+  final List<String> summary;
+  final bool canConfirm;
+  final ({int rent, int raw, int? deposit})? result;
 }
 
 /// 서버나 네트워크에서 난 문제. [message]는 사용자에게 그대로 보여 줄 수 있는 말이다.

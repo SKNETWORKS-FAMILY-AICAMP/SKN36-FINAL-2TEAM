@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -213,7 +214,57 @@ class RecommendChatController extends ChangeNotifier {
       (isEditing || phase == RecommendPhase.idle);
 
   /// 지난 내용을 이어서 할지 먼저 물어야 하는지. 고르기 전에는 다른 일을 하지 않는다.
-  bool get asksToResume => _guestSession.hasFound;
+  bool get asksToResume => !inBudgetLab && _guestSession.hasFound;
+  bool get inBudgetLab => _repositories.budgetLab != null;
+  BudgetTurn? budgetTurn;
+  Timer? _labExpiry;
+
+  void resetBudgetLab() {
+    _generation++;
+    _labExpiry?.cancel();
+    messages.clear();
+    budgetTurn = null;
+    busy = false;
+    lastSendFailed = false;
+    _say('예산 계산 연습이에요. 실제 개인정보 대신 예시 금액을 입력해 주세요.');
+    _say('매달 받는 실수령액과 생활비, 저축 목표를 알려 주세요. 한 번에 적어도 괜찮아요.');
+    _notify();
+  }
+
+  Future<void> sendBudget(String text, {bool confirm = false}) async {
+    if (busy || !inBudgetLab || (confirm && budgetTurn?.canConfirm != true)) {
+      return;
+    }
+    // 초기화 이전에 보낸 요청이 뒤늦게 도착해도 새 화면을 덮지 않는다.
+    final ticket = ++_generation;
+    busy = true;
+    lastSendFailed = false;
+    thinkingLabel = confirm ? '예산을 계산하고 있어요' : '금액을 확인하고 있어요';
+    _notify();
+    try {
+      final next = await _repositories.budgetLab!.send(
+        text,
+        budgetTurn?.values ?? const {},
+        confirm: confirm,
+      );
+      if (_disposed || ticket != _generation) return;
+      messages.add(ChatMessage.user(text));
+      budgetTurn = next;
+      _say(next.message);
+      _labExpiry?.cancel();
+      _labExpiry = Timer(const Duration(hours: 1), resetBudgetLab);
+    } on DataException catch (error) {
+      if (_disposed || ticket != _generation) return;
+      lastSendFailed = true;
+      _say(error.message);
+    } finally {
+      if (!_disposed && ticket == _generation) {
+        busy = false;
+        _notify();
+      }
+    }
+  }
+
   bool get keepsOnDevice => _guestSession.isAvailable;
 
   /// 새로 시작하거나 지난 조건을 불러오면 지워지는 내용이 있는지.
@@ -389,6 +440,10 @@ class RecommendChatController extends ChangeNotifier {
   Future<void> start() async {
     if (_started || asksToResume) return;
     _started = true;
+    if (inBudgetLab) {
+      resetBudgetLab();
+      return;
+    }
     _isOpenTurn = true;
     step = 0;
     activeQuestions = const [];
@@ -399,6 +454,7 @@ class RecommendChatController extends ChangeNotifier {
 
   /// 랜딩에서 고른 말로 시작한다. 들은 값은 바로 적고 빠진 항목을 이어 묻는다.
   Future<void> startWith(ConditionKey key, Object value) async {
+    if (inBudgetLab) return start();
     if (asksToResume) return;
     _started = true;
     _isOpenTurn = false;
@@ -669,6 +725,10 @@ class RecommendChatController extends ChangeNotifier {
     final text = raw.trim();
     if (text.isEmpty || busy || asksToResume) return true;
     if (looksPrivate(text)) return false;
+    if (inBudgetLab) {
+      await sendBudget(text);
+      return true;
+    }
     lastSendFailed = false;
     final firstTalk = _userTurnCount == 0 && _isOpenTurn;
     final extraLifeTurn = isAskingExtraLife;
@@ -2224,6 +2284,7 @@ class RecommendChatController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _labExpiry?.cancel();
     _disposed = true;
     super.dispose();
   }

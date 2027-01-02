@@ -144,8 +144,8 @@ void main() {
         final facilitySum = facilityWeights.values.reduce((a, b) => a + b);
         expect(facilitySum, closeTo(1.0, 1e-9), reason: type.label);
       }
-      // 여가·문화의 쇼핑은 자료가 없으므로 오락시설 하나가 여가·문화 비중 전체(40%)를 갖는다.
-      expect(LifeType.leisure.facilityWeights['오락시설'], closeTo(0.40, 1e-9));
+      // 쇼핑 검증 전 기존 예시 화면에서는 여가·문화의 50%를 오락시설로 표시한다.
+      expect(LifeType.leisure.facilityWeights['오락시설'], closeTo(0.50, 1e-9));
       // 다 주세요 인간은 일곱 분류를 정확히 1/7씩 나눈다.
       expect(
         LifeType.balanced.categoryPercentages['반려동물'],
