@@ -314,7 +314,7 @@ def test_ranked_region_requires_rank_and_accepts_null_score():
 
 def test_explanation_cannot_cite_unprovided_evidence():
     req = ExplainRecommendationInput(ranked_item=RANKED, priority_order=["housing","commute","life"],
-                                     final_lifestyle_type="health", evidence_ids=["h1"], conditions={})
+                                     final_lifestyle_type="health", evidence_ids=["h1"], conditions=dict(housing_context=HOUSING, commute_context=COMMUTE))
     res = ExplainRecommendationOutput(region_id=REGION, summary="추천", reasons=[
         dict(category="housing", description="근거", evidence_ids=["h9"])],
         advantages=[], trade_offs=[], limitations=[])
@@ -365,10 +365,24 @@ def example_pairs():
     explain = dict(region_id=REGION,summary="추천 이유",reasons=[
                    dict(category="housing",description="주거비",evidence_ids=["h1"])],
                    advantages=[],trade_offs=[],limitations=[])
-    content = dict(user_summary={},financial_analysis=BUDGET,market_comparison=MARKET,
-                   independence_plan=None,lifestyle_analysis={},priority_analysis={},
-                   recommended_regions=[RANKED],region_comparison={},overall_recommendation="추천",
-                   limitations=[],data_sources=[])
+    conditions = dict(housing_context=HOUSING, commute_context=COMMUTE)
+    priority = dict(priority_order=["housing","commute","life"], upper_weights=upper,
+                    infra_group_weights=GROUPS)
+    confirmed = dict(confirmed_input_snapshot_id="rev1", conditions=conditions, priority=priority)
+    lifestyle = {k:v for k,v in LIFESTYLE.items() if k not in
+                 ("messages","lifestyle_keywords","evidence_message_ids","lifestyle_confirmed")}
+    analysis = dict(confirmed_input_snapshot=confirmed, budget_result=BUDGET,
+                    market_result=MARKET, independence_plan=None, lifestyle_result=lifestyle,
+                    recommendation_result=recommendation)
+    versions = dict(data_versions={"housing":"d1"}, model_versions={"lifestyle":"v1"},
+                    formula_version="2.7", weight_version="w1")
+    snapshot = analysis | dict(revision_id="rev1",job_id="job1",data_versions=versions)
+    from app.schemas.recommendation.tools import ReportSnapshot, ReportContent, ReportEvidence
+    content = ReportContent.from_analysis(ReportSnapshot(**snapshot),
+                  evidence=[ReportEvidence(**evidence)],
+                  region_explanations=[ExplainRecommendationOutput(**explain)],
+                  overall_recommendation="추천", limitations=[]
+              ).model_dump(mode="json")
     tool_samples = {
         "C01": (dict(requested_fields=["housing"],purpose="RECOMMENDATION",profile_snapshot={}),
                 dict(profile={},missing_fields=["housing"],snapshot_version=1)),
@@ -410,9 +424,9 @@ def example_pairs():
         "R3-T04": (dict(region_scores=[REGION_SCORE],upper_weights=upper,low_cost_search_requested=False,ranking_config={},
                         limit=3,weight_version="w1",formula_version="2.7"),recommendation),
         "R4-T01": (dict(ranked_item=RANKED,priority_order=["housing","commute","life"],final_lifestyle_type="health",
-                        evidence_ids=["h1"],conditions={}),explain),
-        "R4-T02": (dict(revision_id="rev1",job_id="job1",report_snapshot={},region_explanations=[explain],evidence=[evidence]),
-                   dict(report_content=content,data_versions={"data":"d1"},renderable=True)),
+                        evidence_ids=["h1"],conditions=conditions),explain),
+        "R4-T02": (dict(revision_id="rev1",job_id="job1",report_snapshot=snapshot,region_explanations=[explain],evidence=[evidence]),
+                   dict(report_content=content,data_versions=versions,renderable=True)),
     }
     agent_samples = {
         "R0": (dict(user_message="월세 확인",messages=MESSAGES,current_step=2,user_context={"context_version":1},
@@ -428,8 +442,7 @@ def example_pairs():
         "R3": (dict(confirmed_input_snapshot_id="rev1",housing_context=HOUSING,commute_context=COMMUTE,
                     upper_weights=upper,infra_group_weights=GROUPS,final_lifestyle_type="health",
                     low_cost_search_requested=False,data_version="d1"),recommendation),
-        "R4": (dict(confirmed_input_snapshot={},budget_result=BUDGET,market_result=MARKET,independence_plan=None,
-                    lifestyle_result={},recommendation_result=recommendation,evidence=[evidence]),
+        "R4": ((analysis | dict(evidence=[evidence])),
                dict(recommendation_summary="추천",region_explanations=[explain],report_content=content,limitations=[])),
     }
     return tool_samples | agent_samples
