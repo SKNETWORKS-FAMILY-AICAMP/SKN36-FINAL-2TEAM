@@ -15,11 +15,11 @@ from .contexts import (CommuteContext, FinanceContext, FinanceProjection, Housin
                        LifestyleContext, PriorityContext)
 from .results import (
     BudgetResult, MarketResult, IndependencePlan, RegionScore, RankedRegion,
-    HousingScoreResult, CommuteScoreResult, FacilityScoreResult, RecommendationResult,
+    HousingScoreResult, CommuteScoreResult, FacilityScoreResult, RecommendationResult, LowCostRegion,
 )
 from .shared import (
     BudgetAction, Evidence, FacilityWeights, GroupWeights, InferenceMethod, IsoDate,
-    CommuteConditionStatus, DataStatus, JsonObject, NonnegativeNumber, PositiveInt, PriorityOrder, RegionId, ScopeStatus, Text, check_area,
+    CommuteConditionStatus, DataStatus, JsonObject, NonnegativeNumber, PositiveInt, PriorityOrder, ScopeStatus, Text, check_area,
     check_evidence,
 )
 from .spatial import (
@@ -678,62 +678,335 @@ class RankRegionsInput(BaseSchema):
             raise ValueError("Price list exceeds requested limit")
         # Price-list eligibility/sample thresholds, ties and over-budget inclusion remain engine policy.
 
+# 보고서에 사용하는 세부 데이터 객체 정의
+class ReportConditions(BaseSchema):
+    """Confirmed user-entered housing and max-only commute conditions."""
+    housing_context: HousingContext
+    commute_context: CommuteContext
+
+    @model_validator(mode="after")
+    def validate_confirmed(self) -> Self:
+        if not self.housing_context.housing_confirmed or not self.commute_context.commute_confirmed:
+            raise ValueError("Report requires confirmed housing and commute conditions")
+        return self
+
+
+class ReportPriority(BaseSchema):
+    priority_order: PriorityOrder
+    upper_weights: Upper
+    infra_group_weights: GroupWeights
+    facility_weights: FacilityWeights | None = None
+
+    @model_validator(mode="after")
+    def validate_weights(self) -> Self:
+        if self.upper_weights.model_dump() != dict(zip(self.priority_order, FIXED_RANK_WEIGHTS)):
+            raise ValueError("Report upper weights must match confirmed priority order")
+        return self
+
+
+class ConfirmedReportInput(BaseSchema):
+    """Backend-owned confirmed snapshot, not a new user input or raw conversation."""
+    confirmed_input_snapshot_id: Text
+    conditions: ReportConditions
+    priority: ReportPriority
+    finance_context: FinanceProjection | None = None
+
+
+class ReportLifestyle(BaseSchema):
+    final_lifestyle_type: LifestyleType
+    description: Text
+    inferred_lifestyle_type: LifestyleType | None = None
+    rationale: Text | None = None
+    user_overridden: StrictBool = False
+    inference_method: InferenceMethod | None = None
+    model_id: Text | None = None
+    model_version: Text | None = None
+    prompt_version: Text | None = None
+
+    @model_validator(mode="after")
+    def validate_source(self) -> Self:
+        changed = (self.inferred_lifestyle_type is not None
+                   and self.inferred_lifestyle_type != self.final_lifestyle_type)
+        if changed != self.user_overridden:
+            raise ValueError("Report must distinguish the initial inference from the confirmed lifestyle")
+        if self.inferred_lifestyle_type is not None:
+            if not all((self.rationale, self.inference_method, self.model_id, self.model_version)):
+                raise ValueError("Initial lifestyle inference requires rationale and provenance")
+        elif any(x is not None for x in (
+            self.rationale, self.inference_method, self.model_id, self.model_version, self.prompt_version
+        )):
+            raise ValueError("Inference metadata requires an initial inference")
+        if self.inference_method == InferenceMethod.PROMPT_BASED and self.prompt_version is None:
+            raise ValueError("Prompt inference requires a prompt version")
+        return self
+
+    @classmethod
+    def from_context(cls, context: LifestyleContext) -> Self:
+        if not context.lifestyle_confirmed:
+            raise ValueError("Report requires confirmed lifestyle")
+        # No raw lifestyle messages are copied. Rationale describes initial inference only.
+        return cls(**{key: getattr(context, key) for key in cls.model_fields})
+
+
+class ReportEvidence(Evidence):
+    """Null region_id denotes shared evidence; regional evidence must carry its region."""
+    region_id: AdminDongId | None = None
+
+    @model_validator(mode="after")
+    def validate_region_scope(self) -> Self:
+        if "region_id" in self.metrics and self.metrics["region_id"] != self.region_id:
+            raise ValueError("Evidence metric region must match its explicit scope")
+        return self
+
+
+class ReportEvidenceSource(BaseSchema):
+    evidence_id: Text
+    category: Text
+    source_ref: Text
+    data_version: Text
+    region_id: AdminDongId | None
+    limitations: list[Text]
+
+    @classmethod
+    def from_evidence(cls, item: ReportEvidence) -> Self:
+        return cls(**item.model_dump(exclude={"metrics"}))
+
+
+class ReportVersions(BaseSchema):
+    # Version maps permit multiple datasets/models; never infer a missing version.
+    data_versions: dict[Text, Text] = Field(min_length=1)
+    model_versions: dict[Text, Text] = Field(min_length=1)
+    formula_version: Text
+    weight_version: Text
+
+
+def _unique_evidence(items: list[ReportEvidence]) -> None:
+    if len({item.evidence_id for item in items}) != len(items):
+        raise ValueError("Report evidence ids must be unique")
+
+
+def _displayed_regions(result: RecommendationResult) -> list[RankedRegion]:
+    """Union of the three user-facing lists, in original composite rank order."""
+    ids = {item.region_id for item in result.default_list + result.within_budget_list}
+    ids.update(item.region_id for item in result.low_cost_list or [])
+    return [item for item in result.ranked_all if item.region_id in ids]
+
+
+class ReportAnalysis(BaseSchema):
+    """R1/R2/R3 artifacts, already computed; no numerical output is generated here."""
+    confirmed_input_snapshot: ConfirmedReportInput
+    budget_result: BudgetResult
+    market_result: MarketResult | None
+    independence_plan: IndependencePlan | None
+    lifestyle_result: ReportLifestyle
+    recommendation_result: RecommendationResult
+
+    @model_validator(mode="after")
+    def validate_rank_weights(self) -> Self:
+        weights = self.confirmed_input_snapshot.priority.upper_weights
+        for item in self.recommendation_result.ranked_all:
+            item.check_weighted_total(weights)
+        return self
+
+
+class ReportSnapshot(ReportAnalysis):
+    revision_id: Text
+    job_id: Text
+    data_versions: ReportVersions
+
 
 class ExplainRecommendationInput(BaseSchema):
     ranked_item: RankedRegion
     priority_order: PriorityOrder
     final_lifestyle_type: LifestyleType
     evidence_ids: list[Text]
-    conditions: JsonObject
+    conditions: ReportConditions
+
+    @model_validator(mode="after")
+    def validate_request(self) -> Self:
+        if len(set(self.evidence_ids)) != len(self.evidence_ids):
+            raise ValueError("Explanation evidence ids must be unique")
+        expected = Upper(**dict(zip(self.priority_order, FIXED_RANK_WEIGHTS)))
+        self.ranked_item.check_weighted_total(expected)
+        return self
 
 
 class RecommendationReason(BaseSchema):
     category: Text
     description: Text
-    evidence_ids: list[Text]
+    evidence_ids: list[Text] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_evidence_ids(self) -> Self:
+        if len(set(self.evidence_ids)) != len(self.evidence_ids):
+            raise ValueError("Reason evidence ids must be unique")
+        return self
 
 
 class ExplainRecommendationOutput(BaseSchema):
-    region_id: RegionId
+    region_id: AdminDongId
     summary: Text
     reasons: list[RecommendationReason]
     advantages: list[Text]
     trade_offs: list[Text]
     limitations: list[Text]
 
+    @model_validator(mode="after")
+    def validate_limitations(self) -> Self:
+        if not self.reasons and not self.limitations:
+            raise ValueError("Evidence-free explanation must disclose limitations")
+        return self
+
     def check_against(self, request: ExplainRecommendationInput) -> None:
         if self.region_id != request.ranked_item.region_id:
             raise ValueError("Explanation is for a different region")
-        if any(not set(reason.evidence_ids).issubset(request.evidence_ids) for reason in self.reasons):
+        allowed = set(request.evidence_ids)
+        if any(not set(reason.evidence_ids).issubset(allowed) for reason in self.reasons):
             raise ValueError("Explanation includes unprovided evidence")
 
 
+def _check_explanations(items: list[ExplainRecommendationOutput], analysis: ReportAnalysis,
+                        evidence: list[ReportEvidence]) -> None:
+    displayed = _displayed_regions(analysis.recommendation_result)
+    if len({item.region_id for item in items}) != len(items):
+        raise ValueError("Region explanations must be unique")
+    if {item.region_id for item in items} != {item.region_id for item in displayed}:
+        raise ValueError("Explain every displayed region, and no unranked or hidden region")
+    by_id = {item.region_id: item for item in displayed}
+    confirmed = analysis.confirmed_input_snapshot
+    for item in items:
+        allowed = [e.evidence_id for e in evidence if e.region_id in (None, item.region_id)]
+        item.check_against(ExplainRecommendationInput(
+            ranked_item=by_id[item.region_id], priority_order=confirmed.priority.priority_order,
+            final_lifestyle_type=analysis.lifestyle_result.final_lifestyle_type,
+            evidence_ids=allowed, conditions=confirmed.conditions,
+        ))
+
+
+class ReportRegionComparison(BaseSchema):
+    default_list: list[RankedRegion]
+    within_budget_list: list[RankedRegion]
+    low_cost_list: list[LowCostRegion] | None
+    unscored_regions: list[JsonObject]
+    excluded_regions: list[JsonObject]
+    region_explanations: list[ExplainRecommendationOutput]
+
+    @classmethod
+    def from_result(cls, result: RecommendationResult, *,
+                    region_explanations: list[ExplainRecommendationOutput]) -> Self:
+        return cls(**result.model_dump(include=set(cls.model_fields)),
+                   region_explanations=region_explanations)
+
+
 class ReportContent(BaseSchema):
-    user_summary: JsonObject
-    financial_analysis: JsonObject
-    market_comparison: JsonObject | None
-    independence_plan: JsonObject | None
-    lifestyle_analysis: JsonObject
-    priority_analysis: JsonObject
-    recommended_regions: list[JsonObject]
-    region_comparison: JsonObject
+    # The typed numeric sections are copied from verified results, not generated by an LLM.
+    user_summary: ConfirmedReportInput
+    financial_analysis: BudgetResult
+    market_comparison: MarketResult | None
+    independence_plan: IndependencePlan | None
+    lifestyle_analysis: ReportLifestyle
+    priority_analysis: ReportPriority
+    recommended_regions: list[RankedRegion]
+    region_comparison: ReportRegionComparison
     overall_recommendation: Text
     limitations: list[Text]
-    data_sources: list[JsonObject]
+    data_sources: list[ReportEvidenceSource]
+
+    @model_validator(mode="after")
+    def validate_internal_consistency(self) -> Self:
+        if self.priority_analysis != self.user_summary.priority:
+            raise ValueError("Report priority must match confirmed user priority")
+        if len({x.region_id for x in self.recommended_regions}) != len(self.recommended_regions):
+            raise ValueError("Report regions must be unique")
+        if len({x.evidence_id for x in self.data_sources}) != len(self.data_sources):
+            raise ValueError("Report source ids must be unique")
+        return self
+
+    @classmethod
+    def from_analysis(cls, analysis: ReportAnalysis, *, evidence: list[ReportEvidence],
+                      region_explanations: list[ExplainRecommendationOutput],
+                      overall_recommendation: Text, limitations: list[Text]) -> Self:
+        """Deterministic copy of facts; caller supplies only narrative and limitations."""
+        _unique_evidence(evidence)
+        _check_explanations(region_explanations, analysis, evidence)
+        result = analysis.recommendation_result
+        return cls(
+            user_summary=analysis.confirmed_input_snapshot,
+            financial_analysis=analysis.budget_result, market_comparison=analysis.market_result,
+            independence_plan=analysis.independence_plan, lifestyle_analysis=analysis.lifestyle_result,
+            priority_analysis=analysis.confirmed_input_snapshot.priority,
+            recommended_regions=_displayed_regions(result),
+            region_comparison=ReportRegionComparison.from_result(result, region_explanations=region_explanations),
+            overall_recommendation=overall_recommendation, limitations=limitations,
+            data_sources=[ReportEvidenceSource.from_evidence(item) for item in evidence],
+        ).model_copy(deep=True)
+
+    def check_against(self, analysis: ReportAnalysis, *, evidence: list[ReportEvidence],
+                      region_explanations: list[ExplainRecommendationOutput]) -> None:
+        expected = self.from_analysis(analysis, evidence=evidence, region_explanations=region_explanations,
+                                      overall_recommendation=self.overall_recommendation,
+                                      limitations=self.limitations)
+        if self != expected:
+            raise ValueError("Report facts, ranks, lists or source versions differ from confirmed analysis")
+        required_limitations = {note for item in evidence for note in item.limitations}
+        if not required_limitations.issubset(self.limitations):
+            raise ValueError("Report must preserve evidence limitations")
+        if (analysis.budget_result.missing_fields or analysis.market_result is None
+                or (analysis.market_result is not None and analysis.market_result.market_scope_status != ScopeStatus.COMPLETE)
+                or analysis.recommendation_result.unscored_regions
+                or not self.recommended_regions) and not self.limitations:
+            raise ValueError("Report must disclose missing or unevaluable analysis")
 
 
 class GenerateReportInput(BaseSchema):
     revision_id: Text
     job_id: Text
-    report_snapshot: JsonObject
+    report_snapshot: ReportSnapshot
     region_explanations: list[ExplainRecommendationOutput]
-    evidence: list[Evidence]
+    evidence: list[ReportEvidence]
+
+    @model_validator(mode="after")
+    def validate_snapshot(self) -> Self:
+        if (self.revision_id != self.report_snapshot.revision_id
+                or self.job_id != self.report_snapshot.job_id):
+            raise ValueError("Report revision and job must match the verified snapshot")
+        _unique_evidence(self.evidence)
+        if not {item.data_version for item in self.evidence}.issubset(
+            self.report_snapshot.data_versions.data_versions.values()
+        ):
+            raise ValueError("Snapshot versions must include every evidence data version")
+        _check_explanations(self.region_explanations, self.report_snapshot, self.evidence)
+        return self
+
+    def check_current(self, *, current_revision_id: Text, completed_job_id: Text) -> None:
+        """The caller must supply authoritative current revision and completed-job ID."""
+        if self.revision_id != current_revision_id or self.job_id != completed_job_id:
+            raise ValueError("Report requires the current revision and completed recommendation job")
 
 
 class GenerateReportOutput(BaseSchema):
     report_content: ReportContent
-    data_versions: JsonObject
+    data_versions: ReportVersions
     renderable: StrictBool
+
+    def check_against(self, request: GenerateReportInput) -> None:
+        self.report_content.check_against(request.report_snapshot, evidence=request.evidence,
+                                          region_explanations=request.region_explanations)
+        if self.data_versions != request.report_snapshot.data_versions:
+            raise ValueError("Report versions must match the verified snapshot")
+        required = {note for item in request.region_explanations for note in item.limitations}
+        if not required.issubset(self.report_content.limitations):
+            raise ValueError("Report must preserve region explanation limitations")
+
+    @classmethod
+    def from_snapshot(cls, request: GenerateReportInput, *, overall_recommendation: Text,
+                      limitations: list[Text], renderable: StrictBool) -> Self:
+        result = cls(report_content=ReportContent.from_analysis(
+            request.report_snapshot, evidence=request.evidence,
+            region_explanations=request.region_explanations, overall_recommendation=overall_recommendation, limitations=limitations),
+            data_versions=request.report_snapshot.data_versions.model_copy(deep=True), renderable=renderable)
+        result.check_against(request)
+        return result
 
 
 # 계약 참조: 기존 REST 경로 또는 런타임 tool registry가 아니다.

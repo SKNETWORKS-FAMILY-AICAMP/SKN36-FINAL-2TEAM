@@ -11,12 +11,15 @@ from .contexts import (FinanceProjection, HousingContext, CommuteContext, UserCo
                        LifestyleContext, PriorityContext)
 from .results import BudgetResult, MarketResult, IndependencePlan, RecommendationResult
 from .shared import (
-    Action, BudgetAction, BudgetExecutionMode, Evidence, FacilityWeights, GroupWeights, InferenceMethod,
+    Action, BudgetAction, BudgetExecutionMode, FacilityWeights, GroupWeights, InferenceMethod,
     JsonObject, PriorityOrder, Step, Text,
 )
 from .spatial import SelectCandidateRegionsOutput
 from .tools import (ClassifyLifestyleTypeInput, ClassifyLifestyleTypeOutput, SuggestWeightsInput,
-                    SuggestWeightsOutput, RankRegionsInput, ExplainRecommendationOutput, ReportContent)
+                    SuggestWeightsOutput, RankRegionsInput, ExplainRecommendationInput, ExplainRecommendationOutput,
+                    ReportContent, ReportAnalysis, ReportEvidence, ReportLifestyle, ReportVersions,
+                    ReportSnapshot, GenerateReportInput, GenerateReportOutput,
+                    _unique_evidence, _displayed_regions, _check_explanations)
 
 
 class SupervisorInput(BaseSchema):
@@ -257,14 +260,51 @@ class RecommendationAgentInput(BaseSchema):
             raise ValueError("Ranking request must preserve R3 weights, price request and weight version")
 
 
-class ReportAgentInput(BaseSchema):
-    confirmed_input_snapshot: JsonObject
-    budget_result: BudgetResult
-    market_result: MarketResult | None
-    independence_plan: IndependencePlan | None
-    lifestyle_result: JsonObject
-    recommendation_result: RecommendationResult
-    evidence: list[Evidence]
+class ReportAgentInput(ReportAnalysis):
+    evidence: list[ReportEvidence]
+
+    @model_validator(mode="after")
+    def validate_evidence(self) -> Self:
+        _unique_evidence(self.evidence)
+        return self
+    # R4-T01
+    def explanation_request(self, region_id: Text) -> ExplainRecommendationInput:
+        selected = {item.region_id: item for item in _displayed_regions(self.recommendation_result)}
+        if region_id not in selected:
+            raise ValueError("Only displayed recommendation regions can be explained")
+        confirmed = self.confirmed_input_snapshot
+        return ExplainRecommendationInput(
+            ranked_item=selected[region_id], priority_order=confirmed.priority.priority_order,
+            final_lifestyle_type=self.lifestyle_result.final_lifestyle_type,
+            evidence_ids=[e.evidence_id for e in self.evidence if e.region_id in (None, region_id)],
+            conditions=confirmed.conditions,
+        )
+
+    def check_sources(self, *, r1: BudgetAgentOutput, lifestyle: LifestyleContext,
+                      r3_request: RecommendationAgentInput, r3_result: RecommendationResult) -> None:
+        """Verify previous agent results against the Backend-confirmed projection."""
+        for key in ("budget_result", "market_result", "independence_plan"):
+            if getattr(self, key) != getattr(r1, key):
+                raise ValueError("Report must preserve R1 results")
+        if self.lifestyle_result != ReportLifestyle.from_context(lifestyle):
+            raise ValueError("Report lifestyle differs from confirmed R2 context")
+        confirmed = self.confirmed_input_snapshot
+        if (self.recommendation_result != r3_result
+                or confirmed.confirmed_input_snapshot_id != r3_request.confirmed_input_snapshot_id
+                or confirmed.conditions.housing_context != r3_request.housing_context
+                or confirmed.conditions.commute_context != r3_request.commute_context
+                or self.lifestyle_result.final_lifestyle_type != r3_request.final_lifestyle_type
+                or (r3_result.low_cost_list is not None) != r3_request.low_cost_search_requested
+                or any(getattr(confirmed.priority, name) != getattr(r3_request, name)
+                       for name in ("upper_weights", "infra_group_weights", "facility_weights"))):
+            raise ValueError("Report must preserve confirmed R3 input and results")
+    # R4-T02
+    def report_request(self, *, revision_id: Text, job_id: Text, versions: ReportVersions,
+                       region_explanations: list[ExplainRecommendationOutput]) -> GenerateReportInput:
+        snapshot = ReportSnapshot(**self.model_dump(exclude={"evidence"}), revision_id=revision_id,
+                                  job_id=job_id, data_versions=versions)
+        return GenerateReportInput(revision_id=revision_id, job_id=job_id, report_snapshot=snapshot,
+                                   region_explanations=region_explanations, evidence=self.evidence)
 
 
 class ReportAgentOutput(BaseSchema):
@@ -272,6 +312,31 @@ class ReportAgentOutput(BaseSchema):
     region_explanations: list[ExplainRecommendationOutput]
     report_content: ReportContent
     limitations: list[Text]
+
+    @model_validator(mode="after")
+    def validate_output(self) -> Self:
+        if self.recommendation_summary != self.report_content.overall_recommendation:
+            raise ValueError("Agent summary must match report summary")
+        if self.limitations != self.report_content.limitations:
+            raise ValueError("Agent limitations must match report limitations")
+        if len({item.region_id for item in self.region_explanations}) != len(self.region_explanations):
+            raise ValueError("Agent explanations must be unique by region")
+        return self
+
+    def check_against(self, request: ReportAgentInput, *, report_request: GenerateReportInput,
+                      report_result: GenerateReportOutput) -> None:
+        if (report_request.report_snapshot.model_dump(exclude={"revision_id", "job_id", "data_versions"})
+                != request.model_dump(exclude={"evidence"})
+                or report_request.evidence != request.evidence):
+            raise ValueError("Report generation must use the original R4 analysis and evidence")
+        _check_explanations(self.region_explanations, request, request.evidence)
+        if self.region_explanations != report_request.region_explanations:
+            raise ValueError("Agent must preserve the original region explanations")
+        report_result.check_against(report_request)
+        if not report_result.renderable:
+            raise ValueError("Non-renderable report cannot be returned as a successful R4 output")
+        if self.report_content != report_result.report_content:
+            raise ValueError("Agent must preserve the generated report")
 
 
 AGENT_CONTRACTS = {
