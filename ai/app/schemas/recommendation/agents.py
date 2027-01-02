@@ -9,7 +9,7 @@ from app.schemas.weights import Upper
 from .contexts import FinanceProjection, HousingContext, CommuteContext, UserContextProjection
 from .results import BudgetResult, MarketResult, IndependencePlan, RecommendationResult
 from .shared import (
-    Action, BudgetExecutionMode, Evidence, FacilityWeights, GroupWeights, InferenceMethod,
+    Action, BudgetAction, BudgetExecutionMode, Evidence, FacilityWeights, GroupWeights, InferenceMethod,
     JsonObject, PriorityOrder, Step, Text,
 )
 from .tools import ClassifyLifestyleTypeInput, ExplainRecommendationOutput, ReportContent
@@ -64,8 +64,27 @@ class BudgetAgentOutput(BaseSchema):
     budget_result: BudgetResult | None
     market_result: MarketResult | None
     independence_plan: IndependencePlan | None
-    suggested_actions: list[Action]
+    suggested_actions: list[BudgetAction] # 시스템 프롬프트에만 의존하지 않고 코드 수준에서도 허용된 선택지인지 검증
     missing_fields: list[Text]
+
+    @model_validator(mode="after")
+    def validate_output(self) -> Self:
+        if len({action.key for action in self.suggested_actions}) != len(self.suggested_actions):
+            raise ValueError("Budget action codes must be unique")
+        if len(set(self.missing_fields)) != len(self.missing_fields):
+            raise ValueError("Missing fields must be unique")
+        return self
+
+    def check_against(self, request: BudgetAgentInput) -> None:
+        """Validate result for this invocation; no Supervisor routing or updates."""
+        expected = {
+            BudgetExecutionMode.BUDGET_PREVIEW: self.budget_result,
+            BudgetExecutionMode.FINAL_BUDGET_CHECK: self.budget_result,
+            BudgetExecutionMode.MARKET_COMPARISON: self.market_result,
+            BudgetExecutionMode.INDEPENDENCE_PLAN: self.independence_plan,
+        }[request.execution_mode]
+        if expected is None and not self.missing_fields:
+            raise ValueError("Expected result or explicit missing fields required")
 
 
 class LifestyleAgentInput(ClassifyLifestyleTypeInput):

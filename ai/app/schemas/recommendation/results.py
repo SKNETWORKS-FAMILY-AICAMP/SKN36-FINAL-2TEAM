@@ -23,6 +23,32 @@ class BudgetResult(BaseSchema):
     is_initial_budget_feasible: StrictBool | None
     missing_fields: list[Text]
 
+    @model_validator(mode="after")
+    def validate_budget_consistency(self) -> Self:
+        # These are consistency checks on supplied results, not budget computation.
+        if len(set(self.missing_fields)) != len(self.missing_fields):
+            raise ValueError("Missing fields must be unique")
+        if self.raw_monthly_surplus_won is not None:
+            if (self.calculated_rent_limit_won is not None
+                    and self.calculated_rent_limit_won != max(0, self.raw_monthly_surplus_won)):
+                raise ValueError("Rent limit must agree with the signed monthly surplus")
+            if (self.has_available_rent_budget is not None
+                    and self.has_available_rent_budget != (self.raw_monthly_surplus_won > 0)):
+                raise ValueError("Available rent budget must agree with monthly surplus")
+        if (self.calculated_rent_limit_won is not None
+                and self.has_available_rent_budget is not None
+                and self.has_available_rent_budget != (self.calculated_rent_limit_won > 0)):
+            raise ValueError("Available rent budget must agree with the rent limit")
+        if (self.remaining_cashflow_won is not None
+                and self.is_monthly_budget_feasible is not None
+                and self.is_monthly_budget_feasible != (self.remaining_cashflow_won >= 0)):
+            raise ValueError("Monthly feasibility must agree with remaining cash flow")
+        if self.rent_shortfall_won and self.is_monthly_budget_feasible is True:
+            raise ValueError("Positive rent shortfall cannot be feasible")
+        if self.deposit_shortfall_won and self.is_initial_budget_feasible is True:
+            raise ValueError("Positive deposit shortfall cannot be feasible")
+        return self
+
 
 class MarketResult(BaseSchema):
     monthly_rent_q1_won: NonnegativeNumber | None
@@ -45,6 +71,17 @@ class MarketResult(BaseSchema):
                              self.monthly_rent_q3_won) if x is not None]
         if values != sorted(values):
             raise ValueError("Market quartiles must be increasing")
+        if self.sample_count == 0 and any(x is not None for x in (
+            self.monthly_rent_q1_won, self.monthly_rent_q2_won, self.monthly_rent_q3_won,
+            self.market_budget_gap_won, self.budget_status,
+        )):
+            raise ValueError("No market samples require null price statistics and verdict")
+        if self.eligible_region_count == 0 and self.sample_count > 0:
+            raise ValueError("Market samples require at least one eligible region")
+        if self.market_scope_status == ScopeStatus.UNKNOWN and self.budget_status is not None:
+            raise ValueError("Unknown market scope cannot yield a budget verdict")
+        if self.market_budget_gap_won is not None and self.monthly_rent_q2_won is None:
+            raise ValueError("Market gap requires a median")
         if self.budget_status is not None:
             if self.monthly_rent_q2_won is None or self.market_budget_gap_won is None:
                 raise ValueError("Market judgement requires median and comparison gap")
@@ -63,6 +100,25 @@ class IndependencePlan(BaseSchema):
     is_initial_funding_sufficient: StrictBool | None
     is_monthly_budget_feasible: StrictBool | None
     assumption_notes: list[Text]
+
+    @model_validator(mode="after")
+    def validate_funding(self) -> Self:
+        if (self.required_initial_funding_won is not None
+                and self.total_funding_with_reserve_won is not None
+                and self.total_funding_with_reserve_won < self.required_initial_funding_won):
+            raise ValueError("Funding with reserve cannot be less than initial funding")
+        if self.initial_funding_shortfall_won is None:
+            if self.preparation_months is not None or self.is_initial_funding_sufficient is not None:
+                raise ValueError("Unknown shortfall requires unknown timing and sufficiency")
+        else:
+            if (self.is_initial_funding_sufficient is not None
+                    and self.is_initial_funding_sufficient != (self.initial_funding_shortfall_won == 0)):
+                raise ValueError("Funding sufficiency must match shortfall")
+            if self.initial_funding_shortfall_won == 0 and self.preparation_months != 0:
+                raise ValueError("No funding shortfall requires zero preparation months")
+            if self.initial_funding_shortfall_won > 0 and self.preparation_months == 0:
+                raise ValueError("Positive shortfall requires positive or unknown preparation months")
+        return self
 
 
 class HousingScoreResult(BaseSchema):
