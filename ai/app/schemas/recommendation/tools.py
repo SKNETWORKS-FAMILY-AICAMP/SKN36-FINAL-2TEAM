@@ -1,15 +1,18 @@
-"""18개 Tool 내부 입출력 계약. Tool 실행/외부 API 노출 없음."""
+"""17개 서비스 Tool 내부 입출력 계약. Tool 실행/외부 API 노출 없음."""
+from collections import Counter
 from enum import StrEnum
 from math import isclose
 from typing import Annotated, Self
 from pydantic import Field, StrictBool, model_validator
 from app.core.enums import LifestyleType
 from app.core.types import AdminDongId, AreaSquareMeters, Count, Minutes, PositiveMinutes, Weight, Won
+from app.schemas.catalog import AmenityGroupCatalog
 from app.schemas.common import BaseSchema
 from app.schemas.finance import FinanceSnapshot
 from app.schemas.message import Message
-from app.schemas.weights import Upper
-from .contexts import CommuteContext, FinanceContext, FinanceProjection, HousingContext
+from app.schemas.weights import FIXED_RANK_WEIGHTS, WEIGHT_SUM_TOLERANCE, Upper, WeightPresets
+from .contexts import (CommuteContext, FinanceContext, FinanceProjection, HousingContext,
+                       LifestyleContext, PriorityContext)
 from .results import (
     BudgetResult, MarketResult, IndependencePlan, RegionScore, RankedRegion,
     HousingScoreResult, CommuteScoreResult, FacilityScoreResult, RecommendationResult,
@@ -128,8 +131,6 @@ class CalculateHousingBudgetInput(BaseSchema):
             result.has_available_rent_budget,
         )):
             raise ValueError("Unknown monthly inputs require null monthly budget")
-        # 월 가용 소득, 월 생활비, 목표 저축 중 하나라도 미확인 상태라면 월세상한은 unkown이어야 함
-        
         if (None in monthly or self.desired_rent_won is None) and any(
             value is not None for value in (result.rent_shortfall_won,
                 result.remaining_cashflow_won, result.is_monthly_budget_feasible)
@@ -317,7 +318,14 @@ class ClassifyLifestyleTypeInput(BaseSchema):
     @model_validator(mode="after")
     def validate_evidence(self) -> Self:
         check_evidence(self.messages, self.evidence_message_ids)
+        if any(not keyword.strip() for keyword in self.lifestyle_keywords):
+            raise ValueError("Lifestyle keywords must not be blank")
         return self
+
+    @classmethod
+    def from_context(cls, lifestyle: LifestyleContext) -> Self:
+        return cls(messages=lifestyle.messages, lifestyle_keywords=lifestyle.lifestyle_keywords,
+                   evidence_message_ids=lifestyle.evidence_message_ids)
 
 
 class ClassifyLifestyleTypeOutput(BaseSchema):
@@ -333,6 +341,11 @@ class ClassifyLifestyleTypeOutput(BaseSchema):
 
     @model_validator(mode="after")
     def validate_metadata(self) -> Self:
+        if any(not value.strip() for value in (self.rationale, self.description,
+                                               self.model_id, self.model_version)):
+            raise ValueError("Inference text and model metadata must not be blank")
+        if self.prompt_version is not None and not self.prompt_version.strip():
+            raise ValueError("Prompt version must not be blank")
         if len(set(self.evidence_message_ids)) != len(self.evidence_message_ids):
             raise ValueError("Evidence ids must be unique")
         if self.inference_method == InferenceMethod.PROMPT_BASED and self.prompt_version is None:
@@ -342,6 +355,9 @@ class ClassifyLifestyleTypeOutput(BaseSchema):
     def check_against(self, request: ClassifyLifestyleTypeInput) -> None:
         """추론 응답과 요청 간 참조 검사; 실제 이유의 의미 검증은 별도."""
         check_evidence(request.messages, self.evidence_message_ids)
+        if any(not message.text.strip() for message in request.messages
+               if message.id in self.evidence_message_ids):
+            raise ValueError("Inference evidence must contain actual user text")
 
 
 class SuggestWeightsInput(BaseSchema):
@@ -354,16 +370,24 @@ class SuggestWeightsInput(BaseSchema):
     facility_catalog_version: Text
 
 
-class SuggestWeightsOutput(BaseSchema):
-    upper_weights: Upper
-    infra_group_weights: GroupWeights
-    facility_weights: FacilityWeights | None
-    weight_rule_version: Text
-    preset_version: Text
-    facility_catalog_version: Text
+    @classmethod
+    def from_contexts(
+        cls, *, priority: PriorityContext, lifestyle: LifestyleContext,
+        presets: WeightPresets, catalog: AmenityGroupCatalog,
+    ) -> Self:
+        if lifestyle.final_lifestyle_type is None:
+            raise ValueError("Weight application requires a selected lifestyle type")
+        return cls(priority_order=priority.priority_order,
+                   final_lifestyle_type=lifestyle.final_lifestyle_type,
+                   priority_confirmed=priority.priority_confirmed,
+                   lifestyle_confirmed=lifestyle.lifestyle_confirmed,
+                   weight_rule_version=presets.weight_rule_version,
+                   preset_version=presets.preset_version,
+                   facility_catalog_version=catalog.catalog_version)
 
 
 class ValidateWeightsInput(BaseSchema):
+    """Legacy internal DTO retained for imports; not a service Tool."""
     upper_weights: Upper
     infra_group_weights: GroupWeights
     facility_weights: FacilityWeights | None
@@ -372,6 +396,7 @@ class ValidateWeightsInput(BaseSchema):
 
 
 class ValidateWeightsOutput(BaseSchema):
+    """Internal validation outcome reused in R2-T02 data."""
     is_valid: StrictBool
     recommendation_ready: StrictBool
     validation_errors: list[Text]
@@ -379,11 +404,80 @@ class ValidateWeightsOutput(BaseSchema):
 
     @model_validator(mode="after")
     def validate_readiness(self) -> Self:
-        if self.recommendation_ready and (
-            not self.is_valid or self.validation_errors or self.weight_version is None
-        ):
-            raise ValueError("Ready requires valid weights, no errors and version")
+        if len(set(self.validation_errors)) != len(self.validation_errors):
+            raise ValueError("Validation errors must be unique")
+        if any(not error.strip() for error in self.validation_errors):
+            raise ValueError("Validation errors must not be blank")
+        if self.recommendation_ready:
+            if not self.is_valid or self.validation_errors or not (
+                self.weight_version and self.weight_version.strip()
+            ):
+                raise ValueError("Ready requires valid weights, no errors and version")
+        elif not self.validation_errors or self.weight_version is not None:
+            raise ValueError("Blocked weights require errors and no committed version")
         return self
+
+
+class SuggestWeightsOutput(ValidateWeightsOutput):
+    upper_weights: Upper | None = None
+    infra_group_weights: GroupWeights | None = None
+    facility_weights: FacilityWeights | None
+    weight_rule_version: Text
+    preset_version: Text
+    facility_catalog_version: Text
+
+    @model_validator(mode="after")
+    def validate_weight_payload(self) -> Self:
+        if self.recommendation_ready:
+            if self.upper_weights is None or self.infra_group_weights is None:
+                raise ValueError("Ready requires upper and infrastructure weights")
+        elif any(value is not None for value in (
+            self.upper_weights, self.infra_group_weights, self.facility_weights
+        )):
+            raise ValueError("Blocked output cannot expose committed weights")
+        return self
+
+    def check_against(
+        self, request: SuggestWeightsInput, *, presets: WeightPresets,
+        catalog: AmenityGroupCatalog, snapshot_confirmed: StrictBool,
+        expected_weight_version: Text | None = None,
+    ) -> None:
+        """Verify a claimed successful result against server-approved inputs.
+
+        No weight calculation, version generation or state update takes place here.
+        The runtime must reject or return a blocked result when this check fails.
+        """
+        if not self.recommendation_ready:
+            return
+        if snapshot_confirmed is not True or not (request.priority_confirmed and request.lifestyle_confirmed):
+            raise ValueError("Ready weights require confirmed snapshot, priority and lifestyle")
+        approved_versions = (presets.weight_rule_version, presets.preset_version, catalog.catalog_version)
+        if (request.weight_rule_version, request.preset_version, request.facility_catalog_version) != approved_versions:
+            raise ValueError("Requested versions must match approved server versions")
+        if (self.weight_rule_version, self.preset_version, self.facility_catalog_version) != approved_versions:
+            raise ValueError("Returned versions must match approved server versions")
+        if expected_weight_version is not None and self.weight_version != expected_weight_version:
+            raise ValueError("Weight version must match the supplied snapshot version")
+        expected_upper = dict(zip(request.priority_order, FIXED_RANK_WEIGHTS))
+        if self.upper_weights is None or self.upper_weights.model_dump() != expected_upper:
+            raise ValueError("Upper weights must follow the confirmed priority order")
+        expected_groups = presets.group_presets[request.final_lifestyle_type]
+        if self.infra_group_weights is None or any(
+            not isclose(self.infra_group_weights[group], expected, rel_tol=0,
+                        abs_tol=WEIGHT_SUM_TOLERANCE)
+            for group, expected in expected_groups.items()
+        ):
+            raise ValueError("Group weights must match the confirmed lifestyle preset")
+        if self.facility_weights is not None:
+            active = set(catalog.active_facility_codes)
+            if set(self.facility_weights) != active:
+                raise ValueError("Facility weights must match the active facility catalog")
+            counts = Counter(catalog.facility_to_group[code] for code in active)
+            for code in active:
+                group = catalog.facility_to_group[code]
+                if not isclose(self.facility_weights[code], expected_groups[group] / counts[group],
+                               rel_tol=0, abs_tol=WEIGHT_SUM_TOLERANCE):
+                    raise ValueError("Facility weights must match approved equal group allocation")
 
 
 class CalculateBudgetFitInput(BaseSchema):
@@ -497,7 +591,7 @@ class GenerateReportOutput(BaseSchema):
 
 
 # 계약 참조: 기존 REST 경로 또는 런타임 tool registry가 아니다.
-# R2-T03은 내부 검증 DTO로 보존하며 독립 Tool 등록은 별도 승인.
+# R2 검증 DTO는 R2-T02 내부 계약으로 보존하며 독립 Tool로 등록하지 않는다.
 TOOL_CONTRACTS: dict[str, tuple[type[BaseSchema], type[BaseSchema]]] = {
     "C01": (GetUserProfileInput, GetUserProfileOutput),
     "C02": (ExtractParametersInput, ExtractParametersOutput),
@@ -510,7 +604,6 @@ TOOL_CONTRACTS: dict[str, tuple[type[BaseSchema], type[BaseSchema]]] = {
     "S-T03": (CalculateCommuteMetricsInput, CommuteMetrics),
     "R2-T01": (ClassifyLifestyleTypeInput, ClassifyLifestyleTypeOutput),
     "R2-T02": (SuggestWeightsInput, SuggestWeightsOutput),
-    "R2-T03": (ValidateWeightsInput, ValidateWeightsOutput),
     "R3-T01": (CalculateBudgetFitInput, HousingScoreResult),
     "R3-T02": (CalculateCommuteScoreInput, CommuteScoreResult),
     "R3-T03": (CalculateFacilityScoreInput, FacilityScoreResult),

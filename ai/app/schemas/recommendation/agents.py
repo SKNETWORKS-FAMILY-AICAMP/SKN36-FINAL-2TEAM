@@ -5,14 +5,16 @@ from app.core.enums import LifestyleType
 from app.core.types import Count
 from app.schemas.common import BaseSchema, ToolResult
 from app.schemas.message import Message
-from app.schemas.weights import Upper
-from .contexts import FinanceProjection, HousingContext, CommuteContext, UserContextProjection
+from app.schemas.weights import FIXED_RANK_WEIGHTS, Upper
+from .contexts import (FinanceProjection, HousingContext, CommuteContext, UserContextProjection,
+                       LifestyleContext, PriorityContext)
 from .results import BudgetResult, MarketResult, IndependencePlan, RecommendationResult
 from .shared import (
     Action, BudgetAction, BudgetExecutionMode, Evidence, FacilityWeights, GroupWeights, InferenceMethod,
     JsonObject, PriorityOrder, Step, Text,
 )
-from .tools import ClassifyLifestyleTypeInput, ExplainRecommendationOutput, ReportContent
+from .tools import (ClassifyLifestyleTypeInput, ClassifyLifestyleTypeOutput, SuggestWeightsInput,
+                    SuggestWeightsOutput, ExplainRecommendationOutput, ReportContent)
 
 
 class SupervisorInput(BaseSchema):
@@ -64,7 +66,7 @@ class BudgetAgentOutput(BaseSchema):
     budget_result: BudgetResult | None
     market_result: MarketResult | None
     independence_plan: IndependencePlan | None
-    suggested_actions: list[BudgetAction] # 시스템 프롬프트에만 의존하지 않고 코드 수준에서도 허용된 선택지인지 검증
+    suggested_actions: list[BudgetAction]
     missing_fields: list[Text]
 
     @model_validator(mode="after")
@@ -91,6 +93,15 @@ class LifestyleAgentInput(ClassifyLifestyleTypeInput):
     priority_order: PriorityOrder | None = None
     final_lifestyle_type: LifestyleType | None = None
 
+    @classmethod
+    def from_contexts(
+        cls, *, lifestyle: LifestyleContext, priority: PriorityContext | None = None,
+    ) -> Self:
+        return cls(messages=lifestyle.messages, lifestyle_keywords=lifestyle.lifestyle_keywords,
+                   evidence_message_ids=lifestyle.evidence_message_ids,
+                   priority_order=(priority.priority_order if priority and priority.priority_confirmed else None),
+                   final_lifestyle_type=(lifestyle.final_lifestyle_type if lifestyle.lifestyle_confirmed else None))
+
 
 class LifestyleAgentOutput(BaseSchema):
     inferred_lifestyle_type: LifestyleType | None
@@ -109,7 +120,59 @@ class LifestyleAgentOutput(BaseSchema):
     def validate_readiness(self) -> Self:
         if self.recommendation_ready and (self.upper_weights is None or self.infra_group_weights is None):
             raise ValueError("Recommendation requires both upper and infrastructure weights")
+        if self.recommendation_ready and not (self.description and self.description.strip()):
+            raise ValueError("Ready output requires a final lifestyle description")
+        if not self.recommendation_ready and any(value is not None for value in (
+            self.upper_weights, self.infra_group_weights, self.facility_weights
+        )):
+            raise ValueError("Unready agent output cannot contain committed weights")
+        if self.inferred_lifestyle_type is not None:
+            if not all(value and value.strip() for value in (
+                self.rationale, self.description, self.model_id, self.model_version
+            )) or self.inference_method is None:
+                raise ValueError("Inferred lifestyle requires explanation and model provenance")
+        elif any(value is not None for value in (
+            self.rationale, self.inference_method, self.model_id, self.model_version, self.prompt_version
+        )):
+            raise ValueError("Inference provenance requires an inferred lifestyle")
+        if self.inference_method == InferenceMethod.PROMPT_BASED and not (
+            self.prompt_version and self.prompt_version.strip()
+        ):
+            raise ValueError("Prompt-based inference requires prompt version")
         return self
+
+    def check_against(
+        self, request: LifestyleAgentInput, *,
+        classification: ClassifyLifestyleTypeOutput | None = None,
+        weight_request: SuggestWeightsInput | None = None,
+        weight_result: SuggestWeightsOutput | None = None,
+    ) -> None:
+        """Check Agent references to already validated Tool results."""
+        if classification is not None:
+            classification.check_against(request)
+            for field in ("inferred_lifestyle_type", "rationale", "inference_method",
+                          "model_id", "model_version", "prompt_version"):
+                if getattr(self, field) != getattr(classification, field):
+                    raise ValueError("Agent must preserve initial inference and model metadata")
+            if request.final_lifestyle_type in (None, classification.inferred_lifestyle_type):
+                if self.description != classification.description:
+                    raise ValueError("Agent description must preserve the unchanged inference")
+        if self.inferred_lifestyle_type is not None and classification is None:
+            raise ValueError("Initial inference requires its source classification result")
+        if self.recommendation_ready:
+            if request.priority_order is None or request.final_lifestyle_type is None:
+                raise ValueError("Ready requires confirmed priority and final lifestyle")
+            if weight_request is None or weight_result is None or not weight_result.recommendation_ready:
+                raise ValueError("Ready requires a validated weight result")
+            if (not weight_request.priority_confirmed or not weight_request.lifestyle_confirmed
+                    or weight_request.priority_order != request.priority_order
+                    or weight_request.final_lifestyle_type != request.final_lifestyle_type):
+                raise ValueError("Weight request must match confirmed agent input")
+            if self.upper_weights.model_dump() != dict(zip(request.priority_order, FIXED_RANK_WEIGHTS)):
+                raise ValueError("Agent upper weights must match priority order")
+            for field in ("upper_weights", "infra_group_weights", "facility_weights"):
+                if getattr(self, field) != getattr(weight_result, field):
+                    raise ValueError("Agent weights must match the validated Tool result")
 
 
 class RecommendationAgentInput(BaseSchema):
