@@ -7,6 +7,7 @@ from app.core.types import (
     Latitude,
     Longitude,
     AreaSquareMeters,
+    Minutes,
     PositiveMinutes,
 )
 from app.schemas.common import BaseSchema
@@ -28,7 +29,9 @@ class FinalConditions(BaseSchema):
 
     destination: Coordinate
     max_commute_minutes: PositiveMinutes
-    departure_local: str
+    desired_commute_minutes: Minutes | None = None
+    # Internal routing time from CommuteSettings, not a user-entered condition.
+    departure_local: str = Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 
     prioritize_affordability: bool
     revision_id: str
@@ -41,4 +44,7 @@ class FinalConditions(BaseSchema):
                     "area_min must not exceed area_max"
                 )
 
+        if (self.desired_commute_minutes is not None
+                and self.desired_commute_minutes > self.max_commute_minutes):
+            raise ValueError("Desired commute must not exceed maximum commute")
         return self

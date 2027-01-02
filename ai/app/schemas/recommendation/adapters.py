@@ -4,6 +4,7 @@ No IO, state transitions, implicit support splitting, or budget calculation.
 """
 from app.schemas.conditions import Coordinate, FinalConditions
 from app.schemas.finance import FinanceSnapshot
+from app.schemas.settings import CommuteSettings
 from app.schemas.weights import WeightSnapshot
 from .contexts import FinanceContext, HousingContext, CommuteContext, AnalysisContext
 from .shared import Text
@@ -49,11 +50,10 @@ def from_legacy_finance(
 def to_legacy_conditions(
     housing: HousingContext, commute: CommuteContext, *,
     revision_id: Text, prioritize_affordability: StrictBool,
+    commute_settings: CommuteSettings,
 ) -> FinalConditions:
     if not housing.housing_confirmed or not commute.commute_confirmed:
         raise ValueError("Legacy final conditions require confirmed contexts")
-    if commute.departure_local is None:
-        raise ValueError("Departure is required for legacy FinalConditions")
     return FinalConditions(
         R_max=housing.desired_rent_won,
         D_max=housing.max_deposit_won,
@@ -64,7 +64,8 @@ def to_legacy_conditions(
             latitude=commute.destination_latitude, longitude=commute.destination_longitude,
         ),
         max_commute_minutes=commute.max_commute_minutes,
-        departure_local=commute.departure_local,
+        desired_commute_minutes=commute.desired_commute_minutes,
+        departure_local=commute_settings.departure_local,
         prioritize_affordability=prioritize_affordability,
         revision_id=revision_id,
     )
@@ -87,10 +88,8 @@ def from_legacy_conditions(
             destination_name=destination_name,
             destination_latitude=conditions.destination.latitude,
             destination_longitude=conditions.destination.longitude,
-            desired_commute_minutes=None,
+            desired_commute_minutes=conditions.desired_commute_minutes,
             max_commute_minutes=conditions.max_commute_minutes,
-            max_transport_cost_won=None, max_transfers=None,
-            departure_local=conditions.departure_local,
             commute_confirmed=True,
         ),
     )

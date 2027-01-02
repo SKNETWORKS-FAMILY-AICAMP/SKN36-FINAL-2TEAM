@@ -2,9 +2,9 @@
 from datetime import date
 from enum import StrEnum
 from math import isclose
-from typing import Annotated, TypeVar
+from typing import Annotated, Self, TypeVar
 
-from pydantic import AfterValidator, Field, JsonValue, StrictStr
+from pydantic import AfterValidator, Field, JsonValue, StrictBool, StrictStr, model_validator
 
 from app.core.enums import AmenityGroup, PriorityDimension
 from app.core.types import Count, Weight
@@ -15,6 +15,7 @@ Text = Annotated[StrictStr, Field(min_length=1)]
 # 기존 행정동 코드 형식과 별개로 V3.1 DTO는 string 식별자를 사용.
 # 실제 DB 행정동 ID 확인은 adapter/조회 계층 책임.
 RegionId = Text
+Step = Annotated[int, Field(strict=True, ge=1, le=7)]
 PositiveInt = Annotated[int, Field(strict=True, gt=0)]
 NonnegativeNumber = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
 SignedNumber = Annotated[float, Field(strict=True, allow_inf_nan=False)]
@@ -72,11 +73,43 @@ class ScopeStatus(StrEnum):
     UNKNOWN = "UNKNOWN"
 
 
+class DataStatus(StrEnum):
+    OK = "OK"
+    PARTIAL = "PARTIAL"
+    UNKNOWN = "UNKNOWN"
+
+
+class PointStatus(StrEnum):
+    OK = "OK"
+    INSUFFICIENT = "INSUFFICIENT"
+    UNKNOWN = "UNKNOWN"
+
 class CommuteConditionStatus(StrEnum):
     WITHIN = "WITHIN"
     EXCEEDS = "EXCEEDS"
     UNKNOWN = "UNKNOWN"
 
+
+class SpatialExecutionMode(StrEnum):
+    MARKET_COMPARISON = "MARKET_COMPARISON"
+    RECOMMENDATION = "RECOMMENDATION"
+
+
+class BudgetExecutionMode(StrEnum):
+    BUDGET_PREVIEW = "BUDGET_PREVIEW"
+    MARKET_COMPARISON = "MARKET_COMPARISON"
+    FINAL_BUDGET_CHECK = "FINAL_BUDGET_CHECK"
+    INDEPENDENCE_PLAN = "INDEPENDENCE_PLAN"
+
+
+class StepStatus(StrEnum):
+    COLLECTING = "COLLECTING"
+    PROCESSING = "PROCESSING"
+    WAITING_USER = "WAITING_USER"
+    CONFIRMING = "CONFIRMING"
+    COMPLETED = "COMPLETED"
+    BLOCKED = "BLOCKED"
+    ERROR = "ERROR"
 
 class BudgetActionCode(StrEnum):
     SEARCH_LOW_COST = "SEARCH_LOW_COST"
@@ -125,6 +158,37 @@ def check_commute(desired: float | None, maximum: float) -> None:
     if desired is not None and desired > maximum:
         raise ValueError("Desired commute must not exceed maximum commute")
 
+
+class WorkflowState(BaseSchema):
+    session_id: Text
+    current_step: Step
+    step_status: StepStatus
+    context_version: Annotated[int, Field(strict=True, ge=0)]
+    completed_steps: list[Step]
+    pending_action: JsonObject | None
+    missing_fields: list[Text]
+    invalidated_results: list[Text]
+
+    @model_validator(mode="after")
+    def validate_steps(self) -> Self:
+        if len(self.completed_steps) != len(set(self.completed_steps)):
+            raise ValueError("Completed steps must be unique")
+        return self
+
+
+class FrontendState(BaseSchema):
+    current_step: Step
+    step_status: StepStatus
+    requires_input: StrictBool
+    context_version: Annotated[int, Field(strict=True, ge=0)]
+
+
+class FrontendResponse(BaseSchema):
+    """V2.0 내부 제안 DTO. 기존 외부 ChatResponse를 교체하지 않음."""
+    message: StrictStr
+    data: JsonObject
+    actions: list[Action]
+    state: FrontendState
 
 # 기존 응답 envelope를 상속해 기존 API 및 #193 진단과 분리.
 class RecommendationToolMeta(ToolMeta):

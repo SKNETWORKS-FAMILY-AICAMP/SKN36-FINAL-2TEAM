@@ -1,6 +1,6 @@
 """사용자 수집/확인 Context. 저장 소유자는 Backend; 모델은 조회 projection만 사용."""
 from typing import Self
-from pydantic import Field, StrictBool, model_validator
+from pydantic import StrictBool, model_validator
 from app.core.enums import LifestyleType, MarketComparisonStatus
 from app.core.types import AreaSquareMeters, Count, Latitude, Longitude, Minutes, PositiveMinutes, Won
 from app.schemas.common import BaseSchema
@@ -8,7 +8,7 @@ from app.schemas.message import Message
 from app.schemas.weights import FIXED_RANK_WEIGHTS, Upper
 from .results import BudgetResult, MarketResult, IndependencePlan, RecommendationResult
 from .shared import (
-    FacilityWeights, GroupWeights, InferenceMethod, PriorityOrder, RegionId, Text,
+    FacilityWeights, GroupWeights, InferenceMethod, PriorityOrder, Text,
     check_area, check_commute, check_evidence,
 )
 
@@ -38,13 +38,26 @@ class FinanceContext(BaseSchema):
         return self
 
 
+class FinanceProjection(BaseSchema):
+    """Model-facing aggregates only; full FinanceContext is Backend-owned."""
+    monthly_available_income_won: Won | None
+    monthly_living_cost_won: Won | None
+    monthly_target_savings_won: Won | None
+    total_available_assets_won: Won | None
+    initial_cost_won: Won | None
+    emergency_reserve_won: Won | None
+
+    @classmethod
+    def from_context(cls, finance: FinanceContext) -> Self:
+        return cls(**{name: getattr(finance, name) for name in cls.model_fields})
+
+
 class HousingContext(BaseSchema):
     housing_types: list[Text]
     desired_rent_won: Won | None
     max_deposit_won: Won | None
     min_area_sqm: AreaSquareMeters | None
     max_area_sqm: AreaSquareMeters | None
-    preferred_region_ids: list[RegionId] = Field(default_factory=list)
     housing_confirmed: StrictBool
 
     @model_validator(mode="after")
@@ -65,9 +78,6 @@ class CommuteContext(BaseSchema):
     destination_longitude: Longitude | None
     desired_commute_minutes: Minutes | None
     max_commute_minutes: PositiveMinutes
-    max_transport_cost_won: Won | None
-    max_transfers: Count | None
-    departure_local: Text | None = None
     commute_confirmed: StrictBool
 
     @model_validator(mode="after")
@@ -158,3 +168,16 @@ class UserContext(BaseSchema):
             if self.analysis.upper_weights.model_dump() != expected:
                 raise ValueError("Upper weights must match confirmed priority order")
         return self
+
+
+
+class UserContextProjection(UserContext):
+    """Model-facing snapshot: never serializes raw financial components."""
+    finance: FinanceProjection | None = None
+
+    @classmethod
+    def from_context(cls, context: UserContext) -> Self:
+        data = context.model_dump(exclude={"finance"})
+        data["finance"] = (FinanceProjection.from_context(context.finance)
+                           if context.finance is not None else None)
+        return cls.model_validate(data)
