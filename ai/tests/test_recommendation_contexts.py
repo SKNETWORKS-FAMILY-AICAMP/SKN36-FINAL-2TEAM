@@ -34,7 +34,7 @@ HOUSING = dict(housing_types=["ONE_ROOM"], desired_rent_won=700_000,
                housing_confirmed=True)
 
 COMMUTE = dict(destination_name="테스트 직장", destination_latitude=37.5,
-               destination_longitude=127.0, desired_commute_minutes=25,
+               destination_longitude=127.0,
                max_commute_minutes=40, commute_confirmed=True)
 
 MESSAGES = [dict(id="u1", role="user", text="퇴근하고 운동해요."),
@@ -100,7 +100,7 @@ def test_housing_invalid(changes):
         HousingContext(**(HOUSING | changes))
 
 @pytest.mark.parametrize("changes", [
-    dict(max_commute_minutes=0), dict(desired_commute_minutes=50),
+    dict(max_commute_minutes=0), dict(desired_commute_minutes=25),
     dict(destination_latitude=None), dict(destination_latitude=None, destination_longitude=None),
     dict(destination_latitude=100)])
 def test_commute_invalid(changes):
@@ -292,7 +292,8 @@ def test_legacy_conditions_roundtrip():
     housing, commute = from_legacy_conditions(old, destination_name="테스트 직장")
     assert housing.desired_rent_won == old.R_max
     assert old.departure_local == settings.departure_local
-    assert commute.desired_commute_minutes == COMMUTE["desired_commute_minutes"]
+    assert "desired_commute_minutes" not in old.model_dump()
+    assert "desired_commute_minutes" not in commute.model_dump()
     assert commute.max_commute_minutes == old.max_commute_minutes
     assert "departure_local" not in commute.model_dump()
 

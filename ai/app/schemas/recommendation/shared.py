@@ -154,11 +154,6 @@ def check_area(minimum: float | None, maximum: float | None) -> None:
         raise ValueError("Minimum area must not exceed maximum area")
 
 
-def check_commute(desired: float | None, maximum: float) -> None:
-    if desired is not None and desired > maximum:
-        raise ValueError("Desired commute must not exceed maximum commute")
-
-
 class WorkflowState(BaseSchema):
     session_id: Text
     current_step: Step

@@ -2,14 +2,14 @@
 from typing import Self
 from pydantic import StrictBool, model_validator
 from app.core.enums import LifestyleType, MarketComparisonStatus
-from app.core.types import AreaSquareMeters, Count, Latitude, Longitude, Minutes, PositiveMinutes, Won
+from app.core.types import AreaSquareMeters, Count, Latitude, Longitude, PositiveMinutes, Won
 from app.schemas.common import BaseSchema
 from app.schemas.message import Message
 from app.schemas.weights import FIXED_RANK_WEIGHTS, Upper
 from .results import BudgetResult, MarketResult, IndependencePlan, RecommendationResult
 from .shared import (
     FacilityWeights, GroupWeights, InferenceMethod, PriorityOrder, Text,
-    check_area, check_commute, check_evidence,
+    check_area, check_evidence,
 )
 
 
@@ -76,13 +76,11 @@ class CommuteContext(BaseSchema):
     destination_name: Text
     destination_latitude: Latitude | None
     destination_longitude: Longitude | None
-    desired_commute_minutes: Minutes | None
     max_commute_minutes: PositiveMinutes
     commute_confirmed: StrictBool
 
     @model_validator(mode="after")
     def validate_commute(self) -> Self:
-        check_commute(self.desired_commute_minutes, self.max_commute_minutes)
         if (self.destination_latitude is None) != (self.destination_longitude is None):
             raise ValueError("Destination latitude and longitude must be supplied together")
         if self.commute_confirmed and self.destination_latitude is None:

@@ -9,7 +9,6 @@ housing:
   min_within_dong_matches: 10
 
 commute:
-  penalty_coefficient: 50.0
   min_route_coverage: 0.80
   departure_local: "08:30"
 

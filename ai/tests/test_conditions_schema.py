@@ -58,9 +58,8 @@ def test_invalid_commute_time(conditions_data):
 
 
 
-def test_desired_commute_range(conditions_data):
+def test_removed_desired_commute_is_rejected(conditions_data):
+    assert "desired_commute_minutes" not in FinalConditions(**conditions_data).model_dump()
     conditions_data["desired_commute_minutes"] = 25
-    assert FinalConditions(**conditions_data).desired_commute_minutes == 25
-    conditions_data["desired_commute_minutes"] = 41
     with pytest.raises(ValidationError):
         FinalConditions(**conditions_data)

@@ -1,8 +1,9 @@
 """Tool 업무 결과의 타입 정의 (ToolResult.data). 계산 엔진은 별도 구현."""
+from math import isclose
 from typing import Self
-from pydantic import StrictBool, model_validator
+from pydantic import StrictBool, TypeAdapter, model_validator
 from app.core.enums import AmenityGroup, MarketComparisonStatus
-from app.core.types import Count, Minutes, Score, SignedWon, Weight, Won
+from app.core.types import AdminDongId, Count, Minutes, Score, SignedWon, Weight, Won
 from app.schemas.common import BaseSchema
 from app.schemas.weights import Upper
 from .shared import (
@@ -122,7 +123,7 @@ class IndependencePlan(BaseSchema):
 
 
 class HousingScoreResult(BaseSchema):
-    region_id: RegionId
+    region_id: AdminDongId
     housing_score: Score | None
     sample_count: Count
     matching_count: Count
@@ -135,11 +136,27 @@ class HousingScoreResult(BaseSchema):
     sample_scope: Text | None
     within_budget: StrictBool | None
     data_status: DataStatus
+    # Price median provenance: null means not verified for price-only ranking.
+    price_sample_rent_filtered: StrictBool | None = None
 
     @model_validator(mode="after")
     def validate_counts(self) -> Self:
         if self.matching_count > self.sample_count or self.dong_matching_count > self.dong_sample_count:
             raise ValueError("Matching count cannot exceed corresponding sample count")
+        prices = (self.monthly_rent_q1_won, self.monthly_rent_q2_won, self.monthly_rent_q3_won)
+        known = [price for price in prices if price is not None]
+        if known != sorted(known):
+            raise ValueError("Rent quartiles must be ordered")
+        if self.sample_count == 0 and any(value is not None for value in (
+            self.housing_score, *prices, self.deposit_q2_won, self.within_budget,
+        )):
+            raise ValueError("No price samples require null scores, prices and budget judgement")
+        if self.data_status == DataStatus.UNKNOWN and (
+            self.housing_score is not None or self.within_budget is not None
+        ):
+            raise ValueError("Unknown price data cannot yield score or budget judgement")
+        if self.sample_count > 0 and self.sample_scope is None:
+            raise ValueError("Price samples require a recorded sample scope")
         return self
 
 
@@ -147,10 +164,24 @@ class CommuteScoreResult(BaseSchema):
     commute_score: Score | None
     average_commute_minutes: Minutes | None
     average_transport_cost_won: NonnegativeNumber | None
-    within_desired_ratio: Weight | None
     commute_coverage_ratio: Weight
     commute_condition_status: CommuteConditionStatus
     penalty_details: JsonObject
+
+    @model_validator(mode="after")
+    def validate_score_status(self) -> Self:
+        if self.commute_condition_status == CommuteConditionStatus.UNKNOWN:
+            if self.commute_score is not None:
+                raise ValueError("Unknown commute cannot yield a score")
+        elif self.average_commute_minutes is None or self.commute_coverage_ratio == 0:
+            raise ValueError("Evaluated commute requires time and positive coverage")
+        if self.commute_condition_status == CommuteConditionStatus.WITHIN and self.commute_score is None:
+            raise ValueError("Within-limit commute requires an evaluable score")
+        if self.commute_coverage_ratio == 0 and any(value is not None for value in (
+            self.average_commute_minutes, self.average_transport_cost_won
+        )):
+            raise ValueError("Zero coverage requires null commute metrics")
+        return self
 
 
 class FacilityScoreResult(BaseSchema):
@@ -167,6 +198,18 @@ class FacilityScoreResult(BaseSchema):
     def validate_group_keys(self) -> Self:
         if set(self.infra_group_scores) != set(AmenityGroup):
             raise ValueError("Facility result must contain all seven groups, with null for missing scores")
+        if set(self.facility_scores) != set(self.coverage_by_facility):
+            raise ValueError("Facility scores and coverage must use the same codes")
+        if (len(set(self.unavailable_facilities)) != len(self.unavailable_facilities)
+                or set(self.unavailable_facilities) != {code for code, score in self.facility_scores.items() if score is None}):
+            raise ValueError("Unavailable facilities must match null facility scores")
+        if self.data_status == DataStatus.OK and (
+            self.unavailable_facilities or self.facility_score is None
+            or any(score is None for score in self.infra_group_scores.values())
+        ):
+            raise ValueError("OK facility result requires complete scores")
+        if self.data_status == DataStatus.UNKNOWN and self.facility_score is not None:
+            raise ValueError("Unknown facility data cannot yield a composite score")
         return self
 
 
@@ -177,7 +220,7 @@ class DimensionScores(BaseSchema):
 
 
 class RegionScore(BaseSchema):
-    region_id: RegionId
+    region_id: AdminDongId
     region_name: Text
     total_score: Score | None
     scores: DimensionScores
@@ -187,6 +230,43 @@ class RegionScore(BaseSchema):
     # V3.1: 가격 중심 목록 생성 시 필요한 조건부 필드.
     monthly_rent_q2_won: NonnegativeNumber | None = None
     sample_count: Count | None = None
+    sample_scope: Text | None = None
+    price_sample_rent_filtered: StrictBool | None = None
+
+    @model_validator(mode="after")
+    def validate_score(self) -> Self:
+        if self.total_score is not None:
+            if self.commute_condition_status != CommuteConditionStatus.WITHIN or any(
+                value is None for value in (self.scores.housing, self.scores.commute, self.scores.life)
+            ):
+                raise ValueError("Composite score requires all scores and within-limit commute")
+        if self.sample_count == 0 and self.monthly_rent_q2_won is not None:
+            raise ValueError("No samples cannot yield a median rent")
+        return self
+
+    @classmethod
+    def from_component_results(
+        cls, *, region_name: Text, housing: HousingScoreResult, commute: CommuteScoreResult,
+        facility: FacilityScoreResult, upper_weights: Upper | None = None, total_score: Score | None = None,
+    ) -> Self:
+        """Project already-computed H/C/F; caller owns same-region Tool dispatch."""
+        return cls(region_id=housing.region_id, region_name=region_name, total_score=total_score,
+                   scores=DimensionScores(housing=housing.housing_score, commute=commute.commute_score,
+                                          life=facility.facility_score),
+                   upper_weights=upper_weights, within_budget=housing.within_budget,
+                   commute_condition_status=commute.commute_condition_status,
+                   monthly_rent_q2_won=housing.monthly_rent_q2_won, sample_count=housing.sample_count,
+                   sample_scope=housing.sample_scope, price_sample_rent_filtered=housing.price_sample_rent_filtered)
+
+    def check_weighted_total(self, weights: Upper, *, tolerance: NonnegativeNumber = 1e-6) -> None:
+        """Check supplied score against the documented formula, never generate a rank."""
+        if self.upper_weights is not None and self.upper_weights != weights:
+            raise ValueError("Region weights must match ranking weights")
+        if self.total_score is not None:
+            expected = sum(getattr(weights, key) * getattr(self.scores, key)
+                           for key in ("housing", "commute", "life"))
+            if not isclose(self.total_score, expected, rel_tol=0, abs_tol=tolerance):
+                raise ValueError("Composite score must match weighted dimension scores")
 
 
 class RankedRegion(RegionScore):
@@ -205,10 +285,76 @@ class RankedRegion(RegionScore):
         return self
 
 
+class LowCostRegion(BaseSchema):
+    """Separate price-ordered entry; rank in the composite list is not a price rank."""
+    region_id: AdminDongId
+    region_name: Text
+    monthly_rent_q2_won: NonnegativeNumber
+    sample_count: PositiveInt
+    sample_scope: Text
+    within_budget: StrictBool | None
+    total_score: Score
+
+
 class RecommendationResult(BaseSchema):
     default_list: list[RankedRegion]
     within_budget_list: list[RankedRegion]
-    low_cost_list: list[JsonObject] | None
+    low_cost_list: list[LowCostRegion] | None
     ranked_all: list[RankedRegion]
     unscored_regions: list[JsonObject]
     excluded_regions: list[JsonObject]
+
+    @model_validator(mode="after")
+    def validate_lists(self) -> Self:
+        def unique_ids(items):
+            ids = [item.region_id for item in items]
+            if len(set(ids)) != len(ids):
+                raise ValueError("Recommendation list region ids must be unique")
+            return ids
+
+        ranked_ids = unique_ids(self.ranked_all)
+        ranked = dict(zip(ranked_ids, self.ranked_all))
+        if [item.rank for item in self.ranked_all] != list(range(1, len(ranked_ids) + 1)):
+            raise ValueError("Overall ranks must be consecutive and ordered from 1")
+        if any(a.total_score < b.total_score for a, b in zip(self.ranked_all, self.ranked_all[1:])):
+            raise ValueError("Overall ranking must be descending by total score")
+        for items in (self.default_list, self.within_budget_list):
+            unique_ids(items)
+            if any(ranked.get(item.region_id) != item for item in items):
+                raise ValueError("Recommendation subsets must match overall ranked records")
+            if [item.rank for item in items] != sorted(item.rank for item in items):
+                raise ValueError("Composite subsets must preserve overall rank order")
+        if any(item.within_budget is not True for item in self.within_budget_list):
+            raise ValueError("Within-budget list requires confirmed budget fit")
+        if self.low_cost_list is not None:
+            unique_ids(self.low_cost_list)
+            if any(a.monthly_rent_q2_won > b.monthly_rent_q2_won
+                   for a, b in zip(self.low_cost_list, self.low_cost_list[1:])):
+                raise ValueError("Low-cost list must be ascending by median rent")
+            for item in self.low_cost_list:
+                source = ranked.get(item.region_id)
+                if source is None or source.price_sample_rent_filtered is not False:
+                    raise ValueError("Low-cost entries require ranked source with verified unfiltered rent sample")
+                if any(getattr(item, key) != getattr(source, key) for key in (
+                    "region_name", "monthly_rent_q2_won", "sample_count", "sample_scope",
+                    "within_budget", "total_score"
+                )):
+                    raise ValueError("Low-cost entry must match its overall ranked price evidence")
+
+        # Preserve flexible reason metadata, but require unambiguous ID and reason.
+        id_adapter = TypeAdapter(AdminDongId)
+        disposition = []
+        for records in (self.unscored_regions, self.excluded_regions):
+            ids = []
+            for record in records:
+                region_id = id_adapter.validate_python(record.get("region_id"))
+                reason = record.get("reason")
+                if not isinstance(reason, str) or not reason.strip():
+                    raise ValueError("Excluded/unscored region requires a nonblank reason")
+                ids.append(region_id)
+            if len(set(ids)) != len(ids):
+                raise ValueError("Disposition region ids must be unique")
+            disposition.append(set(ids))
+        if set(ranked_ids) & (disposition[0] | disposition[1]) or disposition[0] & disposition[1]:
+            raise ValueError("Ranked, unscored and excluded regions must be disjoint")
+        return self
