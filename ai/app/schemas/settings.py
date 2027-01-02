@@ -43,7 +43,6 @@ class HousingSettings(BaseSchema):
 
 
 class CommuteSettings(BaseSchema):
-    penalty_coefficient: PositiveNumber
     min_route_coverage: CoverageRatio
 
     departure_local: str = Field(

@@ -3,9 +3,10 @@ from typing import Self
 from pydantic import Field, StrictBool, StrictStr, model_validator
 from app.core.enums import LifestyleType
 from app.core.types import Count
+from app.schemas.catalog import AmenityGroupCatalog
 from app.schemas.common import BaseSchema, ToolResult
 from app.schemas.message import Message
-from app.schemas.weights import FIXED_RANK_WEIGHTS, Upper
+from app.schemas.weights import FIXED_RANK_WEIGHTS, Upper, WeightPresets
 from .contexts import (FinanceProjection, HousingContext, CommuteContext, UserContextProjection,
                        LifestyleContext, PriorityContext)
 from .results import BudgetResult, MarketResult, IndependencePlan, RecommendationResult
@@ -13,8 +14,9 @@ from .shared import (
     Action, BudgetAction, BudgetExecutionMode, Evidence, FacilityWeights, GroupWeights, InferenceMethod,
     JsonObject, PriorityOrder, Step, Text,
 )
+from .spatial import SelectCandidateRegionsOutput
 from .tools import (ClassifyLifestyleTypeInput, ClassifyLifestyleTypeOutput, SuggestWeightsInput,
-                    SuggestWeightsOutput, ExplainRecommendationOutput, ReportContent)
+                    SuggestWeightsOutput, RankRegionsInput, ExplainRecommendationOutput, ReportContent)
 
 
 class SupervisorInput(BaseSchema):
@@ -192,6 +194,67 @@ class RecommendationAgentInput(BaseSchema):
         if not self.housing_context.housing_confirmed or not self.commute_context.commute_confirmed:
             raise ValueError("Recommendation requires confirmed housing and commute conditions")
         return self
+
+    @classmethod
+    def from_confirmed_weights(
+        cls, *, confirmed_input_snapshot_id: Text, current_snapshot_id: Text,
+        snapshot_confirmed: StrictBool, housing: HousingContext, commute: CommuteContext,
+        weight_request: SuggestWeightsInput, weight_result: SuggestWeightsOutput,
+        expected_weight_version: Text, presets: WeightPresets, catalog: AmenityGroupCatalog,
+        low_cost_search_requested: StrictBool, data_version: Text,
+        cached_analysis_refs: JsonObject | None = None,
+    ) -> Self:
+        if not weight_result.recommendation_ready:
+            raise ValueError("R3 requires a successful R2 weight result")
+        result = cls(confirmed_input_snapshot_id=confirmed_input_snapshot_id,
+                     housing_context=housing, commute_context=commute,
+                     upper_weights=weight_result.upper_weights,
+                     infra_group_weights=weight_result.infra_group_weights,
+                     facility_weights=weight_result.facility_weights,
+                     final_lifestyle_type=weight_request.final_lifestyle_type,
+                     low_cost_search_requested=low_cost_search_requested,
+                     cached_analysis_refs=cached_analysis_refs or {}, data_version=data_version)
+        result.check_ready(current_snapshot_id=current_snapshot_id, snapshot_confirmed=snapshot_confirmed,
+                           weight_request=weight_request, weight_result=weight_result,
+                           expected_weight_version=expected_weight_version, presets=presets, catalog=catalog)
+        return result
+
+    def check_ready(
+        self, *, current_snapshot_id: Text, snapshot_confirmed: StrictBool,
+        weight_request: SuggestWeightsInput, weight_result: SuggestWeightsOutput,
+        expected_weight_version: Text, presets: WeightPresets, catalog: AmenityGroupCatalog,
+    ) -> None:
+        """Runtime must supply the current authorized snapshot and its expected weight version."""
+        if (snapshot_confirmed is not True or self.confirmed_input_snapshot_id != current_snapshot_id
+                or not current_snapshot_id.strip() or not expected_weight_version.strip()):
+            raise ValueError("R3 requires the current confirmed input snapshot and weight version")
+        if not weight_result.recommendation_ready:
+            raise ValueError("R3 requires a successful R2 weight result")
+        weight_result.check_against(weight_request, presets=presets, catalog=catalog,
+                                    snapshot_confirmed=snapshot_confirmed, expected_weight_version=expected_weight_version)
+        if self.final_lifestyle_type != weight_request.final_lifestyle_type or any(
+            getattr(self, field) != getattr(weight_result, field)
+            for field in ("upper_weights", "infra_group_weights", "facility_weights")
+        ):
+            raise ValueError("R3 inputs must match the confirmed lifestyle and verified R2 weights")
+
+    def check_candidate_coverage(self, result: RecommendationResult,
+                                 candidates: SelectCandidateRegionsOutput) -> None:
+        """Check final Agent result after merging S-T01 exclusions and ranking results."""
+        ranked = {item.region_id for item in result.ranked_all}
+        unscored = {item["region_id"] for item in result.unscored_regions}
+        excluded = {item["region_id"] for item in result.excluded_regions}
+        initially_excluded = {item.region_id for item in candidates.excluded_regions}
+        if not initially_excluded.issubset(excluded):
+            raise ValueError("Initial candidate exclusions must be preserved")
+        if ranked | unscored | excluded != set(candidates.candidate_region_ids) | initially_excluded:
+            raise ValueError("Agent result must account for every candidate and initial exclusion")
+
+    def check_rank_request(self, request: RankRegionsInput, *, expected_weight_version: Text) -> None:
+        if (request.upper_weights != self.upper_weights
+                or request.low_cost_search_requested != self.low_cost_search_requested
+                or request.weight_version != expected_weight_version):
+            raise ValueError("Ranking request must preserve R3 weights, price request and weight version")
 
 
 class ReportAgentInput(BaseSchema):

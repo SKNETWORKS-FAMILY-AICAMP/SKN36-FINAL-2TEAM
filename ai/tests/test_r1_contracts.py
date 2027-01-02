@@ -25,7 +25,7 @@ FINANCE = dict(monthly_available_income_won=2_500_000, monthly_living_cost_won=1
 HOUSING = dict(housing_types=["ONE_ROOM"], desired_rent_won=700_000, max_deposit_won=10_000_000,
                min_area_sqm=15, max_area_sqm=40, housing_confirmed=True)
 COMMUTE = dict(destination_name="test", destination_latitude=37.5, destination_longitude=127.0,
-               desired_commute_minutes=25, max_commute_minutes=40, commute_confirmed=True)
+               max_commute_minutes=40, commute_confirmed=True)
 BUDGET = dict(raw_monthly_surplus_won=600_000, calculated_rent_limit_won=600_000,
               calculated_deposit_limit_won=12_000_000, rent_shortfall_won=100_000,
               deposit_shortfall_won=0, remaining_cashflow_won=-100_000,
@@ -216,9 +216,10 @@ def test_market_budget_only_change_keeps_spatial_contract():
         exclude={"market_budget_gap_won", "budget_status"})
 
 
-def test_spatial_supports_between_desired_and_maximum():
+@pytest.mark.parametrize("within_time", [30, 40])
+def test_spatial_supports_within_maximum(within_time):
     market_input().check_against_spatial(candidates=candidates(REGION, OTHER),
-        metrics=[route(time=30), route(OTHER, time=41)],
+        metrics=[route(time=within_time), route(OTHER, time=41)],
         commute=CommuteContext(**COMMUTE), min_coverage=0.8)
 
 

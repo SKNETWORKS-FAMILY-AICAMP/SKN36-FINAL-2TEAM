@@ -37,7 +37,7 @@ HOUSING = dict(housing_types=["ONE_ROOM"], desired_rent_won=700_000,
                max_deposit_won=10_000_000, min_area_sqm=None, max_area_sqm=None,
                housing_confirmed=True)
 COMMUTE = dict(destination_name="테스트 직장", destination_latitude=37.5,
-               destination_longitude=127.0, desired_commute_minutes=25,
+               destination_longitude=127.0,
                max_commute_minutes=40, commute_confirmed=True)
 MESSAGES = [dict(id="u1", role="user", text="퇴근하고 운동해요."),
             dict(id="a1", role="assistant", text="운동 시설이 중요하군요.")]
@@ -150,7 +150,7 @@ def test_housing_invalid(changes):
 
 
 @pytest.mark.parametrize("changes", [
-    dict(max_commute_minutes=0), dict(desired_commute_minutes=50),
+    dict(max_commute_minutes=0), dict(desired_commute_minutes=25),
     dict(destination_latitude=None), dict(destination_latitude=None, destination_longitude=None),
     dict(destination_latitude=100)])
 def test_commute_invalid(changes):
@@ -264,7 +264,7 @@ def test_points_to_metrics_to_score():
         destination=DEST, departure_local="08:30", routing_mode="transit", network_version="n1")
     assert len(route.points) == 2
     inp = CalculateCommuteScoreInput(region_id=REGION, commute_metrics=CommuteMetrics(**METRICS),
-        desired_commute_minutes=25, max_commute_minutes=40, commute_score_config={})
+        max_commute_minutes=40, commute_score_config={})
     assert inp.commute_metrics.point_results[1].duration_minutes is None
 
 
@@ -278,7 +278,7 @@ def test_invalid_success_point_list(points):
 def test_score_region_mismatch():
     with pytest.raises(ValidationError):
         CalculateCommuteScoreInput(region_id="other", commute_metrics=METRICS,
-            desired_commute_minutes=25, max_commute_minutes=40, commute_score_config={})
+            max_commute_minutes=40, commute_score_config={})
 
 
 def test_invalid_ready_weights_output():
@@ -398,10 +398,10 @@ def example_pairs():
                         dong_sample_count=20,dong_matching_count=15,monthly_rent_q1_won=590_000,
                         monthly_rent_q2_won=650_000,monthly_rent_q3_won=750_000,
                         deposit_q2_won=10_000_000,sample_scope="DONG",within_budget=True,data_status="OK")),
-        "R3-T02": (dict(region_id=REGION,commute_metrics=METRICS,desired_commute_minutes=25,max_commute_minutes=40,
+        "R3-T02": (dict(region_id=REGION,commute_metrics=METRICS,max_commute_minutes=40,
                         commute_score_config={}),
                    dict(commute_score=None,average_commute_minutes=20,average_transport_cost_won=1500,
-                        within_desired_ratio=None,commute_coverage_ratio=.6,commute_condition_status="UNKNOWN",penalty_details={})),
+                        commute_coverage_ratio=.6,commute_condition_status="UNKNOWN",penalty_details={})),
         "R3-T03": (dict(region_id=REGION,points=POINTS,infra_group_weights=GROUPS,facility_weights=None,
                         active_facility_codes=["FITNESS"],facility_score_config={},facility_data_version="d1",facility_catalog_version="c1"),
                    dict(facility_score=None,infra_group_scores={k:None for k in GROUPS},

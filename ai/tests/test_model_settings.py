@@ -14,7 +14,7 @@ def test_load_model_settings():
     assert settings.housing.lookback_months == 12
     assert settings.housing.expansion_radii_m == [500, 1000]
 
-    assert settings.commute.penalty_coefficient == 50
+    assert "penalty_coefficient" not in settings.commute.model_dump()
     assert settings.commute.min_route_coverage == 0.8
 
     assert settings.infrastructure.walking_speed_m_per_min == 72

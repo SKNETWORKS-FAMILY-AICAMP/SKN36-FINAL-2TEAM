@@ -21,7 +21,7 @@ HOUSING = dict(housing_types=["ONE_ROOM"], desired_rent_won=600_000,
                max_deposit_won=10_000_000, min_area_sqm=None, max_area_sqm=None,
                housing_confirmed=True)
 COMMUTE = dict(destination_name="테스트 목적지", destination_latitude=37.5,
-               destination_longitude=127.0, desired_commute_minutes=25,
+               destination_longitude=127.0,
                max_commute_minutes=40, commute_confirmed=True)
 POINTS = [
     dict(point_id="p1", point_no=1, latitude=37.5, longitude=127.0,
@@ -208,7 +208,7 @@ def test_commute_projection_is_independent_of_user_time_limits():
             representative=representative, commute=CommuteContext(**context),
             settings=settings, routing_mode="transit", network_version="n1")
     request = build(COMMUTE)
-    assert request == build(COMMUTE | {"desired_commute_minutes":35,"max_commute_minutes":60})
+    assert request == build(COMMUTE | {"max_commute_minutes":60})
     assert request.points == representative.points
     assert request.departure_local == settings.departure_local
     assert "max_commute_minutes" not in request.model_dump()

@@ -4,8 +4,8 @@ from enum import StrEnum
 from math import isclose
 from typing import Annotated, Self
 from pydantic import Field, StrictBool, model_validator
-from app.core.enums import LifestyleType
-from app.core.types import AdminDongId, AreaSquareMeters, Count, Minutes, PositiveMinutes, Weight, Won
+from app.core.enums import AmenityGroup, LifestyleType
+from app.core.types import AdminDongId, AreaSquareMeters, Count, PositiveMinutes, Weight, Won
 from app.schemas.catalog import AmenityGroupCatalog
 from app.schemas.common import BaseSchema
 from app.schemas.finance import FinanceSnapshot
@@ -19,8 +19,8 @@ from .results import (
 )
 from .shared import (
     BudgetAction, Evidence, FacilityWeights, GroupWeights, InferenceMethod, IsoDate,
-    DataStatus, JsonObject, PositiveInt, PriorityOrder, RegionId, ScopeStatus, Text, check_area,
-    check_commute, check_evidence,
+    CommuteConditionStatus, DataStatus, JsonObject, NonnegativeNumber, PositiveInt, PriorityOrder, RegionId, ScopeStatus, Text, check_area,
+    check_evidence,
 )
 from .spatial import (
     CommuteMetrics, NonemptyPoints, SelectCandidateRegionsInput,
@@ -193,8 +193,8 @@ class CompareBudgetToMarketInput(BaseSchema):
         """Check supplied eligible region evidence, not select regions or run routing.
 
         Threshold is injected by the engine; no development-only threshold is fixed here.
-        The contract preserves desired time in CommuteContext; maximum time is the
-        hard eligibility bound. The engine owns completeness/version/cache checks.
+        The user-supplied maximum commute time is the sole time limit.
+        Use the shared region average; equality is eligible. The engine owns completeness/version/cache checks.
         """
         if not 0 <= min_coverage <= 1:
             raise ValueError("Minimum coverage must be between zero and one")
@@ -481,7 +481,7 @@ class SuggestWeightsOutput(ValidateWeightsOutput):
 
 
 class CalculateBudgetFitInput(BaseSchema):
-    region_id: RegionId
+    region_id: AdminDongId
     housing_types: Annotated[list[Text], Field(min_length=1)]
     desired_rent_won: Won
     max_deposit_won: Won
@@ -494,26 +494,73 @@ class CalculateBudgetFitInput(BaseSchema):
     @model_validator(mode="after")
     def validate_area(self) -> Self:
         check_area(self.min_area_sqm, self.max_area_sqm)
+        if len(set(self.housing_types)) != len(self.housing_types):
+            raise ValueError("Housing types must be unique")
         return self
+
+    @classmethod
+    def from_context(cls, *, housing: HousingContext, region_id: AdminDongId,
+                     as_of_date: IsoDate, housing_score_config: JsonObject, data_version: Text) -> Self:
+        if not housing.housing_confirmed:
+            raise ValueError("Housing score requires confirmed housing conditions")
+        return cls(region_id=region_id, housing_types=housing.housing_types,
+                   desired_rent_won=housing.desired_rent_won, max_deposit_won=housing.max_deposit_won,
+                   min_area_sqm=housing.min_area_sqm, max_area_sqm=housing.max_area_sqm,
+                   as_of_date=as_of_date, housing_score_config=housing_score_config, data_version=data_version)
+
+    def check_result(self, result: HousingScoreResult) -> None:
+        if result.region_id != self.region_id:
+            raise ValueError("Housing score region must match request")
 
 
 class CalculateCommuteScoreInput(BaseSchema):
-    region_id: RegionId
+    region_id: AdminDongId
     commute_metrics: CommuteMetrics
-    desired_commute_minutes: Minutes | None
     max_commute_minutes: PositiveMinutes
     commute_score_config: JsonObject
 
     @model_validator(mode="after")
     def validate_metrics(self) -> Self:
-        check_commute(self.desired_commute_minutes, self.max_commute_minutes)
         if self.region_id != self.commute_metrics.region_id:
             raise ValueError("Commute metrics belong to a different region")
         return self
 
+    @classmethod
+    def from_context(cls, *, commute: CommuteContext, metrics: CommuteMetrics,
+                     commute_score_config: JsonObject) -> Self:
+        if not commute.commute_confirmed:
+            raise ValueError("Commute score requires confirmed commute conditions")
+        return cls(region_id=metrics.region_id, commute_metrics=metrics,
+                   max_commute_minutes=commute.max_commute_minutes,
+                   commute_score_config=commute_score_config)
+
+    def check_result(self, result: CommuteScoreResult, *, min_coverage: Weight) -> None:
+        """Verify the sole user time limit against shared region-average route metrics.
+
+        Equality is within the maximum; unreliable coverage remains UNKNOWN.
+        """
+        if not 0 <= min_coverage <= 1:
+            raise ValueError("Minimum coverage must be between zero and one")
+        metrics = self.commute_metrics
+        if (result.average_commute_minutes != metrics.average_minutes
+                or result.average_transport_cost_won != metrics.average_fare_won
+                or not isclose(result.commute_coverage_ratio, metrics.coverage_ratio,
+                               rel_tol=0, abs_tol=1e-6)):
+            raise ValueError("Commute score must preserve shared route metrics")
+        if (metrics.commute_data_status == DataStatus.UNKNOWN
+                or metrics.average_minutes is None or metrics.coverage_ratio < min_coverage):
+            if result.commute_condition_status != CommuteConditionStatus.UNKNOWN:
+                raise ValueError("Unevaluable commute must remain UNKNOWN")
+        elif metrics.average_minutes > self.max_commute_minutes:
+            if result.commute_condition_status != CommuteConditionStatus.EXCEEDS:
+                raise ValueError("Over-limit commute must be EXCEEDS")
+        elif result.commute_condition_status == CommuteConditionStatus.EXCEEDS:
+            raise ValueError("Within maximum commute cannot be EXCEEDS")
+        # UNKNOWN may still occur if the scoring engine cannot compute C.
+
 
 class CalculateFacilityScoreInput(BaseSchema):
-    region_id: RegionId
+    region_id: AdminDongId
     points: NonemptyPoints
     infra_group_weights: GroupWeights
     facility_weights: FacilityWeights | None
@@ -521,6 +568,57 @@ class CalculateFacilityScoreInput(BaseSchema):
     facility_score_config: JsonObject
     facility_data_version: Text
     facility_catalog_version: Text
+
+    @model_validator(mode="after")
+    def validate_facilities(self) -> Self:
+        active = set(self.active_facility_codes)
+        if not active or len(active) != len(self.active_facility_codes):
+            raise ValueError("Active facilities must be nonempty and unique")
+        if self.facility_weights is not None and active != set(self.facility_weights):
+            raise ValueError("Facility weights must match active facility codes")
+        return self
+
+    def check_against_spatial(self, representative: GenerateRepresentativePointsOutput) -> None:
+        if self.region_id != representative.region_id or self.points != representative.points:
+            raise ValueError("Facility scoring must use the selected region's exact representative points")
+
+    def check_catalog(self, catalog: AmenityGroupCatalog) -> None:
+        if self.facility_catalog_version != catalog.catalog_version or set(
+            self.active_facility_codes
+        ) != set(catalog.active_facility_codes):
+            raise ValueError("Facility catalog version and active codes must match")
+        if self.facility_weights is not None:
+            counts = Counter(catalog.facility_to_group[code] for code in self.active_facility_codes)
+            for code, weight in self.facility_weights.items():
+                group = catalog.facility_to_group[code]
+                if not isclose(weight, self.infra_group_weights[group] / counts[group],
+                               rel_tol=0, abs_tol=WEIGHT_SUM_TOLERANCE):
+                    raise ValueError("Facility weights must equal approved group allocation")
+
+    def check_result(self, result: FacilityScoreResult, *, catalog: AmenityGroupCatalog,
+                     tolerance: NonnegativeNumber = 1e-6) -> None:
+        """Validate provided scores without reweighting missing facility types."""
+        self.check_catalog(catalog)
+        if set(result.facility_scores) != set(self.active_facility_codes):
+            raise ValueError("Facility result must account for every active type")
+        for group in AmenityGroup:
+            values = [result.facility_scores[code] for code in self.active_facility_codes
+                      if catalog.facility_to_group[code] == group]
+            group_score = result.infra_group_scores[group]
+            if any(value is None for value in values):
+                if group_score is not None:
+                    raise ValueError("Missing facility type cannot be dropped from group average")
+            elif group_score is None or not isclose(group_score, sum(values) / len(values),
+                                                   rel_tol=0, abs_tol=tolerance):
+                raise ValueError("Group score must match equal-weight active facility average")
+        positive = [group for group, weight in self.infra_group_weights.items() if weight > 0]
+        if any(result.infra_group_scores[group] is None for group in positive):
+            if result.facility_score is not None:
+                raise ValueError("Missing positive-weight group requires null facility score")
+        elif result.facility_score is not None:
+            expected = sum(self.infra_group_weights[group] * result.infra_group_scores[group] for group in positive)
+            if not isclose(result.facility_score, expected, rel_tol=0, abs_tol=tolerance):
+                raise ValueError("Facility score must match group weighted sum without double weighting")
 
 
 class RankRegionsInput(BaseSchema):
@@ -531,6 +629,54 @@ class RankRegionsInput(BaseSchema):
     limit: PositiveInt
     weight_version: Text
     formula_version: Text
+
+    @model_validator(mode="after")
+    def validate_regions(self) -> Self:
+        if len({item.region_id for item in self.region_scores}) != len(self.region_scores):
+            raise ValueError("Region scores must be unique by region")
+        for item in self.region_scores:
+            if item.upper_weights is not None and item.upper_weights != self.upper_weights:
+                raise ValueError("Region weights must match rank request")
+        return self
+
+    def check_result(self, result: RecommendationResult, *,
+                     score_tolerance: NonnegativeNumber = 1e-6) -> None:
+        """Verify partition, source scores and lists; no tie-breaking or score computation output."""
+        source = {item.region_id: item for item in self.region_scores}
+        ranked = {item.region_id: item for item in result.ranked_all}
+        unscored = {item["region_id"] for item in result.unscored_regions}
+        excluded = {item["region_id"] for item in result.excluded_regions}
+        if set(source) != set(ranked) | unscored | excluded:
+            raise ValueError("Ranking result must account for every supplied region exactly once")
+        for region_id, item in source.items():
+            item.check_weighted_total(self.upper_weights, tolerance=score_tolerance)
+            if item.commute_condition_status == CommuteConditionStatus.EXCEEDS:
+                if region_id not in excluded:
+                    raise ValueError("Over-limit commute must be excluded")
+            elif item.commute_condition_status == CommuteConditionStatus.UNKNOWN or any(
+                value is None for value in (item.scores.housing, item.scores.commute, item.scores.life)
+            ):
+                if region_id not in unscored:
+                    raise ValueError("Unevaluable region must be recorded as unscored")
+            elif region_id not in ranked:
+                raise ValueError("Evaluable region cannot be removed just for budget mismatch")
+            if region_id in ranked:
+                output = ranked[region_id]
+                output.check_weighted_total(self.upper_weights, tolerance=score_tolerance)
+                for key in RegionScore.model_fields:
+                    if key in ("upper_weights", "total_score") and getattr(item, key) is None:
+                        continue
+                    if getattr(item, key) != getattr(output, key):
+                        raise ValueError("Ranked records must preserve source score and price evidence")
+        if result.default_list != result.ranked_all[:self.limit]:
+            raise ValueError("Default list must be the top composite ranking")
+        if result.within_budget_list != [item for item in result.ranked_all if item.within_budget is True][:self.limit]:
+            raise ValueError("Budget list must be the top confirmed within-budget ranking")
+        if self.low_cost_search_requested != (result.low_cost_list is not None):
+            raise ValueError("Price list must reflect the user's explicit request")
+        if result.low_cost_list is not None and len(result.low_cost_list) > self.limit:
+            raise ValueError("Price list exceeds requested limit")
+        # Price-list eligibility/sample thresholds, ties and over-budget inclusion remain engine policy.
 
 
 class ExplainRecommendationInput(BaseSchema):

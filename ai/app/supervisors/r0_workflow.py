@@ -78,7 +78,7 @@ def housing(text: str, request: WorkflowSupervisorRequest) -> tuple[str, dict, l
     if len(values) != len(matches) or len(re.findall(r"\d+", line)) != len(matches):
         return "금액을 하나씩 적거나 주거 조건 입력란에서 확인해 주세요.", {}, []
     if not values:
-        return "희망 보증금과 월세를 알려 주세요. 통근 목적지는 직접 선택해 주세요.", {}, []
+        return "희망 보증금과 월세를 알려 주세요. 통근 목적지와 최대 허용 통근 시간은 주거 조건 입력란에서 직접 선택해 주세요.", {}, []
     return "희망 금액을 확인해 주세요.", {"housing": values}, list(values)
 
 
