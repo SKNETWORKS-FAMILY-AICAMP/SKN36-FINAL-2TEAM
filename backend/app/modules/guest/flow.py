@@ -17,7 +17,7 @@ from ..designs.lifestyle_contract import LifestyleCode, LifestyleMessage, Lifest
 from ..designs.lifestyle_evidence import build_classification_input
 from ..designs.lifestyle_schemas import Weights
 from ..designs.schemas import DesignInput
-from ..designs.weights import normalize_weights
+from ..designs.weights import normalize_weights, upper_weights
 from ..market_comparison.commute_provider import CommuteEvaluation, CommuteProvider
 from ..market_comparison.schemas import MarketCoordinate, MarketScope
 from ..market_comparison.service import (
@@ -176,7 +176,7 @@ def _suggest_lifestyle_weights(
 ) -> tuple[Weights, LifestyleCode]:
     try:
         presets = GuestLifestylePresets.model_validate_json(preset_json)
-        upper = dict(zip(order, (0.45, 0.35, 0.20), strict=True))
+        upper = upper_weights(order)
         weights = normalize_weights(Weights(
             housing_cost_weight=upper["housing"], commute_weight=upper["commute"],
             facility_weight=upper["life"], facility_weights=presets.facility_weights[lifestyle_type],
