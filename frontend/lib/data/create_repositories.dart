@@ -1,4 +1,6 @@
 import 'api/api_client.dart';
+import 'api/budget_lab.dart';
+import 'api/member_workflow.dart';
 import 'api/api_guest_recommendation_repository.dart';
 import 'fake/fake_repositories.dart';
 import 'repositories.dart';
@@ -7,8 +9,23 @@ import 'repositories.dart';
 AppRepositories createRepositories() {
   const baseUrl = String.fromEnvironment('API_BASE_URL');
   final fake = createFakeRepositories();
-  if (baseUrl.isEmpty) return fake;
+  const lab = bool.fromEnvironment('BUDGET_LAB');
+  const memberLab = bool.fromEnvironment('MEMBER_LAB');
+  const memberApi = bool.fromEnvironment('MEMBER_WORKFLOW');
+  if (baseUrl.isEmpty && !lab && !memberLab && !memberApi) return fake;
+  if ((lab && (memberApi || memberLab)) || (memberLab && memberApi)) {
+    throw StateError('대화 실행 모드를 한 가지만 선택해 주세요.');
+  }
   return AppRepositories(
+    memberWorkflow: (memberLab || memberApi)
+        ? MemberWorkflowApi(
+            lab: memberLab,
+            baseUrl: memberLab ? 'http://127.0.0.1:8766' : baseUrl,
+          )
+        : null,
+    budgetLab: lab
+        ? ApiBudgetLab(ApiClient(baseUrl: 'http://127.0.0.1:8765'))
+        : null,
     auth: fake.auth,
     chat: fake.chat,
     contract: fake.contract,
@@ -19,12 +36,14 @@ AppRepositories createRepositories() {
     plan: fake.plan,
     policies: fake.policies,
     profile: fake.profile,
-    recommendation: ApiGuestRecommendationRepository(
-      client: ApiClient(baseUrl: baseUrl),
-      places: fake.places,
-      memberRecommendations: fake.recommendation,
-      isMember: () => fake.auth.member != null,
-    ),
+    recommendation: baseUrl.isEmpty
+        ? fake.recommendation
+        : ApiGuestRecommendationRepository(
+            client: ApiClient(baseUrl: baseUrl),
+            places: fake.places,
+            memberRecommendations: fake.recommendation,
+            isMember: () => fake.auth.member != null,
+          ),
     records: fake.records,
     visits: fake.visits,
   );

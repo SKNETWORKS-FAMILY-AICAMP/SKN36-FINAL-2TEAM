@@ -11,6 +11,7 @@ import '../../widgets/sign_in.dart';
 import '../../widgets/card_frame.dart';
 import 'commute_view.dart';
 import 'recommend_chat_controller.dart';
+import 'region_reason.dart';
 
 /// 추천 동네 카드 한 장. 비회원에게는 이름·순위·종합 점수만 보인다(12-23 결정).
 class RegionCard extends StatelessWidget {
@@ -98,6 +99,17 @@ class RegionCard extends StatelessWidget {
               ],
             ),
             if (detail != null) ..._details(context, detail),
+            if (chat.isMember && rank == 1 && detail != null)
+              if (chat.visibleRegions
+                      .skip(1)
+                      .map((other) => commuteTradeoff(region, other))
+                      .nonNulls
+                      .firstOrNull
+                  case final reason?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: KoText(reason),
+                ),
             if (alignActionsBottom) const Spacer(),
             const SizedBox(height: 14),
             SizedBox(

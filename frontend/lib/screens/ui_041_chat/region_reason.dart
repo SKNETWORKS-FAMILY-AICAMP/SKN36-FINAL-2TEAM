@@ -25,6 +25,47 @@ import 'recommend_chat_controller.dart';
   );
 }
 
+/// 서버에서 받은 항목별 기여점수만 비교한다. 거리나 월세를 임의로 추정하지 않는다.
+String? commuteTradeoff(RecommendedRegion winner, RecommendedRegion other) {
+  final a = winner.detail;
+  final b = other.detail;
+  if (a == null || b == null || !a.commute.verified || !b.commute.verified) {
+    return null;
+  }
+  final longer = a.commute.averageMinutes;
+  final shorter = b.commute.averageMinutes;
+  final total = winner.totalScore;
+  final base = other.totalScore;
+  if (longer == null ||
+      shorter == null ||
+      total == null ||
+      base == null ||
+      ![longer, shorter, total, base].every((x) => x.isFinite) ||
+      longer.round() <= shorter.round() ||
+      total - base < 0.1) {
+    return null;
+  }
+  final differences = <ScoreKind, double>{};
+  for (final kind in ScoreKind.values) {
+    final x = a.contributions[kind];
+    final y = b.contributions[kind];
+    if (x == null || y == null || !x.isFinite || !y.isFinite) return null;
+    differences[kind] = x - y;
+  }
+  final gap = total - base;
+  if ((differences.values.reduce((x, y) => x + y) - gap).abs() > 0.05 ||
+      differences[ScoreKind.commute]! >= -0.05) {
+    return null;
+  }
+  final parts = differences.entries
+      .where((e) => e.value.abs() >= 0.05)
+      .map(
+        (e) =>
+            '${e.key.label} ${e.value > 0 ? "+" : ""}${e.value.toStringAsFixed(1)}점',
+      );
+  return '${other.name}보다 평균 통근이 ${longer.round() - shorter.round()}분 더 걸려도 종합 점수는 ${gap.toStringAsFixed(1)}점 높아요.\n비중을 반영한 차이 · ${parts.join(" · ")}';
+}
+
 /// 왜 1~3위에 없는지 한 문장으로 말한다. 좋고 나쁜 동네를 가르는 말은 쓰지 않는다.
 String regionReason(RecommendChatController chat, RecommendedRegion region) {
   final limit = chat.answers.commuteMinutes!;
@@ -41,6 +82,11 @@ String regionReason(RecommendChatController chat, RecommendedRegion region) {
   }
   if (!chat.rankedRegions.contains(region) || shown.isEmpty) {
     return '조건에 맞는 거래가 10건보다 적어서 지금 목록에는 없어요.';
+  }
+  final comparison = commuteTradeoff(shown.last, region);
+  if (comparison != null) return '${shown.last.name}은 $comparison';
+  if (region.detail == null || shown.last.detail == null) {
+    return '항목별 점수가 없어 순위 차이를 설명하기 어려워요.';
   }
   final (:worse, :better) = compareScores(region, shown.last);
   // 어느 동네와 견줬는지 밝힌다. 동 이름은 모두 '동'으로 끝나 '과'를 쓴다.

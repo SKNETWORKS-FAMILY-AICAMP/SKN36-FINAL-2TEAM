@@ -5,9 +5,11 @@ import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../widgets/ko_text.dart';
+import '../../widgets/formatters.dart';
 import '../../widgets/side_rail.dart';
 import 'chat_composer.dart';
 import 'chat_log.dart';
+import 'member_conversation.dart';
 import 'past_conditions.dart';
 import 'recommend_chat_controller.dart';
 import 'resume_prompt.dart';
@@ -29,6 +31,7 @@ class _RecommendChatScreenState extends State<RecommendChatScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (AppScope.of(context).repositories.memberWorkflow != null) return;
     final chat = AppScope.of(context).recommendChat;
     if (_chat == chat) return;
     _chat = chat;
@@ -37,12 +40,16 @@ class _RecommendChatScreenState extends State<RecommendChatScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _chat!,
-    builder: (context, _) => _chat!.asksToResume
-        ? ResumePrompt(chat: _chat!)
-        : _buildChat(context, _chat!),
-  );
+  Widget build(BuildContext context) {
+    final member = AppScope.of(context).repositories.memberWorkflow;
+    if (member != null) return MemberConversation(api: member);
+    return ListenableBuilder(
+      listenable: _chat!,
+      builder: (context, _) => _chat!.asksToResume
+          ? ResumePrompt(chat: _chat!)
+          : _buildChat(context, _chat!),
+    );
+  }
 
   Widget _buildChat(BuildContext context, RecommendChatController chat) {
     final width = MediaQuery.sizeOf(context).width;
@@ -51,7 +58,29 @@ class _RecommendChatScreenState extends State<RecommendChatScreen> {
 
     final conversation = Column(
       children: [
-        if (!isWide) _ChatTopBar(chat: chat),
+        if (chat.inBudgetLab)
+          Material(
+            color: AppColors.side,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: KoText(
+                      '예산 미리보기 · 개발용',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: chat.resetBudgetLab,
+                    child: const Text('처음부터'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (!isWide)
+          _ChatTopBar(chat: chat),
         Expanded(
           child: ChatLog(
             chat: chat,
@@ -61,10 +90,20 @@ class _RecommendChatScreenState extends State<RecommendChatScreen> {
             },
           ),
         ),
+        if (chat.inBudgetLab && chat.budgetTurn != null)
+          _BudgetSummary(chat: chat),
         const Divider(),
         ChatComposer(chat: chat),
       ],
     );
+    if (chat.inBudgetLab) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: conversation,
+        ),
+      );
+    }
     if (isMobile) return conversation;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,6 +119,56 @@ class _RecommendChatScreenState extends State<RecommendChatScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _BudgetSummary extends StatelessWidget {
+  const _BudgetSummary({required this.chat});
+  final RecommendChatController chat;
+
+  @override
+  Widget build(BuildContext context) {
+    final turn = chat.budgetTurn!;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.32,
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (turn.result case final result?) ...[
+              KoText(
+                '월세 상한  ${formatManwon(result.rent)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 20,
+                  color: AppColors.deepGreen,
+                ),
+              ),
+              KoText('소득과 정기 지원에서 생활비·저축을 뺀 잔액  ${formatManwon(result.raw)}'),
+              if (result.raw <= 0)
+                const KoText('현재 월세에 쓸 여유가 없어요. 생활비나 저축 목표를 다시 확인해 주세요.'),
+              KoText('보증금 상한  ${formatManwon(result.deposit)}'),
+              if (result.deposit == null)
+                const KoText('자산·일시 지원·초기 비용·비상금을 모두 알려 주시면 보증금도 계산해요.'),
+              const SizedBox(height: 6),
+            ],
+            if (turn.summary.isNotEmpty) KoText(turn.summary.join('  ·  ')),
+            if (turn.canConfirm) ...[
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: chat.busy
+                    ? null
+                    : () => chat.sendBudget('이 금액으로 계산하기', confirm: true),
+                child: const Text('이 금액으로 계산하기'),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
