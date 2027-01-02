@@ -1,12 +1,12 @@
 """Tool 업무 결과의 타입 정의 (ToolResult.data). 계산 엔진은 별도 구현."""
 from typing import Self
 from pydantic import StrictBool, model_validator
-from app.core.enums import MarketComparisonStatus
-from app.core.types import Count, Score, SignedWon, Won
+from app.core.enums import AmenityGroup, MarketComparisonStatus
+from app.core.types import Count, Minutes, Score, SignedWon, Weight, Won
 from app.schemas.common import BaseSchema
 from app.schemas.weights import Upper
 from .shared import (
-    CommuteConditionStatus, IsoDate, JsonObject, NonnegativeNumber,
+    CommuteConditionStatus, DataStatus, IsoDate, JsonObject, NonnegativeNumber,
     PositiveInt, RegionId, ScopeStatus, SignedNumber, Text,
 )
 
@@ -63,6 +63,55 @@ class IndependencePlan(BaseSchema):
     is_initial_funding_sufficient: StrictBool | None
     is_monthly_budget_feasible: StrictBool | None
     assumption_notes: list[Text]
+
+
+class HousingScoreResult(BaseSchema):
+    region_id: RegionId
+    housing_score: Score | None
+    sample_count: Count
+    matching_count: Count
+    dong_sample_count: Count
+    dong_matching_count: Count
+    monthly_rent_q1_won: NonnegativeNumber | None
+    monthly_rent_q2_won: NonnegativeNumber | None
+    monthly_rent_q3_won: NonnegativeNumber | None
+    deposit_q2_won: NonnegativeNumber | None
+    sample_scope: Text | None
+    within_budget: StrictBool | None
+    data_status: DataStatus
+
+    @model_validator(mode="after")
+    def validate_counts(self) -> Self:
+        if self.matching_count > self.sample_count or self.dong_matching_count > self.dong_sample_count:
+            raise ValueError("Matching count cannot exceed corresponding sample count")
+        return self
+
+
+class CommuteScoreResult(BaseSchema):
+    commute_score: Score | None
+    average_commute_minutes: Minutes | None
+    average_transport_cost_won: NonnegativeNumber | None
+    within_desired_ratio: Weight | None
+    commute_coverage_ratio: Weight
+    commute_condition_status: CommuteConditionStatus
+    penalty_details: JsonObject
+
+
+class FacilityScoreResult(BaseSchema):
+    facility_score: Score | None
+    infra_group_scores: dict[AmenityGroup, Score | None]
+    facility_scores: dict[Text, Score | None]
+    facility_details: list[JsonObject]
+    coverage_by_facility: dict[Text, Weight | None]
+    weighted_contributions: JsonObject
+    unavailable_facilities: list[Text]
+    data_status: DataStatus
+
+    @model_validator(mode="after")
+    def validate_group_keys(self) -> Self:
+        if set(self.infra_group_scores) != set(AmenityGroup):
+            raise ValueError("Facility result must contain all seven groups, with null for missing scores")
+        return self
 
 
 class DimensionScores(BaseSchema):

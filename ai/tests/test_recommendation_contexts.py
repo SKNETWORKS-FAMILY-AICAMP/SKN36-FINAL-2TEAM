@@ -2,7 +2,7 @@
 from itertools import permutations
 import pytest
 from pydantic import ValidationError
-from app.core.config import load_weight_presets
+from app.core.config import load_weight_presets, load_model_settings
 from app.core.enums import LifestyleType
 from app.schemas.common import RuntimeContext, ToolResult
 from app.schemas.finance import FinanceSnapshot
@@ -35,8 +35,7 @@ HOUSING = dict(housing_types=["ONE_ROOM"], desired_rent_won=700_000,
 
 COMMUTE = dict(destination_name="테스트 직장", destination_latitude=37.5,
                destination_longitude=127.0, desired_commute_minutes=25,
-               max_commute_minutes=40, max_transport_cost_won=None, max_transfers=None,
-               departure_local="08:30", commute_confirmed=True)
+               max_commute_minutes=40, commute_confirmed=True)
 
 MESSAGES = [dict(id="u1", role="user", text="퇴근하고 운동해요."),
             dict(id="a1", role="assistant", text="운동 시설이 중요하군요.")]
@@ -286,15 +285,29 @@ def test_finance_adapter_does_not_invent_totals():
 
 
 def test_legacy_conditions_roundtrip():
-    old=to_legacy_conditions(HousingContext(**HOUSING),CommuteContext(**COMMUTE),
-                             revision_id="r1",prioritize_affordability=False)
-    housing,commute=from_legacy_conditions(old,destination_name="테스트 직장")
-    assert housing.desired_rent_won==old.R_max
-    assert commute.desired_commute_minutes is None
-    assert commute.max_commute_minutes==old.max_commute_minutes
-    with pytest.raises(ValueError):
-        to_legacy_conditions(housing,CommuteContext(**(COMMUTE | {"departure_local":None})),
-                             revision_id="r1",prioritize_affordability=False)
+    settings = load_model_settings().commute
+    old = to_legacy_conditions(HousingContext(**HOUSING), CommuteContext(**COMMUTE),
+                               revision_id="r1", prioritize_affordability=False,
+                               commute_settings=settings)
+    housing, commute = from_legacy_conditions(old, destination_name="테스트 직장")
+    assert housing.desired_rent_won == old.R_max
+    assert old.departure_local == settings.departure_local
+    assert commute.desired_commute_minutes == COMMUTE["desired_commute_minutes"]
+    assert commute.max_commute_minutes == old.max_commute_minutes
+    assert "departure_local" not in commute.model_dump()
+
+
+@pytest.mark.parametrize("field,value", [
+    ("departure_local", "08:30"), ("max_transport_cost_won", 1000), ("max_transfers", 1),
+])
+def test_commute_rejects_removed_user_fields(field, value):
+    with pytest.raises(ValidationError):
+        CommuteContext(**(COMMUTE | {field: value}))
+
+
+def test_housing_rejects_preferred_regions():
+    with pytest.raises(ValidationError):
+        HousingContext(**(HOUSING | {"preferred_region_ids": ["r1"]}))
 
 
 def test_legacy_ready_weights_projection():
