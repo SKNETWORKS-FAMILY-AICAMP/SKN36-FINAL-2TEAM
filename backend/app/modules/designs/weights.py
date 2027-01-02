@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Literal
 
 from ...api.errors import ApiError
 from .lifestyle_schemas import Weights
@@ -9,6 +10,12 @@ FACILITY_CODES = (
     "convenience_store", "entertainment", "restaurant", "cafe", "animal_hospital", "gas_station",
 )
 WEIGHT_UNITS = 1_000_000
+Priority = Literal["housing", "commute", "life"]
+PriorityOrder = tuple[Priority, Priority, Priority]
+
+
+def upper_weights(order: PriorityOrder) -> dict[Priority, float]:
+    return dict(zip(order, (0.50, 0.30, 0.20), strict=True))
 
 
 def normalize_weights(weights: Weights) -> Weights:

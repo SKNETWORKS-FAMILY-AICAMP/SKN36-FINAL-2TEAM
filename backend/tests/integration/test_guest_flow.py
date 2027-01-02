@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 from types import SimpleNamespace
 
 import httpx
@@ -16,6 +17,7 @@ from backend.app.modules.chats.models import ChatSession
 from backend.app.modules.designs.models import Design, DesignCalculation, DesignRevision, RecommendationWeights
 from backend.app.modules.guest import router as guest_router
 from backend.app.modules.recommendations.models import RecommendationJob
+from backend.app.modules.recommendations.scoring import calculate_weighted_score
 from backend.tests.integration._support import (
     AUTH,
     CONSENT,
@@ -388,7 +390,7 @@ def test_guest_chat_keeps_confirmed_values_and_never_persists(client, monkeypatc
         assert db.scalar(select(ChatSession)) is None
 
 
-def test_guest_lifestyle_returns_only_evidenced_candidates(client, monkeypatch):
+def test_guest_lifestyle_returns_evidenced_candidates_and_applies_suggested_weights(client, monkeypatch):
     def classify(payload):
         return {"status": "OK", "error": None, "warnings": [], "data": {
             "candidates": [{"type": "health", "rationale": "운동을 선호합니다.", "evidence_message_ids": ["leisure"]}],
@@ -414,7 +416,24 @@ def test_guest_lifestyle_returns_only_evidenced_candidates(client, monkeypatch):
         "priority_order": ["commute", "housing", "life"],
     })
     assert confirmed.status_code == 200, confirmed.text
-    assert confirmed.json()["data"]["suggested_weights"] == {
-        "housing_cost_weight": 0.35, "commute_weight": 0.45, "facility_weight": 0.20,
+    suggested = confirmed.json()["data"]["suggested_weights"]
+    assert suggested == {
+        "housing_cost_weight": 0.30, "commute_weight": 0.50, "facility_weight": 0.20,
         "facility_weights": {"fitness": 1.0},
     }
+
+    def rank_request(evaluation_id, request, location, weights, *, mode):
+        assert weights.model_dump() == suggested
+        score = calculate_weighted_score((Decimal(20), Decimal(100), Decimal(50)), weights)
+        row = SimpleNamespace(candidate=SimpleNamespace(admin_dong_id="1162052500", dong_name="예시동"),
+                              total_score=score)
+        return SimpleNamespace(default_list=[row], commute_unknown_count=0, unscored=[]), None, None, set()
+
+    provider = SimpleNamespace(period_start=date(2026, 1, 1), period_end=date(2026, 12, 1),
+                               binding=SimpleNamespace(data_version="public-test"))
+    monkeypatch.setattr(client.app.state, "guest_recommendation_executor",
+                        SimpleNamespace(housing_provider=provider, rank_request=rank_request))
+    draft, _ = guest_example()
+    recommendation = client.post("/api/v1/guest/recommendations", json={"input": draft, "weights": suggested})
+    assert recommendation.status_code == 200, recommendation.text
+    assert recommendation.json()["data"]["lists"][0]["items"][0]["score"] == 66.0

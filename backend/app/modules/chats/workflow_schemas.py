@@ -6,11 +6,10 @@ from pydantic import Field, StringConstraints, field_validator
 from ..designs.lifestyle_contract import LifestyleType
 from ..designs.budget_limit_schemas import BudgetLimitResult
 from ..designs.schemas import DesignInput, Won
+from ..designs.weights import Priority, PriorityOrder
 from ..market_comparison.schemas import MarketCompareResponse
 from .model_contract import ModelMessage
 
-Priority = Literal["housing", "commute", "life"]
-PriorityOrder = tuple[Priority, Priority, Priority]
 BudgetChoice = Literal[
     "SEARCH_LOW_COST", "PRIORITIZE_HOUSING", "RELAX_CONDITIONS",
     "ADD_SUPPORT", "PLAN_INDEPENDENCE", "KEEP_CONDITIONS",

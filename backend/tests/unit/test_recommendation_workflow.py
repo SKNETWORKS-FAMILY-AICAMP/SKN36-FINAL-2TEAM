@@ -12,7 +12,7 @@ from backend.app.modules.chats.model_contract import ModelMessage, ModelStructur
 from backend.app.modules.chats.schemas import DraftInput
 from backend.app.modules.chats.workflow import _choose_budget, _classify
 from backend.app.modules.chats.workflow_schemas import ClassificationInput, WorkflowAction, WorkflowState
-from backend.app.modules.chats.workflow_weights import upper_weights
+from backend.app.modules.designs.weights import upper_weights
 from backend.app.modules.market_comparison.schemas import MarketCoordinate, MarketScope
 from backend.app.modules.recommendations.shared_spatial import SharedSpatialTools, SpatialContext
 from backend.app.modules.recommendations.v08_worker import _attach_low_cost_list

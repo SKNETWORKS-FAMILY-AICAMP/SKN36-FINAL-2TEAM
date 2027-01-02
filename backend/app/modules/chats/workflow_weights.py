@@ -6,12 +6,9 @@ from sqlalchemy.orm import Session
 
 from ...api.errors import ApiError
 from ..designs.lifestyle_group_presets import LIFESTYLE_GROUP_PRESETS
+from ..designs.weights import upper_weights
 from ..recommendations.v08 import _recommendation_release
-from .workflow_schemas import ApprovedWeights, PriorityOrder, WorkflowState
-
-
-def upper_weights(order: PriorityOrder) -> dict:
-    return dict(zip(order, (0.50, 0.30, 0.20), strict=True))
+from .workflow_schemas import ApprovedWeights, WorkflowState
 
 
 def _approved_preset(db: Session, kind: str, release):
