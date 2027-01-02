@@ -91,7 +91,8 @@ def test_agent_contracts_generate_json_schemas(agent_id):
 
 
 def test_contract_count():
-    assert len(TOOL_CONTRACTS) == 18
+    assert len(TOOL_CONTRACTS) == 17
+    assert "R2-T03" not in TOOL_CONTRACTS
     assert set(AGENT_CONTRACTS) == {"R0", "R1", "R2", "R3", "R4"}
 
 
@@ -356,7 +357,8 @@ def example_pairs():
                         priority_confirmed=True,lifestyle_confirmed=True,weight_rule_version="rank-50-30-20-v1",
                         preset_version="p1",facility_catalog_version="c1")
     weight_output = dict(upper_weights=upper,infra_group_weights=GROUPS,facility_weights=None,
-                         weight_rule_version="rank-50-30-20-v1",preset_version="p1",facility_catalog_version="c1")
+                         weight_rule_version="rank-50-30-20-v1",preset_version="p1",facility_catalog_version="c1",
+                         is_valid=True,recommendation_ready=True,validation_errors=[],weight_version="w1")
     recommendation = dict(default_list=[RANKED],within_budget_list=[RANKED],low_cost_list=None,
                           ranked_all=[RANKED],unscored_regions=[],excluded_regions=[])
     evidence = dict(evidence_id="h1",category="housing",source_ref="housing1",data_version="d1",metrics={},limitations=[])
@@ -390,9 +392,6 @@ def example_pairs():
                        network_version="n1"),METRICS),
         "R2-T01": (CLASSIFY,CLASSIFIED),
         "R2-T02": (weight_input,weight_output),
-        "R2-T03": (dict(upper_weights=upper,infra_group_weights=GROUPS,facility_weights=None,active_facility_codes=["FITNESS"],
-                        confirmation_status={"priority_confirmed":True,"lifestyle_confirmed":True}),
-                   dict(is_valid=False,recommendation_ready=False,validation_errors=["CATALOG_MISMATCH"])),
         "R3-T01": (dict(region_id=REGION,housing_types=["ONE_ROOM"],desired_rent_won=700_000,max_deposit_won=10_000_000,
                         min_area_sqm=None,max_area_sqm=None,as_of_date="2026-12-31",housing_score_config={},data_version="d1"),
                    dict(region_id=REGION,housing_score=80,sample_count=30,matching_count=24,
